@@ -354,7 +354,7 @@ Sheets, title block, revisions and the drafting standard.
 | `delete_sheet` | Remove a sheet and everything on it. | `delete_sheet(sheet='S2')` |
 | `set_title_block` | Fill in title block fields: title, drawing_no, rev, material, finish, drawn_by, drawn_date, checked_by, approved_by, mass, scale, tolerances and more. | `set_title_block(fields={'title': 'PUMP SHAFT', 'drawing_no': 'PMP-1021'})` |
 | `set_title_design` | Change the title block's layout: one of the built-in designs (standard, iso7200, compact) or a design of your own from a .yaml file. What is already filled in is kept. | `set_title_design(design='iso7200')` |
-| `add_revision` | Add a line to the revision table (top right of each sheet); the REV box shows the latest. | `add_revision(rev='B', description='SHAFT LENGTHENED 5', date='2026-12-12', by='EW')` |
+| `add_revision` | Add a line to the revision table (top right of each sheet); the REV box shows the latest. | `add_revision(rev='B', description='SHAFT LENGTHENED 5', date='2026-12-12', by='MP')` |
 | `remove_revision` | Take one line out of the revision table. | `remove_revision(rev='A')` |
 
 ### File

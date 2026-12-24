@@ -67,7 +67,7 @@ pub fn emit_text(scene: &mut Scene, placed: &PlacedText, layer: Layer, item: Opt
                 }
             }
             RowKind::Text { fragments } if fragments.is_empty() => {}
-            RowKind::Text { fragments } => record(&fragments.iter().map(as_text).collect::<String>(), [row.x, base]),
+            RowKind::Text { fragments } => record(&fragments.iter().map(as_text).collect::<String>(), [row.plain_x, base]),
         }
     }
 }

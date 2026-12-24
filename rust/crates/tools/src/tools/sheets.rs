@@ -93,7 +93,7 @@ pub fn tools() -> Vec<Tool> {
             "add_revision",
             "Sheet",
             "Add a line to the revision table (top right of each sheet); the REV box shows the latest.",
-            "add_revision(rev='B', description='SHAFT LENGTHENED 5', date='2026-12-12', by='EW')",
+            "add_revision(rev='B', description='SHAFT LENGTHENED 5', date='2026-12-12', by='MP')",
             |s, a| {
                 s.doc.add_revision(&Revision { rev: a.must("rev"), description: a.must("description"), date: a.must("date"), by: a.must("by") })?;
                 Ok(map! {"revisions": s.doc.drawing.revisions}.into())

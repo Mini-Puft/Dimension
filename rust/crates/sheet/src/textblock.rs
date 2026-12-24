@@ -178,23 +178,25 @@ pub fn plain_lines(text: &str) -> Vec<Line> {
 /// Breaks long lines at spaces so none is wider than `max_width` mm. A numbered line ("3. DEBURR ...") continues under
 /// its own text, not under its number.
 pub fn wrap_text(text: &str, height: f64, max_width: f64, lettering: &Lettering) -> String {
+    let width = |s: &str| lettering.text_width(s, height);
+    let column = text.split('\n').filter_map(number_of).map(width).fold(0.0, f64::max);
     let mut out = Vec::new();
     for line in text.split('\n') {
-        if lettering.text_width(line, height) <= max_width {
+        // The text of a numbered line starts where the widest number of the list lets it.
+        let (head, body, start) = match number_of(line) {
+            Some(number) => (format!("{number} "), &line[number.len() + 1..], column + width(" ")),
+            None => (String::new(), line, 0.0),
+        };
+        if start + width(body) <= max_width {
             out.push(line.to_string());
             continue;
         }
-        let (head, body) = match line.split_once(' ') {
-            Some((first, rest)) if !rest.is_empty() && is_number(first) => (format!("{first} "), rest),
-            _ => (String::new(), line),
-        };
-        let spaces = round0(lettering.text_width(&head, height) / lettering.text_width(" ", height).max(1e-6));
-        let indent = " ".repeat(spaces.max(0.0) as usize);
+        let indent = " ".repeat(spaces_to(start, width(" ")));
         let mut current = String::new();
         let mut lead = head;
         for word in body.split(' ') {
             let trial = if current.is_empty() { word.to_string() } else { format!("{current} {word}") };
-            if !current.is_empty() && lettering.text_width(&(lead.clone() + &trial), height) > max_width {
+            if !current.is_empty() && start + width(&trial) > max_width {
                 out.push(lead + &current);
                 lead = indent.clone();
                 current = word.to_string();
@@ -211,6 +213,52 @@ pub fn wrap_text(text: &str, height: f64, max_width: f64, lettering: &Lettering)
 fn is_number(word: &str) -> bool {
     let digits = word.trim_end_matches(['.', ')']);
     digits.len() < word.len() && !digits.is_empty() && digits.chars().all(|c| c.is_ascii_digit())
+}
+
+/// The number a line of a list begins with, when some text follows it.
+fn number_of(line: &str) -> Option<&str> {
+    line.split_once(' ').filter(|(first, rest)| !rest.is_empty() && is_number(first)).map(|(first, _)| first)
+}
+
+/// The spaces that come nearest to so many mm.
+fn spaces_to(room: f64, space: f64) -> usize {
+    round0(room / space.max(1e-6)).max(0.0) as usize
+}
+
+/// How far each line of a text is moved to the right so that its numbered lines line up: the points under each other,
+/// and all of the text, continued lines too, from one edge on. `lines` are lettered with `width`; the second figure is
+/// the same for the plain font that programs reading a PDF or DXF file set the text in.
+fn list_shifts(lines: &[&str], height: f64, width: impl Fn(&str) -> f64) -> Vec<(f64, f64)> {
+    let plain = |s: &str| plain_width(s) * height;
+    let widest = |width: &dyn Fn(&str) -> f64| lines.iter().filter_map(|line| number_of(line)).map(width).fold(0.0, f64::max);
+    let (column, plain_column) = (widest(&width), widest(&plain));
+    let mut in_list = false;
+    let shift = |line: &&str| {
+        if let Some(number) = number_of(line) {
+            in_list = true;
+            return (column - width(number), plain_column - plain(number));
+        }
+        let body = line.trim_start_matches(' ');
+        in_list &= body.is_empty() || body.len() < line.len();
+        if !in_list || body.is_empty() {
+            return (0.0, 0.0);
+        }
+        // A line set in further than the text of its number keeps the rest of its spaces.
+        let spaces = line.len() - body.len();
+        let own = &line[..spaces.min(spaces_to(column + width(" "), width(" ")))];
+        (column + width(" ") - width(own), plain_column + plain(" ") - plain(own))
+    };
+    lines.iter().map(shift).collect()
+}
+
+/// Width of a number or of spaces in Arial and Helvetica, in heights of their capitals.
+fn plain_width(text: &str) -> f64 {
+    let em = |c: char| match c {
+        '0'..='9' => 0.556,
+        ')' => 0.333,
+        _ => 0.278,
+    };
+    num::sum(text.chars().map(em)) / 0.716
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -247,6 +295,8 @@ pub struct Row {
     /// Room opened for a drawn symbol above the lettering.
     pub above: f64,
     pub x: f64,
+    /// Where the row starts when it is set in a plain font, as text to search or to edit in another program.
+    pub plain_x: f64,
     pub top: f64,
     pub bottom: f64,
     /// Middle of the lettering.
@@ -299,7 +349,7 @@ fn cell_widths(cells: &[String], height: f64, lettering: &Lettering) -> Vec<f64>
 }
 
 fn lay_out_line(line: &Line, height: f64, lettering: &Lettering) -> Row {
-    let row = |kind, width, height, above| Row { kind, width, height, above, x: 0.0, top: 0.0, bottom: 0.0, mid: 0.0 };
+    let row = |kind, width, height, above| Row { kind, width, height, above, x: 0.0, plain_x: 0.0, top: 0.0, bottom: 0.0, mid: 0.0 };
     match line {
         Line::Frame(frame) => {
             let widths = cell_widths(&frame.cells, height, lettering);
@@ -341,7 +391,20 @@ impl TextBlock {
     pub fn new(lines: &[Line], height: f64, style: BlockStyle, lettering: &Lettering) -> Self {
         let mut rows: Vec<Row> = lines.iter().map(|line| lay_out_line(line, height, lettering)).collect();
         let pad = if style.boxed { 0.55 * height } else { 0.0 };
-        let inner = rows.iter().map(|r| r.width).fold(0.0, f64::max);
+        let first_words = |line: &'_ Line| match line {
+            Line::Text(fragments) => match fragments.first() {
+                Some(Fragment::Text(s)) => s.clone(),
+                _ => String::new(),
+            },
+            Line::Frame(_) => String::new(),
+        };
+        let shifts = if style.align == Align::Left {
+            let words: Vec<String> = lines.iter().map(first_words).collect();
+            list_shifts(&words.iter().map(String::as_str).collect::<Vec<_>>(), height, |s| lettering.text_width(s, height))
+        } else {
+            vec![(0.0, 0.0); rows.len()]
+        };
+        let inner = rows.iter().zip(&shifts).map(|(r, (shift, _))| shift + r.width).fold(0.0, f64::max);
         let gap = style.line_gap * height;
         // The rows of a composite frame share their first cell and touch each other; so does a datum with its frame.
         let hangs = |n: usize| n > 0 && rows[n].merge() == Merge::Hang && rows[n - 1].is_frame();
@@ -357,10 +420,11 @@ impl TextBlock {
             row.bottom = y - row.height;
             row.mid = y - row.height / 2.0 - row.above / 2.0; // the lettering keeps to the bottom of a row opened for a symbol
             row.x = match style.align {
-                Align::Left => pad,
+                Align::Left => pad + shifts[n].0,
                 Align::Center => pad + (inner - row.width) / 2.0,
                 Align::Right => pad + inner - row.width,
             };
+            row.plain_x = row.x - shifts[n].0 + shifts[n].1;
             let touching = row.merge().joins_next() || (row.is_frame() && next_hangs);
             y -= row.height + if touching { 0.0 } else { gap };
         }
@@ -370,7 +434,7 @@ impl TextBlock {
 
     /// A rectangle kept free for a drawn symbol, without any lettering. `label` is what it reads as.
     pub fn spacer(width: f64, height: f64, text_height: f64, label: &str, lettering: &Lettering) -> Self {
-        let row = Row { kind: RowKind::Text { fragments: vec![] }, width, height, above: 0.0, x: 0.0, top: height, bottom: 0.0, mid: 0.0 };
+        let row = Row { kind: RowKind::Text { fragments: vec![] }, width, height, above: 0.0, x: 0.0, plain_x: 0.0, top: height, bottom: 0.0, mid: 0.0 };
         TextBlock { h: text_height, boxed: false, width, height, rows: vec![row], label: Some(label.into()), lettering: lettering.clone() }
     }
 
@@ -655,8 +719,44 @@ mod tests {
         let wrapped = wrap_text("3. DEBURR ALL EDGES AND CORNERS", 3.0, 40.0, &l);
         let rows: Vec<&str> = wrapped.split('\n').collect();
         assert!(rows.len() > 1 && rows[0].starts_with("3. ") && rows[1].starts_with("  "));
-        assert!(rows.iter().all(|r| l.text_width(r, 3.0) <= 40.0));
+        assert!(TextBlock::new(&plain_lines(&wrapped), 3.0, BlockStyle::default(), &l).width <= 40.0);
         assert_eq!(wrap_text("SHORT", 3.0, 40.0, &l), "SHORT");
+    }
+
+    #[test]
+    fn a_numbered_list_lines_up_on_its_points() {
+        let list = "NOTES:\n1. BREAK SHARP EDGES 0.3 MAX\n2. FINISH ALL MACHINED FACES\n9. PART\n10. TOLERANCES UNLESS STATED\n11. MARK";
+        for face in [Face::Gothic, Face::Iso] {
+            let l = Fonts::load(&DataFolder::find().unwrap()).unwrap().lettering(face);
+            let width = |s: &str| l.text_width(s, 3.0);
+            let wrapped = wrap_text(list, 3.0, 45.0, &l);
+            let block = TextBlock::new(&plain_lines(&wrapped), 3.0, BlockStyle::default(), &l);
+            assert!(block.width <= 45.0 && wrapped.lines().count() > 6, "{wrapped}");
+            assert_eq!((block.rows[0].x, block.rows[0].plain_x), (0.0, 0.0));
+            let point = width("10.").max(width("11."));
+            for (line, row) in wrapped.lines().zip(&block.rows).skip(1) {
+                let (lead, start) = match number_of(line) {
+                    Some(number) => (width(number), point),
+                    None => (width(&line[..line.len() - line.trim_start().len()]), point + width(" ")),
+                };
+                assert!((row.x + lead - start).abs() < 1e-9, "{line}");
+                let lead = plain_width(number_of(line).unwrap_or(&line[..line.len() - line.trim_start().len()])) * 3.0;
+                let start = plain_width(if number_of(line).is_some() { "10." } else { "10. " }) * 3.0;
+                assert!((row.plain_x + lead - start).abs() < 1e-9, "{line}");
+            }
+        }
+    }
+
+    #[test]
+    fn only_lists_are_moved() {
+        let l = lettering();
+        let shifts = |text: &str| -> Vec<f64> { TextBlock::new(&plain_lines(text), 3.0, BlockStyle::default(), &l).rows.iter().map(|r| r.x).collect() };
+        assert_eq!(shifts("8X 6.6 THRU\n1.5 DEEP\n  SET IN"), [0.0, 0.0, 0.0]);
+        // A line after the list that is not set in stands at the edge again; one set in further stays further in.
+        let text_at = l.text_width("1. ", 3.0);
+        let mixed = shifts("1. FIRST\n            DEEPER\nPLAIN\n  SET IN");
+        assert!(mixed[0] == 0.0 && mixed[2] == 0.0 && mixed[3] == 0.0);
+        assert!(mixed[1] + l.text_width(&" ".repeat(12), 3.0) > text_at + l.text_width("  ", 3.0));
     }
 
     #[test]

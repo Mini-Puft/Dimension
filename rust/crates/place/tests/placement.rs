@@ -94,7 +94,8 @@ fn a_layout_can_be_kept_and_shared_between_threads() {
 /// Id, kind, value and box.
 type Record = (String, String, Option<f64>, Option<[f64; 4]>);
 
-/// Kind, value and box of every item of the example drawings, as the Python version placed them.
+/// Kind, value and box of every item of the example drawings, as the Python version placed them; only the numbered notes are
+/// wider, since their numbers line up on the points.
 #[test]
 fn example_drawings_are_placed_as_recorded() {
     let recorded: HashMap<String, Vec<Record>> = serde_json::from_str(include_str!("data/examples.json")).unwrap();
