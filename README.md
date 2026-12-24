@@ -1,4 +1,4 @@
-# <img src="data/icon.png" width="56" align="center" alt=""> Dimension
+# <img src="data/icon.png" width="56" align="absmiddle" alt=""> Dimension
 
 Dimension turns Fusion 360 parts, and any other STEP or IGES file, into dimensioned drawings that follow ASME or ISO practice. An AI assistant such as Claude can make the drawing for you, or you can make it yourself in the Windows app.
 
