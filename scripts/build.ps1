@@ -3,7 +3,6 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $env:Path += ";$env:USERPROFILE\.cargo\bin"
-$python = if (Test-Path "$root\.venv\Scripts\python.exe") { "$root\.venv\Scripts\python.exe" } else { (Get-Command python -ErrorAction Stop).Source }
 $env:CARGO_TARGET_DIR = "$root\rust\target"
 # The programs must not carry the folders, and with them the user name, of the computer they were built on.
 $env:CARGO_ENCODED_RUSTFLAGS = @("--remap-path-prefix=$env:USERPROFILE\.cargo=cargo", "--remap-path-prefix=$env:USERPROFILE\.rustup=rustup", "--remap-path-prefix=$root=Dimension", '-Clink-arg=/PDBALTPATH:%_PDB%') -join [char]0x1f
@@ -15,7 +14,7 @@ Push-Location "$root\rust"
 try {
   # cargo reports progress on stderr, which must not count as a failure here
   $ErrorActionPreference = 'Continue'
-  cargo build --release --locked -p dimension-window -p dimension-program; Assert-Done 'the programs did not compile'
+  cargo build --release --locked -p dimension-window -p dimension-program -p dimension-workshop; Assert-Done 'the programs did not compile'
   $version = ((cargo pkgid -p dimension-window) -split '[#@]')[-1]
   cargo metadata --format-version 1 --locked --filter-platform x86_64-pc-windows-msvc | Out-File -Encoding utf8 "$out\..\metadata.json"; Assert-Done 'the list of libraries was not made'
   $ErrorActionPreference = 'Stop'
@@ -29,8 +28,9 @@ foreach ($n in 'vcruntime140.dll', 'vcruntime140_1.dll') { Copy-Item "$($crt.Ful
 # The licensed standards stay on this computer: only what may be given to anyone goes into the program (see data\library).
 robocopy "$root\data" "$out\data" /E /XD __pycache__ "$root\data\standards" /XF *.py *.pyc /NFL /NDL /NJH /NJS | Out-Null
 if ($LASTEXITCODE -ge 8) { Write-Host 'BUILD FAILED: the data folder was not copied.'; exit 1 }
-& $python "$root\rust\tools\shareable.py" $out; Assert-Done 'something in the folder may not be passed on'
-& $python "$root\rust\tools\licences.py" "$out\..\metadata.json" "$out\RUST_LIBRARIES.txt"; Assert-Done 'the licences were not gathered'
+$workshop = "$root\rust\target\release\workshop.exe"  # the chores around the program; it is not part of it
+& $workshop shareable $out; Assert-Done 'something in the folder may not be passed on'
+& $workshop licences "$out\..\metadata.json" "$out\RUST_LIBRARIES.txt"; Assert-Done 'the licences were not gathered'
 
 # The folder must work by itself: no libraries or data from the source tree, no Python.
 $env:Path = "$env:SystemRoot\System32;$env:SystemRoot"

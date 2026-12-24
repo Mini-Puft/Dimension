@@ -272,7 +272,6 @@ Your documents stay on your computer, in your own Documents folder. Installing a
 alone, and somebody you give the program to does not get them. What you may copy for your own use is said in the licence
 of each standard.
 
-
 ## The tools
 
 ### Dimensions

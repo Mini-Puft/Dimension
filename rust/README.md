@@ -27,6 +27,7 @@ The build creates two programs in `target\release`. `Dimension.exe` is the Windo
 | `tools` | Defines the tools shared by the app and the MCP server |
 | `window` | Builds the Windows app |
 | `program` | Builds the MCP server |
+| `workshop` | Generates the documentation and the icon, and checks each installer build |
 | `kernel` | Connects to OpenCascade for comparison tests, and is not part of a normal build |
 
 ## Tests
@@ -37,7 +38,7 @@ Some comments in the code mention the Python version. That was the first version
 
 ## Installer
 
-Install Python 3 and [Inno Setup 6](https://jrsoftware.org/isinfo.php). Then run this command in the project folder:
+Install [Inno Setup 6](https://jrsoftware.org/isinfo.php). Then run this command in the project folder:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\build.ps1
@@ -47,8 +48,9 @@ The installer is saved in `installer-out`.
 
 ## Documentation
 
-The user guide and the built-in manual are generated, so please edit their sources instead.
+The user guide and the built-in manual are generated, so please edit their sources instead. Run the commands in this folder.
 
-- **Manual:** Edit the files in `docs/manual`, and then run `python scripts/build_manual.py`.
-- **User guide:** Edit the tool descriptions in `rust/crates/tools`. In this folder, run `cargo run -q -p dimension-tools --example describe > tools.json`. Then run `python scripts/make_guide.py rust/tools.json` in the project folder.
+- **Manual:** Edit the files in `docs/manual`, and then run `cargo run -p dimension-workshop -- manual`. To print it as a PDF, run `cargo run -p dimension-workshop -- manual-pdf manual.pdf`.
+- **User guide:** Edit `docs/user-guide.source.md` or the tool descriptions in `rust/crates/tools`, and then run `cargo run -p dimension-workshop -- guide`.
+- **Icon:** Edit `rust/crates/workshop/src/icon.rs`, and then run `cargo run -p dimension-workshop -- icon`.
 - **Rules:** The source of `data/rules/rulebook.json` is not included, because it refers to licensed standards.

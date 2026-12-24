@@ -982,6 +982,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "dimension-workshop"
+version = "3.2.3"
+dependencies = [
+ "dimension-review",
+ "dimension-tools",
+ "image",
+ "pulldown-cmark",
+ "regex",
+ "serde_json",
+ "tiny-skia",
+]
+
+[[package]]
 name = "dispatch"
 version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"

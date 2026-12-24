@@ -1,0 +1,21 @@
+[package]
+name = "dimension-workshop"
+description = "The chores around the program: its documents, its icon, and the checks before an installer is made. Not part of the program"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "workshop"
+path = "src/main.rs"
+
+[dependencies]
+dimension-review = { path = "../review", default-features = false }
+dimension-tools = { path = "../tools", default-features = false }
+# These are libraries the window is built with as well, so nothing is fetched for the chores alone.
+image = { version = "0.25", default-features = false, features = ["png"] }
+pulldown-cmark = { version = "0.13", default-features = false }
+regex = "1"
+serde_json = { workspace = true, features = ["preserve_order"] }
+tiny-skia = "0.11"

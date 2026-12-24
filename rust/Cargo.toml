@@ -17,6 +17,7 @@ default-members = [
     "crates/solid",
     "crates/tools",
     "crates/window",
+    "crates/workshop",
 ]
 
 [workspace.package]

@@ -1,20 +1,4 @@
-"""Write docs/USER_GUIDE.md. The tool tables come straight from the program, so the guide cannot go stale.
-
-Run:  cargo run -q -p dimension-tools --example describe > tools.json   (in the folder rust)
-      python scripts/make_guide.py rust/tools.json
-"""
-
-from __future__ import annotations
-
-import json
-import sys
-from pathlib import Path
-
-ROOT = Path(__file__).resolve().parent.parent
-PROGRAM = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8-sig"))
-TOOLS, RULES = PROGRAM["tools"], dict(PROGRAM["rules"])
-
-INTRO = """# Dimension user guide
+# Dimension user guide
 
 Dimension turns a STEP part into a detail drawing: views, dimensions, tolerances,
 notes and a filled-in title block, exported as PDF, DXF, SVG or PNG.
@@ -48,7 +32,7 @@ names.
 Once Dimension is connected to Claude (see the README), say what you want in plain
 words, for example:
 
-> Make a detail drawing of `C:\\Parts\\pump_shaft.step`. A3, ASME, millimetres.
+> Make a detail drawing of `C:\Parts\pump_shaft.step`. A3, ASME, millimetres.
 > The 25 mm bearing seats are k6. Title "PUMP SHAFT", drawing number PMP-1021,
 > material 4140. Save it next to the STEP file and export a PDF.
 
@@ -227,7 +211,7 @@ Start it with `dimension` (or `dimension drawing.dsd`).
   same library through `search_standards`, `read_standard` and `show_standard_page`.
 - **Your company and name.** The title block starts empty. Fill it in once (Sheet > Set title block), tick
   *Start my new drawings with this company, name and tolerances*, and every new drawing begins with them.
-  They are kept in `Documents\\Dimension\\Title block.yaml`, on your computer only.
+  They are kept in `Documents\Dimension\Title block.yaml`, on your computer only.
 - **Title block designs.** `set_title_design` switches between the built-in layouts (`standard`, `iso7200`,
   `compact`) or takes a design of your own from a .yaml file; what is filled in is kept.
 - **The rule book.** `find_rule` gives each drafting rule in plain words, with the tools that draw it,
@@ -237,7 +221,7 @@ Start it with `dimension` (or `dimension drawing.dsd`).
 - **Templates:** set a drawing up the way you like it (paper size and sheets, standard, units, lettering,
   title block design and corner, company, tolerances, logo, standing notes), then `save_template(name=...)`.
   `new_drawing(template='...')` starts the next drawing from it and `list_templates` shows what is saved. A
-  template holds no part, views or dimensions. They are files in `Documents\\Dimension\\Templates`.
+  template holds no part, views or dimensions. They are files in `Documents\Dimension\Templates`.
 - **Lettering:** ISO drawings are lettered in the ISO 3098 face (osifont), ASME drawings in single-stroke
   Gothic (Routed Gothic), as those standards ask. `set_standard(settings={'lettering': 'plain'})` gives the
   plain face; `'iso'` or `'gothic'` force one or the other.
@@ -263,8 +247,8 @@ where they differ from the built-in manual, and says which document it used.
 
 - **In the window:** Help > Add your standards, or the button of that name when no drawing is open. Choose the file,
   give it a title, and it is read in.
-- **Through Claude:** "add `C:\\Standards\\our drafting manual.md` to Dimension" (`add_standard`).
-- **By hand:** put a `.md` file, or a folder with one and its pictures, in `Documents\\Dimension\\Standards`.
+- **Through Claude:** "add `C:\Standards\our drafting manual.md` to Dimension" (`add_standard`).
+- **By hand:** put a `.md` file, or a folder with one and its pictures, in `Documents\Dimension\Standards`.
 
 **Markdown (.md) works best.** The numbered headings become sections that can be looked up, tables stay tables, and
 pictures stand beside their text:
@@ -288,76 +272,27 @@ Your documents stay on your computer, in your own Documents folder. Installing a
 alone, and somebody you give the program to does not get them. What you may copy for your own use is said in the licence
 of each standard.
 
-"""
+{{TOOLS}}
 
-GROUP_TEXT = {
-    "File": "Start, open, save and export.",
-    "Look": "See what is there. These change nothing.",
-    "Sheet": "Sheets, title block, revisions and the drafting standard.",
-    "Views": "Put views of the part on the sheet.",
-    "Dimensions": "The dimensioning tools. Each takes feature ids and places itself.",
-    "Notes and symbols": "Notes, geometric tolerances, datums, surface finish and centre lines.",
-    "Edit": "Change, move, delete, undo.",
-    "Review": "Show the finished drawing to the person, read the marks they made on it, answer them. In the window, Open for review takes up the Mark box tool and List markups shows the Review notes panel.",
-}
-ORDER = ["Dimensions", "Notes and symbols", "Views", "Sheet", "File", "Look", "Edit", "Review"]
+## Limits to know about
 
-
-def build() -> str:
-    out = [INTRO, "## The tools\n"]
-    for group in ORDER:
-        tools = [t for t in TOOLS if t["group"] == group]
-        out.append(f"### {group}\n\n{GROUP_TEXT[group]}\n")
-        out.append("| Tool | What it does | Example |\n| --- | --- | --- |")
-        for t in tools:
-            out.append(f"| `{t['name']}` | {t['description']} | `{t['example']}` |")
-        out.append("")
-    out.append("## What each tool needs\n")
-    for group in ORDER:
-        for t in [t for t in TOOLS if t["group"] == group]:
-            if not t["properties"]:
-                continue
-            out.append(f"**`{t['name']}`**\n")
-            for name, spec in t["properties"].items():
-                need = "required" if name in t["required"] else "optional"
-                text = spec.get("description", "")
-                if "enum" in spec and not text:
-                    text = "One of: " + ", ".join(str(e) for e in spec["enum"]) + "."
-                out.append(f"- `{name}` ({need}): {text}".rstrip(": "))
-            out.append("")
-    out.append("## What the rule check tests\n")
-    out.append("Errors must be fixed. Warnings are advice.\n")
-    out.append("| Code | Meaning |\n| --- | --- |")
-    for code, text in RULES.items():
-        out.append(f"| `{code}` | {text} |")
-    out.append("")
-    out.append(
-        "## Limits to know about\n\n"
-        "- A STEP file carries no threads, fits or finishes, so those are stated by you or Claude.\n"
-        "  The program helps: it hints at a thread when a hole matches a metric or inch tap-drill\n"
-        "  size (`thread_hint`), and it reads the material name and works out the mass when the CAD\n"
-        "  program wrote them into the file.\n"
-        "- The rule check tests placement and `check_coverage` tests that every feature has a size\n"
-        "  and a position. Neither can judge whether the datums and dimensions suit how the part\n"
-        "  works; that is still an engineer's call.\n"
-        "- A whole assembly is drawn from a fine mesh, so its curves are made of very short straight\n"
-        "  pieces; import it with `projection='exact'` if you want true curves and can wait. A single\n"
-        "  view that takes more than 90 seconds by the exact method is drawn by the fast method\n"
-        "  instead, and `describe_model` says so.\n"
-        "- In DXF, linear dimensions are real dimension entities; leaders and callouts are lines,\n"
-        "  arrowheads and text. A few special symbols depend on the font of the CAD program that\n"
-        "  opens the file; the PDF, SVG and PNG always show them exactly.\n"
-        "- Sheet metal is not unfolded here. Make the flat pattern in Fusion, which applies its own\n"
-        "  bend rules and K-factor, export it as STEP and dimension it as its own drawing.\n"
-        "- The built-in manual covers everyday work and says so where a case is rare. For a contract\n"
-        "  that names a standard, the standard itself decides: check against your own copy.\n"
-        "- Where many edges lie closer together than a line width (a lamination stack, a knurl),\n"
-        "  set the view to `lines='outline'` or give it a thinner `line_weight`.\n"
-    )
-    return "\n".join(out)
-
-
-if __name__ == "__main__":
-    target = ROOT / "docs" / "USER_GUIDE.md"
-    target.write_text(build(), encoding="utf-8")
-    print(f"wrote {target}")
+- A STEP file carries no threads, fits or finishes, so those are stated by you or Claude.
+  The program helps: it hints at a thread when a hole matches a metric or inch tap-drill
+  size (`thread_hint`), and it reads the material name and works out the mass when the CAD
+  program wrote them into the file.
+- The rule check tests placement and `check_coverage` tests that every feature has a size
+  and a position. Neither can judge whether the datums and dimensions suit how the part
+  works; that is still an engineer's call.
+- A whole assembly is drawn from a fine mesh, so its curves are made of very short straight
+  pieces; import it with `projection='exact'` if you want true curves and can wait. A single
+  view that takes more than 90 seconds by the exact method is drawn by the fast method
+  instead, and `describe_model` says so.
+- In DXF, linear dimensions are real dimension entities; leaders and callouts are lines,
+  arrowheads and text. A few special symbols depend on the font of the CAD program that
+  opens the file; the PDF, SVG and PNG always show them exactly.
+- Sheet metal is not unfolded here. Make the flat pattern in Fusion, which applies its own
+  bend rules and K-factor, export it as STEP and dimension it as its own drawing.
+- The built-in manual covers everyday work and says so where a case is rare. For a contract
+  that names a standard, the standard itself decides: check against your own copy.
+- Where many edges lie closer together than a line width (a lamination stack, a knurl),
+  set the view to `lines='outline'` or give it a thinner `line_weight`.
