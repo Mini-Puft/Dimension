@@ -247,7 +247,7 @@ mod tests {
     }
 
     fn drawing() -> Drawing {
-        let text = "dimension: 2\nstyle: {standard: ISO, units: mm, lettering: plain}\nmodel: {path: plate.step, digest: abc}\ntitle_block:\n  values: {company: ACME WORKS, checked_by: QA, title: ONE PART ONLY, drawing_no: X-1}\n  revisions: [{rev: A}]\nsheets:\n- id: S1\n  size: {standard: ISO, size: A2, orientation: landscape}\n  views: [{id: V1}]\n  items: [{id: notes, type: note, text: X, lost: true}, {id: d1, type: linear, view: V1}, {id: ht_V1, type: table, rows: []}, {id: t1, type: note, view: V1}]\n- {id: S2, size: {standard: ISO, size: A4, orientation: portrait}}\ncounters: {S: 2, V: 1, d: 1}\nmarkups: [{number: 1}]\n";
+        let text = "dimension: 2\nstyle: {standard: ISO, units: mm, lettering: plain}\nmodel: {path: plate.step, digest: abc}\ntitle_block:\n  values: {company: ACME CORPORATION, checked_by: QA, title: ONE PART ONLY, drawing_no: X-1}\n  revisions: [{rev: A}]\nsheets:\n- id: S1\n  size: {standard: ISO, size: A2, orientation: landscape}\n  views: [{id: V1}]\n  items: [{id: notes, type: note, text: X, lost: true}, {id: d1, type: linear, view: V1}, {id: ht_V1, type: table, rows: []}, {id: t1, type: note, view: V1}]\n- {id: S2, size: {standard: ISO, size: A4, orientation: portrait}}\ncounters: {S: 2, V: 1, d: 1}\nmarkups: [{number: 1}]\n";
         let mut d = load_drawing_text(text, &data()).unwrap();
         d.template = load_design("iso7200", &data()).unwrap();
         d.template.placement = Placement::TopRight;
@@ -273,7 +273,7 @@ mod tests {
         let d = folder.load("A2 ISO works sheet").unwrap();
         assert_eq!(d.style, make_style("ISO", "mm", json!({"lettering": "plain"}).as_object().unwrap()).unwrap());
         assert_eq!((d.template.name.as_str(), d.template.placement), ("iso7200", Placement::TopRight));
-        assert_eq!(Value::Object(d.title.clone()), json!({"company": "ACME WORKS", "checked_by": "QA"}));
+        assert_eq!(Value::Object(d.title.clone()), json!({"company": "ACME CORPORATION", "checked_by": "QA"}));
         assert!(d.revisions.is_empty() && d.markups.is_empty() && d.model_path.is_none() && d.sheets.iter().all(|s| s.views.is_empty()));
         assert_eq!(json!(d.sheets[0].items), json!([{"id": "notes", "type": "note", "text": "X"}]));
         assert_eq!(json!(d.counters), json!({"S": 2}));

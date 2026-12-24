@@ -39,7 +39,7 @@ title_block:
   values:
     material: 42CrMo4 +QT
     title: STEPPED SPINDLE
-    company: DIMENSION
+    company: ACME CORPORATION
     drawing_no: EX-102
     rev: A
     drawn_by: MINI-PUFT

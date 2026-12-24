@@ -445,7 +445,7 @@
    "add_balloon(view='V1', target='@0,17.5', number='3', end='dot')",
    "add_balloon(view='V1', target='@-30,3.5', number='4', end='dot')",
    "add_parts_list(rows=[['1', 'TM08-1', 'BASE', '1'], ['2', 'TM08-2', 'COVER', '1'], ['3', 'TM08-3', 'PIN', '1'], ['4', 'TM08-4', 'SCREW M5 X 18', '4']])",
-   "set_title_block(fields={'title': 'CLAMP ASSEMBLY', 'drawing_no': 'EX-008', 'company': 'DIMENSION', 'drawn_by': 'MINI-PUFT'})"
+   "set_title_block(fields={'title': 'CLAMP ASSEMBLY', 'drawing_no': 'EX-008', 'company': 'ACME CORPORATION', 'drawn_by': 'MINI-PUFT'})"
   ],
   "size_mm": [
    594.0,
@@ -582,7 +582,7 @@
   "calls": [
    "add_standard_views(views=['front', 'top'], scale=1)",
    "set_general_notes(lines=['MATERIAL: 2 MM STEEL SHEET', 'BREAK SHARP EDGES 0.2 MAX', 'FINISH: ZINC PLATE'])",
-   "set_title_block(fields={'title': 'ANGLE BRACKET', 'drawing_no': 'EX-004', 'material': '2 MM STEEL', 'company': 'DIMENSION', 'drawn_by': 'MINI-PUFT'})",
+   "set_title_block(fields={'title': 'ANGLE BRACKET', 'drawing_no': 'EX-004', 'material': '2 MM STEEL', 'company': 'ACME CORPORATION', 'drawn_by': 'MINI-PUFT'})",
    "add_revision(rev='A', description='FIRST ISSUE', date='2026-12-13', by='MP')"
   ],
   "size_mm": [
@@ -597,7 +597,7 @@
   "calls": [
    "add_standard_views(views=['front', 'top'], scale=1)",
    "set_general_notes(lines=['MATERIAL: 2 MM STEEL SHEET', 'BREAK SHARP EDGES 0.2 MAX', 'FINISH: ZINC PLATE'])",
-   "set_title_block(fields={'title': 'ANGLE BRACKET', 'drawing_no': 'EX-004', 'material': '2 MM STEEL', 'company': 'DIMENSION', 'drawn_by': 'MINI-PUFT'})",
+   "set_title_block(fields={'title': 'ANGLE BRACKET', 'drawing_no': 'EX-004', 'material': '2 MM STEEL', 'company': 'ACME CORPORATION', 'drawn_by': 'MINI-PUFT'})",
    "add_revision(rev='A', description='FIRST ISSUE', date='2026-12-13', by='MP')"
   ],
   "size_mm": [
@@ -612,7 +612,7 @@
   "calls": [
    "add_standard_views(views=['front', 'top'], scale=1)",
    "set_general_notes(lines=['MATERIAL: 2 MM STEEL SHEET', 'BREAK SHARP EDGES 0.2 MAX', 'FINISH: ZINC PLATE'])",
-   "set_title_block(fields={'title': 'ANGLE BRACKET', 'drawing_no': 'EX-004', 'material': '2 MM STEEL', 'company': 'DIMENSION', 'drawn_by': 'MINI-PUFT'})",
+   "set_title_block(fields={'title': 'ANGLE BRACKET', 'drawing_no': 'EX-004', 'material': '2 MM STEEL', 'company': 'ACME CORPORATION', 'drawn_by': 'MINI-PUFT'})",
    "add_revision(rev='A', description='FIRST ISSUE', date='2026-12-13', by='MP')"
   ],
   "size_mm": [
@@ -627,7 +627,7 @@
   "calls": [
    "add_standard_views(views=['front', 'top'], scale=1)",
    "set_general_notes(lines=['MATERIAL: 2 MM STEEL SHEET', 'BREAK SHARP EDGES 0.2 MAX', 'FINISH: ZINC PLATE'])",
-   "set_title_block(fields={'title': 'ANGLE BRACKET', 'drawing_no': 'EX-004', 'material': '2 MM STEEL', 'company': 'DIMENSION', 'drawn_by': 'MINI-PUFT'})",
+   "set_title_block(fields={'title': 'ANGLE BRACKET', 'drawing_no': 'EX-004', 'material': '2 MM STEEL', 'company': 'ACME CORPORATION', 'drawn_by': 'MINI-PUFT'})",
    "add_revision(rev='A', description='FIRST ISSUE', date='2026-12-13', by='MP')"
   ],
   "size_mm": [
@@ -642,7 +642,7 @@
   "calls": [
    "add_standard_views(views=['front', 'top'], scale=1)",
    "set_general_notes(lines=['MATERIAL: 2 MM STEEL SHEET', 'BREAK SHARP EDGES 0.2 MAX', 'FINISH: ZINC PLATE'])",
-   "set_title_block(fields={'title': 'ANGLE BRACKET', 'drawing_no': 'EX-004', 'material': '2 MM STEEL', 'company': 'DIMENSION', 'drawn_by': 'MINI-PUFT'})",
+   "set_title_block(fields={'title': 'ANGLE BRACKET', 'drawing_no': 'EX-004', 'material': '2 MM STEEL', 'company': 'ACME CORPORATION', 'drawn_by': 'MINI-PUFT'})",
    "add_revision(rev='A', description='FIRST ISSUE', date='2026-12-13', by='MP')"
   ],
   "size_mm": [
@@ -657,7 +657,7 @@
   "calls": [
    "add_standard_views(views=['front', 'top'], scale=1)",
    "set_general_notes(lines=['MATERIAL: 2 MM STEEL SHEET', 'BREAK SHARP EDGES 0.2 MAX', 'FINISH: ZINC PLATE'])",
-   "set_title_block(fields={'title': 'ANGLE BRACKET', 'drawing_no': 'EX-004', 'material': '2 MM STEEL', 'company': 'DIMENSION', 'drawn_by': 'MINI-PUFT'})",
+   "set_title_block(fields={'title': 'ANGLE BRACKET', 'drawing_no': 'EX-004', 'material': '2 MM STEEL', 'company': 'ACME CORPORATION', 'drawn_by': 'MINI-PUFT'})",
    "add_revision(rev='A', description='FIRST ISSUE', date='2026-12-13', by='MP')"
   ],
   "size_mm": [

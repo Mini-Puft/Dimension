@@ -41,7 +41,7 @@ title_block:
     line_weight_mm: 0.3
     border_weight_mm: 0.6
     defaults:
-      company: DIMENSION EXAMPLES
+      company: ACME CORPORATION
       drawn_by: MINI-PUFT
       tolerances: 'UNLESS OTHERWISE SPECIFIED
 
