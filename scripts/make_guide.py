@@ -48,7 +48,7 @@ names.
 Once Dimension is connected to Claude (see the README), say what you want in plain
 words, for example:
 
-> Make a detail drawing of `D:\\parts\\pump_shaft.step`. A3, ASME, millimetres.
+> Make a detail drawing of `C:\\Parts\\pump_shaft.step`. A3, ASME, millimetres.
 > The 25 mm bearing seats are k6. Title "PUMP SHAFT", drawing number PMP-1021,
 > material 4140. Save it next to the STEP file and export a PDF.
 
@@ -263,7 +263,7 @@ where they differ from the built-in manual, and says which document it used.
 
 - **In the window:** Help > Add your standards, or the button of that name when no drawing is open. Choose the file,
   give it a title, and it is read in.
-- **Through Claude:** "add `D:\\standards\\our drafting manual.md` to Dimension" (`add_standard`).
+- **Through Claude:** "add `C:\\Standards\\our drafting manual.md` to Dimension" (`add_standard`).
 - **By hand:** put a `.md` file, or a folder with one and its pictures, in `Documents\\Dimension\\Standards`.
 
 **Markdown (.md) works best.** The numbered headings become sections that can be looked up, tables stay tables, and
