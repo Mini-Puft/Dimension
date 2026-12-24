@@ -11,11 +11,11 @@ handed over beside the model. Dimension reads such a hand-over by itself.
 
        import sys; sys.path.insert(0, r"C:\Program Files\Dimension\integrations\fusion")
        import importlib, dimension_export; importlib.reload(dimension_export)
-       print(dimension_export.export(r"D:\Projects\MyPart"))                      # the active component
-       print(dimension_export.export(r"D:\Projects\MyPart", "Bearing pedestal"))   # a component by name
+       print(dimension_export.export(r"C:\Parts"))                       # the active component
+       print(dimension_export.export(r"C:\Parts", "Bearing pedestal"))   # a component by name
 
    It writes `<name>.step` and `<name>.dimension.json` into the folder and changes nothing in the design.
-2. In Dimension: `import_model(path='D:/Projects/MyPart/<name>.step')`. The result has a `handed_over` entry:
+2. In Dimension: `import_model(path='C:/Parts/<name>.step')`. The result has a `handed_over` entry:
    the title block is filled in (title, drawing number, material, mass) and each thread is tied to its hole.
 3. `handoff_details()` lists everything that came across, each with the tool call that puts it on the drawing.
    `add_thread_callout(view=..., hole='H3')` then needs no thread typed in.

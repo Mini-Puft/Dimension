@@ -2,10 +2,10 @@
 
 Run inside Fusion, through the Fusion connection or as a script:
 
-    import sys; sys.path.insert(0, r"D:\\Projects\\Dimension\\integrations\\fusion")
+    import sys; sys.path.insert(0, r"C:\\Program Files\\Dimension\\integrations\\fusion")
     import importlib, dimension_export; importlib.reload(dimension_export)
-    print(dimension_export.export(r"D:\\Projects\\MyPart"))                    # the active component
-    print(dimension_export.export(r"D:\\Projects\\MyPart", "Bearing pedestal")) # a component by name
+    print(dimension_export.export(r"C:\\Parts"))                     # the active component
+    print(dimension_export.export(r"C:\\Parts", "Bearing pedestal")) # a component by name
 
 It writes ``<name>.step`` and ``<name>.dimension.json`` into the folder and returns their paths. Dimension's
 ``import_model(path=...)`` then reads both: the title block is filled in and every thread is tied to its hole.

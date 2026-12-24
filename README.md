@@ -1,4 +1,4 @@
-# Dimension
+# <img src="docs/images/icon.png" width="56" align="center" alt=""> Dimension
 
 Dimension turns Fusion 360 parts, and any other STEP or IGES file, into dimensioned drawings that follow ASME or ISO practice. An AI assistant such as Claude can make the drawing for you, or you can make it yourself in the Windows app.
 
@@ -30,10 +30,10 @@ These drawings were made with Dimension from the [sample models](examples/README
 
 ## Use it with an AI assistant
 
-Dimension connects to AI assistants through the Model Context Protocol (MCP). To add it to Claude Code, run this command. Replace `D:\Projects` with the folder that holds your parts.
+Dimension connects to AI assistants through the Model Context Protocol (MCP). To add it to Claude Code, run this command. Replace `C:\Parts` with the folder that holds your parts.
 
 ```powershell
-claude mcp add dimension -- "C:\Program Files\Dimension\Dimension-mcp.exe" mcp --allow D:\Projects
+claude mcp add dimension -- "C:\Program Files\Dimension\Dimension-mcp.exe" mcp --allow C:\Parts
 ```
 
 To add it to Claude Desktop, put this in `%APPDATA%\Claude\claude_desktop_config.json` and restart Claude:
@@ -43,7 +43,7 @@ To add it to Claude Desktop, put this in `%APPDATA%\Claude\claude_desktop_config
   "mcpServers": {
     "dimension": {
       "command": "C:\\Program Files\\Dimension\\Dimension-mcp.exe",
-      "args": ["mcp", "--allow", "D:\\Projects"]
+      "args": ["mcp", "--allow", "C:\\Parts"]
     }
   }
 }
@@ -51,7 +51,7 @@ To add it to Claude Desktop, put this in `%APPDATA%\Claude\claude_desktop_config
 
 Then describe the drawing you want:
 
-> Make a drawing of `D:\Projects\pump_shaft.step` on an A3 sheet, using ASME and millimetres. The bearing seats are k6. Export it as a PDF.
+> Make a drawing of `C:\Parts\pump_shaft.step` on an A3 sheet, using ASME and millimetres. The bearing seats are k6. Export it as a PDF.
 
 When the drawing is ready, it opens on your screen for review. Mark anything you want changed and add a note, and the assistant will correct it.
 
