@@ -1,6 +1,16 @@
-# Sample models
+# Examples
 
-You are welcome to use these models to try Dimension. They are invented parts and are not meant to be manufactured.
+You are welcome to use these files to try Dimension. The parts are invented and are not meant to be manufactured.
+
+## Drawings
+
+Each drawing is available as a PDF and as a Dimension file that you can open and edit. Keep the `drawings` and `catalogue` folders together so that Dimension can find the models.
+
+| Drawing | Files |
+| --- | --- |
+| Bearing pedestal | [PDF](drawings/bearing-pedestal.pdf), [Dimension file](drawings/bearing-pedestal.dsd) |
+| Stepped spindle | [PDF](drawings/stepped-spindle.pdf), [Dimension file](drawings/stepped-spindle.dsd) |
+| Gearbox cover assembly | [PDF](drawings/gearbox-cover-assembly.pdf), [Dimension file](drawings/gearbox-cover-assembly.dsd) |
 
 ## Catalogue parts
 

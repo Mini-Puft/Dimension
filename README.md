@@ -2,6 +2,8 @@
 
 Dimension turns Fusion 360 parts, and any other STEP or IGES file, into dimensioned drawings that follow ASME or ISO practice. An AI assistant such as Claude can make the drawing for you, or you can make it yourself in the Windows app.
 
+![The Dimension window with a drawing of a bearing pedestal](docs/images/window.png)
+
 ## Download
 
 Download `Dimension-Setup.exe` from the [latest release](https://github.com/Mini-Puft/Dimension/releases/latest) and run it. You need a 64-bit version of Windows 10 or 11.
@@ -17,6 +19,14 @@ The installer is not digitally signed, so Windows may warn you about an unknown 
 - It arranges the dimensions around the part and checks the drawing for mistakes.
 - When the part changes, it updates the drawing and keeps the dimensions in place.
 - It exports PDF, DXF, SVG and PNG files.
+
+## Example drawings
+
+These drawings were made with Dimension from the [sample models](examples/README.md). Click a picture to see it at full size.
+
+| Bearing pedestal | Stepped spindle | Gearbox cover assembly |
+| --- | --- | --- |
+| [![Drawing of a bearing pedestal](examples/drawings/bearing-pedestal.png)](examples/drawings/bearing-pedestal.png) | [![Drawing of a stepped spindle](examples/drawings/stepped-spindle.png)](examples/drawings/stepped-spindle.png) | [![Drawing of a gearbox cover assembly](examples/drawings/gearbox-cover-assembly.png)](examples/drawings/gearbox-cover-assembly.png) |
 
 ## Use it with an AI assistant
 
