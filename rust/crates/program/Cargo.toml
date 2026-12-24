@@ -1,0 +1,25 @@
+[package]
+name = "dimension-program"
+description = "Dimension-mcp.exe: the server an agent talks to, and the commands"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "Dimension-mcp"
+path = "src/main.rs"
+
+[features]
+# OpenCascade in place of our own geometry kernel, to compare the two; see dimension-shape.
+occt = ["dimension-geom/occt", "dimension-sheet/occt", "dimension-document/occt", "dimension-review/occt", "dimension-tools/occt"]
+
+[dependencies]
+dimension-geom = { path = "../geom", default-features = false }
+dimension-sheet = { path = "../sheet", default-features = false }
+dimension-document = { path = "../document", default-features = false }
+dimension-review = { path = "../review", default-features = false }
+dimension-tools = { path = "../tools", default-features = false }
+serde.workspace = true
+serde_json = { workspace = true, features = ["preserve_order"] }
+base64 = "0.22"

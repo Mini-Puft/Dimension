@@ -1,0 +1,20 @@
+# A small title block for small sheets and simple parts: 120 mm wide, three rows.
+name: compact
+line_weight_mm: 0.25
+border_weight_mm: 0.5
+title_block:
+  width_mm: 120
+  height_mm: 30
+  projection_symbol: {x: 96, y: 1, width: 22, height: 8}
+  fields:
+    - {id: title, label: TITLE, x: 0, y: 18, w: 80, h: 12, font_size_mm: 4.0}
+    - {id: company, label: "", x: 80, y: 18, w: 40, h: 12, font_size_mm: 2.8}
+    - {id: drawing_no, label: DWG NO, x: 0, y: 9, w: 58, h: 9, font_size_mm: 3.5}
+    - {id: rev, label: REV, x: 58, y: 9, w: 12, h: 9, font_size_mm: 3.2}
+    - {id: size, label: SIZE, x: 70, y: 9, w: 12, h: 9, font_size_mm: 2.8}
+    - {id: scale, label: SCALE, x: 82, y: 9, w: 18, h: 9, font_size_mm: 2.8}
+    - {id: sheet, label: SHEET, x: 100, y: 9, w: 20, h: 9, font_size_mm: 2.6}
+    - {id: material, label: MATERIAL, x: 0, y: 0, w: 40, h: 9, font_size_mm: 2.4}
+    - {id: drawn_by, label: DRAWN, x: 40, y: 0, w: 28, h: 9, font_size_mm: 2.4}
+    - {id: drawn_date, label: DATE, x: 68, y: 0, w: 22, h: 9, font_size_mm: 2.2}
+    - {id: projection, label: "", x: 90, y: 0, w: 30, h: 9, font_size_mm: 2.0, align: right}

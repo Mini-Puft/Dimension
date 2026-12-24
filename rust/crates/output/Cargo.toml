@@ -1,0 +1,18 @@
+[package]
+name = "dimension-output"
+description = "Drawn primitives and the PDF, DXF, SVG and PNG writers"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[dependencies]
+serde.workspace = true
+base64 = "0.22"
+flate2 = { version = "1", default-features = false, features = ["zlib-rs"] }
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "bmp", "gif"] }
+png = "0.18"
+thiserror = "2"
+
+[dev-dependencies]
+serde_json.workspace = true

@@ -1,0 +1,32 @@
+# Title block template. Positions are millimetres from the lower-left corner of
+# the block; the block sits in the lower-right corner of the sheet.
+name: standard
+line_weight_mm: 0.3
+border_weight_mm: 0.6
+defaults:
+  tolerances: "UNLESS OTHERWISE SPECIFIED\nDIMENSIONS ARE IN MILLIMETRES\nTOLERANCES:\nX ±0.5   X.X ±0.2   X.XX ±0.05\nANGLES ±0.5°\nBREAK SHARP EDGES 0.2 MAX"
+title_block:
+  width_mm: 190
+  height_mm: 56
+  projection_symbol: {x: 2, y: 2, width: 26, height: 12}
+  fields:
+    - {id: tolerances, label: GENERAL TOLERANCES, x: 0, y: 16, w: 50, h: 40, font_size_mm: 2.0, align: left}
+    - {id: projection, label: PROJECTION, x: 0, y: 0, w: 50, h: 16, font_size_mm: 2.0, align: right}
+    - {id: drawn_by, label: DRAWN, x: 50, y: 47, w: 34, h: 9, font_size_mm: 2.5}
+    - {id: drawn_date, label: DATE, x: 84, y: 47, w: 20, h: 9, font_size_mm: 2.2}
+    - {id: checked_by, label: CHECKED, x: 50, y: 38, w: 34, h: 9, font_size_mm: 2.5}
+    - {id: checked_date, label: DATE, x: 84, y: 38, w: 20, h: 9, font_size_mm: 2.2}
+    - {id: approved_by, label: APPROVED, x: 50, y: 29, w: 34, h: 9, font_size_mm: 2.5}
+    - {id: approved_date, label: DATE, x: 84, y: 29, w: 20, h: 9, font_size_mm: 2.2}
+    - {id: material, label: MATERIAL, x: 50, y: 18, w: 54, h: 11, font_size_mm: 2.8}
+    - {id: finish, label: FINISH, x: 50, y: 8, w: 54, h: 10, font_size_mm: 2.8}
+    - {id: units, label: UNITS, x: 50, y: 0, w: 27, h: 8, font_size_mm: 2.5}
+    - {id: mass, label: MASS, x: 77, y: 0, w: 27, h: 8, font_size_mm: 2.5}
+    - {id: company, label: "", x: 104, y: 44, w: 86, h: 12, font_size_mm: 4.5}
+    - {id: title, label: TITLE, x: 104, y: 24, w: 86, h: 20, font_size_mm: 5.0}
+    - {id: size, label: SIZE, x: 104, y: 10, w: 14, h: 14, font_size_mm: 4.0}
+    - {id: drawing_no, label: DWG NO, x: 118, y: 10, w: 56, h: 14, font_size_mm: 5.0}
+    - {id: rev, label: REV, x: 174, y: 10, w: 16, h: 14, font_size_mm: 5.0}
+    - {id: scale, label: SCALE, x: 104, y: 0, w: 30, h: 10, font_size_mm: 3.0}
+    - {id: note, label: "", x: 134, y: 0, w: 30, h: 10, font_size_mm: 2.0}
+    - {id: sheet, label: SHEET, x: 164, y: 0, w: 26, h: 10, font_size_mm: 3.0}

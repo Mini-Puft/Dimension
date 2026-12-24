@@ -1,0 +1,23 @@
+[package]
+name = "dimension-shape"
+description = "The one place that decides which geometry kernel Dimension runs on: OpenCascade or its own"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[features]
+# OpenCascade, through dimension-kernel, to compare our own kernel with. Without this feature nothing of it is compiled
+# or linked, and every shape is one of dimension-solid, seen through dimension-hidden.
+occt = ["dep:dimension-kernel"]
+
+[dependencies]
+dimension-kernel = { path = "../kernel", optional = true }
+dimension-solid = { path = "../solid" }
+dimension-hidden = { path = "../hidden" }
+dimension-iges = { path = "../iges" }
+# Keeps what was worked out about a shape together with the shape it speaks of, without unsafe code of our own.
+self_cell = "1"
+
+[lints.rust]
+unsafe_code = "forbid"

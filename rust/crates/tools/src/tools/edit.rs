@@ -1,0 +1,86 @@
+//! Changing what is on the sheet, and taking changes back.
+
+use dimension_document::{Map, Move};
+
+use crate::schema::{flag, group, item_sheet, number, text as word};
+use crate::tool::{Tool, map};
+
+#[allow(clippy::too_many_lines)] // a table
+pub fn tools() -> Vec<Tool> {
+    vec![
+        Tool::new(
+            "move_item",
+            "Edit",
+            "Move a dimension, callout or note: another side or offset for a dimension line, another angle and length for a leader, x and y for a note.",
+            "move_item(item='d3', side='top')",
+            |s, a| {
+                let to = Move {
+                    side: a.word("side"),
+                    offset: a.number("offset"),
+                    text_shift: a.number("text_shift"),
+                    angle: a.number("angle"),
+                    length: a.number("length"),
+                    x: a.number("x"),
+                    y: a.number("y"),
+                    auto: a.yes("auto"),
+                    through: a.yes("through"),
+                };
+                let moved = s.doc.move_item(a.must("item"), &to, a.word("sheet"))?;
+                s.done(moved)
+            },
+        )
+        .takes([
+            ("item", word("Item id from list_items.")),
+            ("side", word("Linear dimension: top, bottom, left or right of its view.")),
+            ("offset", number("Linear dimension: mm from the view outline to the dimension line.")),
+            ("text_shift", number("Linear dimension: slide the text along the line by this many mm.")),
+            ("angle", number("Leader: direction in degrees (0 right, 90 up). For a circle it is the point of the circle the arrow touches.")),
+            ("length", number("Leader: length in mm from the arrow to the shoulder. Angular dimension: arc radius.")),
+            ("x", number("")),
+            ("y", number("")),
+            ("auto", flag("Forget manual placement and let the program place the item again.")),
+            ("through", flag("For a radius: bring the leader from the open side of the arc through its centre to the arc, so the radius of an inside corner can be lettered clear of the part. angle is then where the text stands; without angle and length the leader keeps its length.")),
+            ("sheet", item_sheet()),
+        ])
+        .needs(&["item"]),
+        Tool::new(
+            "edit_item",
+            "Edit",
+            "Change the text, prefix, suffix, count, decimals, tolerance or other settings of an existing item.",
+            "edit_item(item='d5', changes={'suffix': ' TYP'})",
+            |s, a| {
+                let edited = s.doc.edit_item(a.must("item"), a.group("changes").unwrap_or(&Map::new()), a.word("sheet"))?;
+                s.done(edited)
+            },
+        )
+        .takes([
+            ("item", word("")),
+            ("changes", group("Setting to new value, for example {suffix: ' TYP'} or {text: 'M8x1.25 - 6H'}. null removes a setting.")),
+            ("sheet", item_sheet()),
+        ])
+        .needs(&["item", "changes"]),
+        Tool::new(
+            "delete_item",
+            "Edit",
+            "Delete a dimension, callout, note or symbol.",
+            "delete_item(item='d7')",
+            |s, a| Ok(map! {"removed": s.doc.delete_item(a.must("item"), a.word("sheet"))?}.into()),
+        )
+        .takes([("item", word("")), ("sheet", item_sheet())])
+        .needs(&["item"]),
+        Tool::new(
+            "undo",
+            "Edit",
+            "Undo the last change.",
+            "undo()",
+            |s, _| Ok(map! {"undone": s.doc.undo()?}.into()),
+        ),
+        Tool::new(
+            "redo",
+            "Edit",
+            "Redo the change that was just undone.",
+            "redo()",
+            |s, _| Ok(map! {"redone": s.doc.redo()?}.into()),
+        ),
+    ]
+}

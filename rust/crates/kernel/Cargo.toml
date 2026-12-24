@@ -1,0 +1,13 @@
+[package]
+name = "dimension-kernel"
+description = "OpenCascade behind one narrow interface, to compare our own geometry kernel with"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+
+[build-dependencies]
+cc = "1"

@@ -1,0 +1,6 @@
+* text=auto
+*.step -text
+*.igs -text
+*.dsd linguist-generated
+*.dsdt linguist-generated
+data/library/** linguist-documentation

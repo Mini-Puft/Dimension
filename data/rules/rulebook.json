@@ -1,0 +1,3963 @@
+{
+ "rules": [
+  {
+   "id": "views-needed",
+   "topic": "views",
+   "title": "Use only the views the part needs",
+   "rule": "Show the part in as few views as fully describe it. The front view is the one that shows the most shape; add a top or side view only when it shows something the others do not. A round part needs one view and a section; a plate needs one view and a thickness.",
+   "tools": [
+    "add_standard_views",
+    "add_view"
+   ],
+   "checks": [
+    "NO_VIEWS"
+   ],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "3.1 How many views",
+     "page": 4,
+     "figure": {
+      "number": "3-1",
+      "title": "A turned part: the side view shows every length and diameter"
+     }
+    },
+    {
+     "document": "asme-y14-3",
+     "title": "ASME Y14.3-2003 Multiview and Sectional View Drawings",
+     "checked": true,
+     "section": "2.2 Choice of Views",
+     "page": 16,
+     "found": "by reading"
+    },
+    {
+     "document": "nasa-gsfc-x-673",
+     "title": "NASA GSFC X-673-64-1F Engineering Drawing Standards Manual (1994)",
+     "checked": true,
+     "section": "3.1 General",
+     "page": 37,
+     "found": "by reading"
+    },
+    {
+     "document": "nasa-ksc-gp-435",
+     "title": "NASA KSC-GP-435 Engineering Drawing Practices, Volume I, Revision H Change 1 (2021)",
+     "checked": true,
+     "section": "2.3 Drawing Elements",
+     "page": 19,
+     "match": 1.0,
+     "near": "drawings need not have three views i e one or two views are permissible for objects that can be completely defined complementary notes or dimensions are acceptable in",
+     "found": "by reading"
+    },
+    {
+     "document": "navedtra-14040",
+     "title": "US Navy NAVEDTRA 14040 Blueprint Reading and Sketching (1994)",
+     "checked": true,
+     "section": "Multiview Drawings",
+     "page": 31,
+     "match": 1.01,
+     "near": "study the arrangement of the three view drawing in figure 3 8 the views are always in the positions shown the front view is always the starting point and the other two views are",
+     "found": "by reading",
+     "figure": {
+      "number": "3-8",
+      "title": "A three-view orthographic projection"
+     }
+    },
+    {
+     "document": "ford-graphics",
+     "title": "Ford, Engineering Graphics and Design (open textbook, UW Tacoma)",
+     "checked": true,
+     "section": "Choosing Appropriate Views",
+     "page": 21,
+     "found": "by reading"
+    },
+    {
+     "document": "giu-technical-drawing",
+     "title": "Hegazi, Technical Drawing Lecture Notes (GIU, 2022, first angle, metric)",
+     "checked": true,
+     "section": "Necessary Views",
+     "page": 66,
+     "found": "by reading"
+    },
+    {
+     "document": "technical-drawing-giesecke",
+     "title": "Giesecke et al., Technical Drawing with Engineering Graphics",
+     "checked": true,
+     "section": "Chapter 6 Orthographic Projection: Necessary Views",
+     "page": 262,
+     "found": "by reading"
+    }
+   ]
+  },
+  {
+   "id": "view-alignment",
+   "topic": "views",
+   "title": "Projected views stay lined up",
+   "rule": "Views are placed by projection: in third angle the top view sits above the front view and the right view to its right; in first angle they swap sides. A projected view stays on its line; one that must be placed elsewhere becomes a removed view, marked with view letters.",
+   "tools": [
+    "add_standard_views",
+    "move_view"
+   ],
+   "checks": [
+    "VIEW_MISALIGNED",
+    "VIEW_OVERLAP"
+   ],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "3.2 Third angle and first angle",
+     "page": 4,
+     "figure": {
+      "number": "3-1",
+      "title": "A turned part: the side view shows every length and diameter"
+     }
+    },
+    {
+     "document": "asme-y14-3",
+     "title": "ASME Y14.3-2003 Multiview and Sectional View Drawings",
+     "checked": true,
+     "section": "1.7 Principal Views (Figs. 4 and 5)",
+     "page": 13,
+     "found": "by reading"
+    },
+    {
+     "document": "navedtra-14040",
+     "title": "US Navy NAVEDTRA 14040 Blueprint Reading and Sketching (1994)",
+     "checked": true,
+     "section": "Multiview Drawings",
+     "page": 31,
+     "match": 1.01,
+     "near": "notch figure 3 8 a three view orthographic projection figures 3 8 png the right side or end view is always projected to the right of the front view note that all horizontal outlines",
+     "found": "by reading",
+     "figure": {
+      "number": "3-8",
+      "title": "A three-view orthographic projection"
+     }
+    },
+    {
+     "document": "ford-graphics",
+     "title": "Ford, Engineering Graphics and Design (open textbook, UW Tacoma)",
+     "checked": true,
+     "section": "Placement and Alignment of Views",
+     "page": 19,
+     "found": "by reading"
+    },
+    {
+     "document": "technical-drawing-giesecke",
+     "title": "Giesecke et al., Technical Drawing with Engineering Graphics",
+     "checked": true,
+     "section": "7.10 Alignment of Views",
+     "page": 322,
+     "found": "by reading"
+    }
+   ]
+  },
+  {
+   "id": "hidden-lines",
+   "topic": "views",
+   "title": "Hidden lines only where they help",
+   "rule": "Hidden lines are drawn only when they are needed to make the shape clear. Leave them off pictorial views, assemblies and section views. Never dimension to a hidden line when a visible one is available.",
+   "tools": [
+    "set_view"
+   ],
+   "checks": [],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "3.3 Hidden lines",
+     "page": 4,
+     "figure": {
+      "number": "3-1",
+      "title": "A turned part: the side view shows every length and diameter"
+     }
+    },
+    {
+     "document": "asme-y14-3",
+     "title": "ASME Y14.3-2003 Multiview and Sectional View Drawings",
+     "checked": true,
+     "section": "3.6.2 Hidden Lines",
+     "page": 27,
+     "found": "by reading"
+    },
+    {
+     "document": "asme-y14-5",
+     "title": "ASME Y14.5-2018 Dimensioning and Tolerancing",
+     "checked": true,
+     "section": "4.1 FUNDAMENTAL RULES",
+     "page": 30,
+     "found": "by reading"
+    },
+    {
+     "document": "iso-129-1",
+     "title": "ISO 129-1:2018 Presentation of dimensions and tolerances, Part 1: General principles",
+     "checked": true,
+     "section": "4.2 Positioning of dimensions",
+     "page": 13,
+     "found": "by reading"
+    },
+    {
+     "document": "navedtra-14040",
+     "title": "US Navy NAVEDTRA 14040 Blueprint Reading and Sketching (1994)",
+     "checked": true,
+     "section": "Hidden Lines",
+     "page": 20,
+     "match": 1.0,
+     "near": "relation to the size of the drawing always begin and end hidden lines with a dash in contrast with the visible lines from which they start except when a dash would form a continuation",
+     "found": "by reading",
+     "figure": {
+      "number": "2-8",
+      "title": "Hidden-line technique"
+     }
+    },
+    {
+     "document": "ford-graphics",
+     "title": "Ford, Engineering Graphics and Design (open textbook, UW Tacoma)",
+     "checked": true,
+     "section": "Dimension standards and placement",
+     "page": 53,
+     "found": "by reading"
+    },
+    {
+     "document": "giu-technical-drawing",
+     "title": "Hegazi, Technical Drawing Lecture Notes (GIU, 2022, first angle, metric)",
+     "checked": true,
+     "section": "Rules for Lines in Section Views",
+     "page": 168,
+     "found": "by reading"
+    },
+    {
+     "document": "technical-drawing-giesecke",
+     "title": "Giesecke et al., Technical Drawing with Engineering Graphics",
+     "checked": true,
+     "section": "6.1 Hidden Line Technique",
+     "page": 267,
+     "found": "by reading"
+    }
+   ]
+  },
+  {
+   "id": "section-full",
+   "topic": "sections",
+   "title": "Section views show the inside",
+   "rule": "Cut the part where the inside features are, show the cut face with section lining, and name the view with the letters on the cutting-plane line. The arrows show which way the viewer looks. Hidden lines are normally left out of a section.",
+   "tools": [
+    "add_section_view"
+   ],
+   "checks": [
+    "SECTION_INCOMPLETE"
+   ],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "3.4 Sections",
+     "page": 4,
+     "figure": {
+      "number": "3-1",
+      "title": "A turned part: the side view shows every length and diameter"
+     }
+    },
+    {
+     "document": "asme-y14-3",
+     "title": "ASME Y14.3-2003 Multiview and Sectional View Drawings",
+     "checked": true,
+     "section": "3.2 Cutting Plane",
+     "page": 23,
+     "found": "by reading"
+    },
+    {
+     "document": "navedtra-14040",
+     "title": "US Navy NAVEDTRA 14040 Blueprint Reading and Sketching (1994)",
+     "checked": true,
+     "section": "Section Views",
+     "page": 33,
+     "match": 1.0,
+     "near": "plane line aa in the front view shown in figure 3 17 view a it shows where the imaginary cut has been made in view b the isometric view helps you visualize the cutting",
+     "found": "by reading",
+     "figure": {
+      "number": "3-15",
+      "title": "Viewing an inclined surface, auxiliary view"
+     }
+    },
+    {
+     "document": "nasa-gsfc-x-673",
+     "title": "NASA GSFC X-673-64-1F Engineering Drawing Standards Manual (1994)",
+     "checked": true,
+     "section": "3.5.2 Sections",
+     "page": 46,
+     "found": "by reading"
+    },
+    {
+     "document": "ford-graphics",
+     "title": "Ford, Engineering Graphics and Design (open textbook, UW Tacoma)",
+     "checked": true,
+     "section": "Full section",
+     "page": 37,
+     "found": "by reading"
+    },
+    {
+     "document": "giu-technical-drawing",
+     "title": "Hegazi, Technical Drawing Lecture Notes (GIU, 2022, first angle, metric)",
+     "checked": true,
+     "section": "Cutting-Plane Lines and Sectional View Identification",
+     "page": 161,
+     "found": "by reading"
+    },
+    {
+     "document": "technical-drawing-giesecke",
+     "title": "Giesecke et al., Technical Drawing with Engineering Graphics",
+     "checked": true,
+     "section": "Chapter 8 Section Views: The Cutting Plane",
+     "page": 351,
+     "found": "by reading"
+    }
+   ]
+  },
+  {
+   "id": "section-not-cut",
+   "topic": "sections",
+   "title": "Ribs, spokes, shafts and fasteners are not hatched",
+   "rule": "When the cutting plane runs along a rib, web, spoke, shaft, bolt, pin or key, that part is shown uncut and without section lining, so the section does not look like solid metal.",
+   "tools": [
+    "set_unhatched"
+   ],
+   "checks": [],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "3.5 What is not hatched",
+     "page": 4,
+     "figure": {
+      "number": "3-1",
+      "title": "A turned part: the side view shows every length and diameter"
+     }
+    },
+    {
+     "document": "asme-y14-3",
+     "title": "ASME Y14.3-2003 Multiview and Sectional View Drawings",
+     "checked": true,
+     "section": "4.3 Nonsectioned Items in the Cutting Plane",
+     "page": 31,
+     "found": "by reading"
+    },
+    {
+     "document": "navedtra-14040",
+     "title": "US Navy NAVEDTRA 14040 Blueprint Reading and Sketching (1994)",
+     "checked": true,
+     "section": "Aligned Section",
+     "page": 35,
+     "match": 1.0,
+     "near": "inside figure 3 22 broken out section through a counterbored hole figures 3 22 png aligned section figure 3 23 shows an aligned section look at the cutting plane line aa on the front",
+     "found": "by reading",
+     "figure": {
+      "number": "3-22",
+      "title": "Broken-out section through a counterbored hole"
+     }
+    },
+    {
+     "document": "nasa-gsfc-x-673",
+     "title": "NASA GSFC X-673-64-1F Engineering Drawing Standards Manual (1994)",
+     "checked": true,
+     "section": "3.5.2 Sections",
+     "page": 46,
+     "found": "by reading"
+    },
+    {
+     "document": "giu-technical-drawing",
+     "title": "Hegazi, Technical Drawing Lecture Notes (GIU, 2022, first angle, metric)",
+     "checked": true,
+     "section": "Webs in Sections",
+     "page": 172,
+     "found": "by reading"
+    },
+    {
+     "document": "technical-drawing-giesecke",
+     "title": "Giesecke et al., Technical Drawing with Engineering Graphics",
+     "checked": true,
+     "section": "14.4 Assembly Sections",
+     "page": 668,
+     "found": "by reading"
+    }
+   ]
+  },
+  {
+   "id": "section-kinds",
+   "topic": "sections",
+   "title": "Half, offset, aligned, broken-out, removed and revolved sections",
+   "rule": "A half section cuts a symmetrical part to its centre. An offset section steps the plane through features not in line. An aligned section swings an off-centre feature into the plane. A broken-out section opens a small window bounded by a break line. A removed or revolved section shows only the cut shape of a bar, arm or spoke.",
+   "tools": [
+    "add_section_view",
+    "add_broken_out_section"
+   ],
+   "checks": [],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "3.4 Sections",
+     "page": 4,
+     "figure": {
+      "number": "3-1",
+      "title": "A turned part: the side view shows every length and diameter"
+     }
+    },
+    {
+     "document": "asme-y14-3",
+     "title": "ASME Y14.3-2003 Multiview and Sectional View Drawings",
+     "checked": true,
+     "section": "3.5 Half Sections, 3.7 Offset and Aligned Sections",
+     "page": 27,
+     "found": "by reading"
+    },
+    {
+     "document": "navedtra-14040",
+     "title": "US Navy NAVEDTRA 14040 Blueprint Reading and Sketching (1994)",
+     "checked": true,
+     "section": "3.2.3.2 Section views",
+     "page": 33,
+     "figure": {
+      "number": "3-15",
+      "title": "Viewing an inclined surface, auxiliary view"
+     }
+    },
+    {
+     "document": "ford-graphics",
+     "title": "Ford, Engineering Graphics and Design (open textbook, UW Tacoma)",
+     "checked": true,
+     "section": "Types of section views",
+     "page": 37,
+     "found": "by reading"
+    },
+    {
+     "document": "giu-technical-drawing",
+     "title": "Hegazi, Technical Drawing Lecture Notes (GIU, 2022, first angle, metric)",
+     "checked": true,
+     "section": "Half Sections, Offset Sections",
+     "page": 171,
+     "found": "by reading"
+    },
+    {
+     "document": "technical-drawing-giesecke",
+     "title": "Giesecke et al., Technical Drawing with Engineering Graphics",
+     "checked": true,
+     "section": "8.7 Half Sections",
+     "page": 360,
+     "found": "by reading"
+    }
+   ]
+  },
+  {
+   "id": "detail-view",
+   "topic": "views",
+   "title": "Detail views enlarge small features",
+   "rule": "Circle the region on the parent view, letter it, and draw it larger elsewhere with its letter and scale underneath. Dimension the small features on the detail, not on the crowded parent view.",
+   "tools": [
+    "add_detail_view"
+   ],
+   "checks": [],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "3.6 Detail views",
+     "page": 4,
+     "figure": {
+      "number": "3-1",
+      "title": "A turned part: the side view shows every length and diameter"
+     }
+    },
+    {
+     "document": "asme-y14-3",
+     "title": "ASME Y14.3-2003 Multiview and Sectional View Drawings",
+     "checked": true,
+     "section": "2.9 Details",
+     "page": 20,
+     "found": "by reading"
+    },
+    {
+     "document": "navedtra-14040",
+     "title": "US Navy NAVEDTRA 14040 Blueprint Reading and Sketching (1994)",
+     "checked": true,
+     "section": "3.2.4 Detail drawings",
+     "page": 35,
+     "figure": {
+      "number": "3-22",
+      "title": "Broken-out section through a counterbored hole"
+     }
+    },
+    {
+     "document": "technical-drawing-giesecke",
+     "title": "Giesecke et al., Technical Drawing with Engineering Graphics",
+     "checked": true,
+     "section": "7.9 Partial Views",
+     "page": 321,
+     "found": "by reading"
+    }
+   ]
+  },
+  {
+   "id": "auxiliary-view",
+   "topic": "views",
+   "title": "Auxiliary views show sloping faces true size",
+   "rule": "A face that slopes in every standard view is drawn in an auxiliary view looking square at it, placed in line with the edge it is projected from.",
+   "tools": [
+    "add_auxiliary_view"
+   ],
+   "checks": [],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "3.7 Sloping faces",
+     "page": 4,
+     "figure": {
+      "number": "3-1",
+      "title": "A turned part: the side view shows every length and diameter"
+     }
+    },
+    {
+     "document": "asme-y14-3",
+     "title": "ASME Y14.3-2003 Multiview and Sectional View Drawings",
+     "checked": true,
+     "section": "2.7 Auxiliary Views",
+     "page": 19,
+     "found": "by reading"
+    },
+    {
+     "document": "navedtra-14040",
+     "title": "US Navy NAVEDTRA 14040 Blueprint Reading and Sketching (1994)",
+     "checked": true,
+     "section": "3.2.3.1 Auxiliary views",
+     "page": 32,
+     "figure": {
+      "number": "3-11",
+      "title": "A three-view drawing"
+     }
+    },
+    {
+     "document": "ford-graphics",
+     "title": "Ford, Engineering Graphics and Design (open textbook, UW Tacoma)",
+     "checked": true,
+     "section": "Auxiliary Views",
+     "page": 25,
+     "found": "by reading"
+    },
+    {
+     "document": "technical-drawing-giesecke",
+     "title": "Giesecke et al., Technical Drawing with Engineering Graphics",
+     "checked": true,
+     "section": "Chapter 9 Auxiliary Views: The Auxiliary Plane",
+     "page": 387,
+     "found": "by reading"
+    }
+   ]
+  },
+  {
+   "id": "broken-view",
+   "topic": "views",
+   "title": "Long parts may be broken",
+   "rule": "A long uniform part may be drawn with a stretch left out between break lines so it fits at a readable scale. Dimensions across the break still state the true length.",
+   "tools": [
+    "break_view"
+   ],
+   "checks": [],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "3.8 Long parts and symmetrical parts",
+     "page": 4,
+     "figure": {
+      "number": "3-1",
+      "title": "A turned part: the side view shows every length and diameter"
+     }
+    },
+    {
+     "document": "asme-y14-3",
+     "title": "ASME Y14.3-2003 Multiview and Sectional View Drawings",
+     "checked": true,
+     "section": "4.6.7 Conventional Representations of Breaks",
+     "page": 37,
+     "found": "by reading"
+    },
+    {
+     "document": "iso-129-1",
+     "title": "ISO 129-1:2018 Presentation of dimensions and tolerances, Part 1: General principles",
+     "checked": true,
+     "section": "5.3 Dimension line",
+     "page": 17,
+     "found": "by reading"
+    },
+    {
+     "document": "navedtra-14040",
+     "title": "US Navy NAVEDTRA 14040 Blueprint Reading and Sketching (1994)",
+     "checked": true,
+     "section": "Break Lines",
+     "page": 20,
+     "match": 1.0,
+     "near": "them later in this chapter leader lines show the part of a drawing to which a note refers break lines shorten the view of long uniform sections or when you need only a partial",
+     "found": "by reading",
+     "figure": {
+      "number": "2-8",
+      "title": "Hidden-line technique"
+     }
+    },
+    {
+     "document": "technical-drawing-giesecke",
+     "title": "Giesecke et al., Technical Drawing with Engineering Graphics",
+     "checked": true,
+     "section": "7.9 Partial Views",
+     "page": 321,
+     "found": "by reading"
+    }
+   ]
+  },
+  {
+   "id": "line-weights",
+   "topic": "lines",
+   "title": "Two line widths: thick outlines, thin everything else",
+   "rule": "Visible outlines are thick. Hidden, centre, dimension, extension, leader, section and phantom lines are thin, about half the thick width. Hidden lines are dashed, centre lines long-short, phantom lines long-short-short.",
+   "tools": [
+    "set_standard",
+    "set_view"
+   ],
+   "checks": [],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "2.3 Lines",
+     "page": 3,
+     "figure": {
+      "number": "2-1",
+      "title": "A whole sheet: views with room for their dimensions, general notes together in one place, the title block filled in, and the revision table"
+     }
+    },
+    {
+     "document": "nasa-gsfc-x-673",
+     "title": "NASA GSFC X-673-64-1F Engineering Drawing Standards Manual (1994)",
+     "checked": true,
+     "section": "3.2.1 Ink Lines and Plotted Lines",
+     "page": 37,
+     "found": "by reading"
+    },
+    {
+     "document": "navedtra-14040",
+     "title": "US Navy NAVEDTRA 14040 Blueprint Reading and Sketching (1994)",
+     "checked": true,
+     "section": "The Meaning of Lines (Figure 1-7)",
+     "page": 12,
+     "match": 1.0,
+     "near": "figure 1 7 line characteristics and conventions for mil std drawings figures 1 7 png name description and application visible lines heavy unbroken lines used to indicate visible edges of an",
+     "found": "by reading",
+     "figure": {
+      "number": "1-7",
+      "title": "Line characteristics and conventions for MIL-STD drawings"
+     }
+    },
+    {
+     "document": "giu-technical-drawing",
+     "title": "Hegazi, Technical Drawing Lecture Notes (GIU, 2022, first angle, metric)",
+     "checked": true,
+     "section": "Alphabet of Lines",
+     "page": 17,
+     "found": "by reading"
+    },
+    {
+     "document": "technical-drawing-giesecke",
+     "title": "Giesecke et al., Technical Drawing with Engineering Graphics",
+     "checked": true,
+     "section": "2.1 Alphabet of Lines",
+     "page": 57,
+     "found": "by reading"
+    }
+   ]
+  },
+  {
+   "id": "lettering",
+   "topic": "lines",
+   "title": "Single-stroke upright capitals, 3 mm or larger",
+   "rule": "Lettering is plain upright capitals, about 3 mm high or more (in ISO ten times the thin line width, commonly 3.5 mm), the same height for all dimensions on a sheet. Titles and view names are larger.",
+   "tools": [
+    "set_standard"
+   ],
+   "checks": [
+    "TEXT_NOT_DRAWABLE"
+   ],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "2.4 Lettering",
+     "page": 3,
+     "figure": {
+      "number": "2-1",
+      "title": "A whole sheet: views with room for their dimensions, general notes together in one place, the title block filled in, and the revision table"
+     }
+    },
+    {
+     "document": "iso-129-1",
+     "title": "ISO 129-1:2018 Presentation of dimensions and tolerances, Part 1: General principles",
+     "checked": true,
+     "section": "5.7.1 Presentation",
+     "page": 25,
+     "found": "by reading"
+    },
+    {
+     "document": "nasa-gsfc-x-673",
+     "title": "NASA GSFC X-673-64-1F Engineering Drawing Standards Manual (1994)",
+     "checked": true,
+     "section": "3.3 Lettering and Numerals",
+     "page": 44,
+     "found": "by reading"
+    },
+    {
+     "document": "nasa-ksc-gp-435",
+     "title": "NASA KSC-GP-435 Engineering Drawing Practices, Volume I, Revision H Change 1 (2021)",
+     "checked": true,
+     "section": "2.3 Drawing Elements",
+     "page": 19,
+     "match": 1.01,
+     "near": "first page of the drawing i minimum letter and number lettering height shall be in accordance with table 1 table 1 minimum letter and number height item on drawing minimum letter or number height",
+     "found": "by reading"
+    },
+    {
+     "document": "giu-technical-drawing",
+     "title": "Hegazi, Technical Drawing Lecture Notes (GIU, 2022, first angle, metric)",
+     "checked": true,
+     "section": "Lettering",
+     "page": 13,
+     "found": "by reading"
+    },
+    {
+     "document": "technical-drawing-giesecke",
+     "title": "Giesecke et al., Technical Drawing with Engineering Graphics",
+     "checked": true,
+     "section": "2.18 Standard Layout Elements",
+     "page": 73,
+     "found": "by reading"
+    }
+   ]
+  },
+  {
+   "id": "dim-outside",
+   "topic": "dimensions",
+   "title": "Dimensions go outside the outline",
+   "rule": "Place dimension lines and their text outside the outline of the view, between the views where possible. Only dimension inside the view when there is no clear space outside or the feature is far from the edge.",
+   "tools": [
+    "add_linear_dimension",
+    "move_item"
+   ],
+   "checks": [
+    "DIM_INSIDE_OUTLINE",
+    "TEXT_INSIDE_OUTLINE",
+    "TEXT_ON_PART"
+   ],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "4.2 Where dimensions go",
+     "page": 6,
+     "figure": {
+      "number": "4-1",
+      "title": "Dimensions from one corner: all outside the outline, the shortest nearest the part, evenly spaced"
+     }
+    },
+    {
+     "document": "asme-y14-5",
+     "title": "ASME Y14.5-2018 Dimensioning and Tolerancing",
+     "checked": true,
+     "section": "4.4.8 Dimensioning Within the Outline of a View",
+     "page": 33,
+     "found": "by reading"
+    },
+    {
+     "document": "iso-129-1",
+     "title": "ISO 129-1:2018 Presentation of dimensions and tolerances, Part 1: General principles",
+     "checked": true,
+     "section": "4.2 Positioning of dimensions",
+     "page": 13,
+     "found": "by reading"
+    },
+    {
+     "document": "ford-graphics",
+     "title": "Ford, Engineering Graphics and Design (open textbook, UW Tacoma)",
+     "checked": true,
+     "section": "Dimension standards and placement",
+     "page": 52,
+     "found": "by reading"
+    },
+    {
+     "document": "giu-technical-drawing",
+     "title": "Hegazi, Technical Drawing Lecture Notes (GIU, 2022, first angle, metric)",
+     "checked": true,
+     "section": "Preferred Dimensioning Practices",
+     "page": 23,
+     "found": "by reading"
+    },
+    {
+     "document": "technical-drawing-giesecke",
+     "title": "Giesecke et al., Technical Drawing with Engineering Graphics",
+     "checked": true,
+     "section": "11.15 Placing and Showing Dimensions Legibly",
+     "page": 537,
+     "found": "by reading"
+    }
+   ]
+  },
+  {
+   "id": "dim-spacing",
+   "topic": "dimensions",
+   "title": "First dimension line 10 mm out, the rest 6 mm apart",
+   "rule": "The first dimension line stands at least 10 mm from the outline; further parallel dimension lines are at least 6 mm apart. Shorter dimensions sit nearer the part so extension lines do not cross dimension lines.",
+   "tools": [
+    "add_linear_dimension",
+    "move_item",
+    "set_standard"
+   ],
+   "checks": [
+    "SPACING_FIRST",
+    "SPACING_STACK",
+    "EXT_CROSSES_DIMLINE"
+   ],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "4.1 The parts of a dimension",
+     "page": 6,
+     "figure": {
+      "number": "4-1",
+      "title": "Dimensions from one corner: all outside the outline, the shortest nearest the part, evenly spaced"
+     }
+    },
+    {
+     "document": "asme-y14-5",
+     "title": "ASME Y14.5-2018 Dimensioning and Tolerancing",
+     "checked": true,
+     "section": "4.4.1.2 Spacing",
+     "page": 32,
+     "found": "by reading"
+    },
+    {
+     "document": "giu-technical-drawing",
+     "title": "Hegazi, Technical Drawing Lecture Notes (GIU, 2022, first angle, metric)",
+     "checked": true,
+     "section": "Dimension Line Spacing",
+     "page": 21,
+     "found": "by reading"
+    },
+    {
+     "document": "technical-drawing-giesecke",
+     "title": "Giesecke et al., Technical Drawing with Engineering Graphics",
+     "checked": true,
+     "section": "11.1 Lines Used in Dimensioning",
+     "page": 529,
+     "found": "by reading"
+    }
+   ]
+  },
+  {
+   "id": "ext-lines",
+   "topic": "dimensions",
+   "title": "Extension lines: a gap at the part, a little past the dimension line",
+   "rule": "An extension line starts with a short visible gap from the outline (ASME; in ISO the gap is optional) and runs a little past the dimension line, about eight line widths in ISO, roughly 2 to 3 mm. Crossings are avoided where practical; an extension line that must cross another line is not broken. Dimension lines should not cross anything.",
+   "tools": [
+    "add_linear_dimension"
+   ],
+   "checks": [
+    "DIMLINE_CROSSES_PART",
+    "DIMLINES_CROSS",
+    "EXT_CROSSES_PART"
+   ],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "4.1 The parts of a dimension",
+     "page": 6,
+     "figure": {
+      "number": "4-1",
+      "title": "Dimensions from one corner: all outside the outline, the shortest nearest the part, evenly spaced"
+     }
+    },
+    {
+     "document": "asme-y14-5",
+     "title": "ASME Y14.5-2018 Dimensioning and Tolerancing",
+     "checked": true,
+     "section": "4.4.2 Extension (Projection) Lines",
+     "page": 32,
+     "found": "by reading"
+    },
+    {
+     "document": "iso-129-1",
+     "title": "ISO 129-1:2018 Presentation of dimensions and tolerances, Part 1: General principles",
+     "checked": true,
+     "section": "5.5 Extension line",
+     "page": 21,
+     "found": "by reading"
+    },
+    {
+     "document": "nasa-gsfc-x-673",
+     "title": "NASA GSFC X-673-64-1F Engineering Drawing Standards Manual (1994)",
+     "checked": true,
+     "section": "3.2.3.7 Extension Lines",
+     "page": 42,
+     "found": "by reading"
+    },
+    {
+     "document": "giu-technical-drawing",
+     "title": "Hegazi, Technical Drawing Lecture Notes (GIU, 2022, first angle, metric)",
+     "checked": true,
+     "section": "Dimensioning Components",
+     "page": 19,
+     "found": "by reading"
+    },
+    {
+     "document": "technical-drawing-giesecke",
+     "title": "Giesecke et al., Technical Drawing with Engineering Graphics",
+     "checked": true,
+     "section": "11.1 Lines Used in Dimensioning",
+     "page": 529,
+     "found": "by reading"
+    }
+   ]
+  },
+  {
+   "id": "dim-once",
+   "topic": "dimensions",
+   "title": "Each size once, where its shape shows best",
+   "rule": "Give every size and position once only, in the view where the feature shows its true shape. A repeated dimension is marked as reference in parentheses, or left out.",
+   "tools": [
+    "check_coverage",
+    "set_tolerance"
+   ],
+   "checks": [
+    "DUPLICATE_DIMENSION"
+   ],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "4.6 Once, and complete",
+     "page": 6,
+     "figure": {
+      "number": "4-1",
+      "title": "Dimensions from one corner: all outside the outline, the shortest nearest the part, evenly spaced"
+     }
+    },
+    {
+     "document": "asme-y14-5",
+     "title": "ASME Y14.5-2018 Dimensioning and Tolerancing",
+     "checked": true,
+     "section": "4.1 FUNDAMENTAL RULES",
+     "page": 30,
+     "found": "by reading"
+    },
+    {
+     "document": "iso-129-1",
+     "title": "ISO 129-1:2018 Presentation of dimensions and tolerances, Part 1: General principles",
+     "checked": true,
+     "section": "4.1.1 Dimensions",
+     "page": 11,
+     "found": "by reading"
+    },
+    {
+     "document": "ford-graphics",
+     "title": "Ford, Engineering Graphics and Design (open textbook, UW Tacoma)",
+     "checked": true,
+     "section": "Dimension standards and placement",
+     "page": 52,
+     "found": "by reading"
+    },
+    {
+     "document": "giu-technical-drawing",
+     "title": "Hegazi, Technical Drawing Lecture Notes (GIU, 2022, first angle, metric)",
+     "checked": true,
+     "section": "Preferred Dimensioning Practices",
+     "page": 23,
+     "found": "by reading"
+    },
+    {
+     "document": "technical-drawing-giesecke",
+     "title": "Giesecke et al., Technical Drawing with Engineering Graphics",
+     "checked": true,
+     "section": "11.16 Superfluous Dimensions",
+     "page": 539,
+     "found": "by reading"
+    }
+   ]
+  },
+  {
+   "id": "dim-complete",
+   "topic": "dimensions",
+   "title": "Every feature needs a size and a position",
+   "rule": "The drawing must fix every feature: its size, and where it is from a datum or from another dimensioned feature, in two directions. Nothing is left to be scaled or assumed.",
+   "tools": [
+    "check_coverage"
+   ],
+   "checks": [
+    "HOLE_NOT_CALLED_OUT"
+   ],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "1.1 The test of a finished drawing",
+     "page": 2
+    },
+    {
+     "document": "asme-y14-5",
+     "title": "ASME Y14.5-2018 Dimensioning and Tolerancing",
+     "checked": true,
+     "section": "4.1 FUNDAMENTAL RULES",
+     "page": 30,
+     "found": "by reading"
+    },
+    {
+     "document": "iso-129-1",
+     "title": "ISO 129-1:2018 Presentation of dimensions and tolerances, Part 1: General principles",
+     "checked": true,
+     "section": "4.1.1 Dimensions",
+     "page": 11,
+     "found": "by reading"
+    },
+    {
+     "document": "nasa-gsfc-x-673",
+     "title": "NASA GSFC X-673-64-1F Engineering Drawing Standards Manual (1994)",
+     "checked": true,
+     "section": "3.1 General",
+     "page": 37,
+     "found": "by reading"
+    },
+    {
+     "document": "giu-technical-drawing",
+     "title": "Hegazi, Technical Drawing Lecture Notes (GIU, 2022, first angle, metric)",
+     "checked": true,
+     "section": "Dimensioning",
+     "page": 19,
+     "found": "by reading"
+    },
+    {
+     "document": "technical-drawing-giesecke",
+     "title": "Giesecke et al., Technical Drawing with Engineering Graphics",
+     "checked": true,
+     "section": "11.46 Dos and Don'ts of Dimensioning",
+     "page": 561,
+     "found": "by reading"
+    }
+   ]
+  },
+  {
+   "id": "reference-dim",
+   "topic": "dimensions",
+   "title": "Reference dimensions in parentheses",
+   "rule": "A dimension given for information only, such as an overall size that follows from others, is shown in parentheses and carries no tolerance.",
+   "tools": [
+    "set_tolerance",
+    "add_linear_dimension"
+   ],
+   "checks": [],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "4.6 Once, and complete",
+     "page": 6,
+     "figure": {
+      "number": "4-1",
+      "title": "Dimensions from one corner: all outside the outline, the shortest nearest the part, evenly spaced"
+     }
+    },
+    {
+     "document": "asme-y14-5",
+     "title": "ASME Y14.5-2018 Dimensioning and Tolerancing",
+     "checked": true,
+     "section": "4.4.6 Reference Dimensions",
+     "page": 33,
+     "found": "by reading"
+    },
+    {
+     "document": "iso-129-1",
+     "title": "ISO 129-1:2018 Presentation of dimensions and tolerances, Part 1: General principles",
+     "checked": true,
+     "section": "7.12 Auxiliary dimensions",
+     "page": 47,
+     "found": "by reading"
+    },
+    {
+     "document": "technical-drawing-giesecke",
+     "title": "Giesecke et al., Technical Drawing with Engineering Graphics",
+     "checked": true,
+     "section": "11.37 Location Dimensions",
+     "page": 554,
+     "found": "by reading"
+    }
+   ]
+  },
+  {
+   "id": "basic-dim",
+   "topic": "dimensions",
+   "title": "Basic dimensions in a box",
+   "rule": "A theoretically exact dimension that locates a tolerance zone is enclosed in a box and carries no tolerance of its own; the feature control frame gives the tolerance.",
+   "tools": [
+    "set_tolerance",
+    "add_gdt_frame"
+   ],
+   "checks": [],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "10.8 Position",
+     "page": 15,
+     "figure": {
+      "number": "10-4",
+      "title": "Runout of a diameter to the axis of the bearing seat"
+     }
+    },
+    {
+     "document": "asme-y14-5",
+     "title": "ASME Y14.5-2018 Dimensioning and Tolerancing",
+     "checked": true,
+     "section": "6.3.4 Basic Dimension Symbol",
+     "page": 73,
+     "found": "by reading"
+    },
+    {
+     "document": "iso-129-1",
+     "title": "ISO 129-1:2018 Presentation of dimensions and tolerances, Part 1: General principles",
+     "checked": true,
+     "section": "7.13 Theoretical exact dimensions",
+     "page": 47,
+     "found": "by reading"
+    },
+    {
+     "document": "iso-1101",
+     "title": "ISO 1101 Geometrical tolerancing: tolerances of form, orientation, location and run-out",
+     "checked": true,
+     "section": "18.12.2 Position tolerance of a line",
+     "page": 18,
+     "found": "by reading"
+    },
+    {
+     "document": "technical-drawing-giesecke",
+     "title": "Giesecke et al., Technical Drawing with Engineering Graphics",
+     "checked": true,
+     "section": "12.14 Positional Tolerances",
+     "page": 596,
+     "found": "by reading"
+    }
+   ]
+  },
+  {
+   "id": "chain-baseline",
+   "topic": "dimensions",
+   "title": "Chain, baseline or ordinate: pick by function",
+   "rule": "Chain dimensions let tolerances add up from feature to feature; baseline and ordinate dimensions measure everything from one datum edge, so the build-up between two features is smaller. Use baseline or ordinate where position from a datum matters, chain where spacing between neighbours matters.",
+   "tools": [
+    "add_chain_dimensions",
+    "add_baseline_dimensions",
+    "add_ordinate_dimensions",
+    "tolerance_stack"
+   ],
+   "checks": [],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "4.7 Chain, baseline, ordinate",
+     "page": 6,
+     "figure": {
+      "number": "4-1",
+      "title": "Dimensions from one corner: all outside the outline, the shortest nearest the part, evenly spaced"
+     }
+    },
+    {
+     "document": "asme-y14-5",
+     "title": "ASME Y14.5-2018 Dimensioning and Tolerancing",
+     "checked": true,
+     "section": "I-2.1 Tolerance Accumulation From Directly Applied Tolerances",
+     "page": 324,
+     "found": "by reading"
+    },
+    {
+     "document": "iso-129-1",
+     "title": "ISO 129-1:2018 Presentation of dimensions and tolerances, Part 1: General principles",
+     "checked": true,
+     "section": "8.1 General",
+     "page": 54,
+     "found": "by reading"
+    },
+    {
+     "document": "ford-graphics",
+     "title": "Ford, Engineering Graphics and Design (open textbook, UW Tacoma)",
+     "checked": true,
+     "section": "Baseline vs. chain dimensioning",
+     "page": 56,
+     "found": "by reading"
+    },
+    {
+     "document": "giu-technical-drawing",
+     "title": "Hegazi, Technical Drawing Lecture Notes (GIU, 2022, first angle, metric)",
+     "checked": true,
+     "section": "Dimensioning Methods",
+     "page": 22,
+     "found": "by reading"
+    },
+    {
+     "document": "technical-drawing-giesecke",
+     "title": "Giesecke et al., Technical Drawing with Engineering Graphics",
+     "checked": true,
+     "section": "12.5 Tolerance Stacking",
+     "page": 582,
+     "found": "by reading"
+    }
+   ]
+  },
+  {
+   "id": "diameter",
+   "topic": "dimensions",
+   "title": "Diameters carry the diameter sign",
+   "rule": "A full circle or a cylinder is dimensioned by its diameter with the sign in front. On a circle the leader points through the centre; on a cylinder seen from the side it is a dimension across the width with the sign.",
+   "tools": [
+    "add_diameter_dimension",
+    "add_envelope_diameter"
+   ],
+   "checks": [
+    "LEADER_NOT_RADIAL",
+    "LEADER_OFF_ARC"
+   ],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "5.1 Diameters",
+     "page": 8,
+     "figure": {
+      "number": "5-1",
+      "title": "Diameters of a turned part seen from the side, with a fit class or limits where the size matters"
+     }
+    },
+    {
+     "document": "asme-y14-5",
+     "title": "ASME Y14.5-2018 Dimensioning and Tolerancing",
+     "checked": true,
+     "section": "4.5.1 Diameters",
+     "page": 33,
+     "found": "by reading"
+    },
+    {
+     "document": "iso-129-1",
+     "title": "ISO 129-1:2018 Presentation of dimensions and tolerances, Part 1: General principles",
+     "checked": true,
+     "section": "7.2 Diameters",
+     "page": 34,
+     "found": "by reading"
+    },
+    {
+     "document": "ford-graphics",
+     "title": "Ford, Engineering Graphics and Design (open textbook, UW Tacoma)",
+     "checked": true,
+     "section": "Size dimensions",
+     "page": 54,
+     "found": "by reading"
+    },
+    {
+     "document": "giu-technical-drawing",
+     "title": "Hegazi, Technical Drawing Lecture Notes (GIU, 2022, first angle, metric)",
+     "checked": true,
+     "section": "Preferred Dimensioning Practices",
+     "page": 23,
+     "found": "by reading"
+    },
+    {
+     "document": "technical-drawing-giesecke",
+     "title": "Giesecke et al., Technical Drawing with Engineering Graphics",
+     "checked": true,
+     "section": "11.21 Size Dimensioning: Cylinders",
+     "page": 542,
+     "found": "by reading"
+    }
+   ]
+  },
+  {
+   "id": "radius",
+   "topic": "dimensions",
+   "title": "Arcs carry R; the leader is radial",
+   "rule": "An arc of 180 degrees or less is dimensioned by its radius with R in front. The leader lies on a line through the arc centre and its arrow touches the arc. Equal radii are given once with a count, or in a note.",
+   "tools": [
+    "add_radius_dimension"
+   ],
+   "checks": [
+    "LEADER_NOT_RADIAL",
+    "LEADER_OFF_ARC"
+   ],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "5.2 Radii",
+     "page": 8,
+     "figure": {
+      "number": "5-1",
+      "title": "Diameters of a turned part seen from the side, with a fit class or limits where the size matters"
+     }
+    },
+    {
+     "document": "asme-y14-5",
+     "title": "ASME Y14.5-2018 Dimensioning and Tolerancing",
+     "checked": true,
+     "section": "4.5.2 Radii",
+     "page": 33,
+     "found": "by reading"
+    },
+    {
+     "document": "iso-129-1",
+     "title": "ISO 129-1:2018 Presentation of dimensions and tolerances, Part 1: General principles",
+     "checked": true,
+     "section": "7.3.1 General (Radii)",
+     "page": 34,
+     "found": "by reading"
+    },
+    {
+     "document": "ford-graphics",
+     "title": "Ford, Engineering Graphics and Design (open textbook, UW Tacoma)",
+     "checked": true,
+     "section": "Size dimensions",
+     "page": 53,
+     "found": "by reading"
+    },
+    {
+     "document": "giu-technical-drawing",
+     "title": "Hegazi, Technical Drawing Lecture Notes (GIU, 2022, first angle, metric)",
+     "checked": true,
+     "section": "Dimensioning Arcs",
+     "page": 25,
+     "found": "by reading"
+    },
+    {
+     "document": "technical-drawing-giesecke",
+     "title": "Giesecke et al., Technical Drawing with Engineering Graphics",
+     "checked": true,
+     "section": "11.18 Dimensioning Arcs",
+     "page": 540,
+     "found": "by reading"
+    }
+   ]
+  },
+  {
+   "id": "leaders",
+   "topic": "dimensions",
+   "title": "Leaders slope, end in a short shoulder, and stay short",
+   "rule": "A leader runs at an angle, never horizontal or vertical, from the feature to a short horizontal shoulder at the start or end of the note. It ends in an arrow on an edge, in a dot inside a face. It does not double back sharply, cross other leaders or run a long way across the part.",
+   "tools": [
+    "add_leader_note",
+    "move_item"
+   ],
+   "checks": [
+    "LEADER_FLAT",
+    "LEADER_NO_SHOULDER",
+    "LEADER_ACUTE",
+    "LEADER_CROSSES_DIM",
+    "LEADER_CROSSES_TEXT",
+    "LEADER_CROSSES_PART",
+    "LEADER_THROUGH_PART",
+    "LEADER_LONG"
+   ],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "4.4 Leaders",
+     "page": 6,
+     "figure": {
+      "number": "4-1",
+      "title": "Dimensions from one corner: all outside the outline, the shortest nearest the part, evenly spaced"
+     }
+    },
+    {
+     "document": "asme-y14-5",
+     "title": "ASME Y14.5-2018 Dimensioning and Tolerancing",
+     "checked": true,
+     "section": "4.4.4 Leaders (Leader Lines)",
+     "page": 33,
+     "found": "by reading"
+    },
+    {
+     "document": "giu-technical-drawing",
+     "title": "Hegazi, Technical Drawing Lecture Notes (GIU, 2022, first angle, metric)",
+     "checked": true,
+     "section": "Dimensioning Components",
+     "page": 19,
+     "found": "by reading"
+    },
+    {
+     "document": "technical-drawing-giesecke",
+     "title": "Giesecke et al., Technical Drawing with Engineering Graphics",
+     "checked": true,
+     "section": "11.4 Leaders",
+     "page": 532,
+     "found": "by reading"
+    }
+   ]
+  },
+  {
+   "id": "angles",
+   "topic": "dimensions",
+   "title": "Angles in degrees on an arc about the vertex",
+   "rule": "An angle is dimensioned on an arc centred on the meeting point of the two lines, in decimal degrees or degrees and minutes.",
+   "tools": [
+    "add_angular_dimension"
+   ],
+   "checks": [
+    "EXT_CROSSES_PART"
+   ],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "5.4 Angles",
+     "page": 8,
+     "figure": {
+      "number": "5-1",
+      "title": "Diameters of a turned part seen from the side, with a fit class or limits where the size matters"
+     }
+    },
+    {
+     "document": "asme-y14-5",
+     "title": "ASME Y14.5-2018 Dimensioning and Tolerancing",
+     "checked": true,
+     "section": "4.4.1.3 Angle Dimensions",
+     "page": 32,
+     "found": "by reading"
+    },
+    {
+     "document": "iso-129-1",
+     "title": "ISO 129-1:2018 Presentation of dimensions and tolerances, Part 1: General principles",
+     "checked": true,
+     "section": "5.3 Dimension line",
+     "page": 16,
+     "found": "by reading"
+    },
+    {
+     "document": "giu-technical-drawing",
+     "title": "Hegazi, Technical Drawing Lecture Notes (GIU, 2022, first angle, metric)",
+     "checked": true,
+     "section": "Dimensioning Angles",
+     "page": 24,
+     "found": "by reading"
+    },
+    {
+     "document": "technical-drawing-giesecke",
+     "title": "Giesecke et al., Technical Drawing with Engineering Graphics",
+     "checked": true,
+     "section": "11.17 Dimensioning Angles",
+     "page": 540,
+     "found": "by reading"
+    }
+   ]
+  },
+  {
+   "id": "holes",
+   "topic": "holes",
+   "title": "Hole callout: count, diameter, depth, then enlargements",
+   "rule": "A hole is called out on the view where it shows as a circle: number of holes and X, diameter, then THRU or the depth, then counterbore or countersink on following lines. A pattern is called out once, on one hole.",
+   "tools": [
+    "add_hole_callout",
+    "add_hole_table"
+   ],
+   "checks": [
+    "HOLE_NOT_CALLED_OUT"
+   ],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "6.1 The callout",
+     "page": 10,
+     "figure": {
+      "number": "6-1",
+      "title": "Hole callouts: count, diameter and depth, then the counterbore; a tapped hole by its thread and class"
+     }
+    },
+    {
+     "document": "asme-y14-5",
+     "title": "ASME Y14.5-2018 Dimensioning and Tolerancing",
+     "checked": true,
+     "section": "4.5.10 Round Holes",
+     "page": 34,
+     "found": "by reading"
+    },
+    {
+     "document": "iso-129-1",
+     "title": "ISO 129-1:2018 Presentation of dimensions and tolerances, Part 1: General principles",
+     "checked": true,
+     "section": "7.1 Arrangement of graphical and letter symbols with dimensional values",
+     "page": 33,
+     "found": "by reading"
+    },
+    {
+     "document": "ford-graphics",
+     "title": "Ford, Engineering Graphics and Design (open textbook, UW Tacoma)",
+     "checked": true,
+     "section": "Size dimensions",
+     "page": 54,
+     "found": "by reading"
+    },
+    {
+     "document": "technical-drawing-giesecke",
+     "title": "Giesecke et al., Technical Drawing with Engineering Graphics",
+     "checked": true,
+     "section": "11.22 Size Dimensioning: Holes",
+     "page": 542,
+     "found": "by reading"
+    }
+   ]
+  },
+  {
+   "id": "bolt-circle",
+   "topic": "holes",
+   "title": "Holes on a circle: the bolt circle and equal spacing",
+   "rule": "Holes equally spaced on a circle are located by the bolt circle diameter and a statement of equal spacing, or by an angle from a centre line. Draw the bolt circle as a centre line.",
+   "tools": [
+    "add_bolt_circle",
+    "add_hole_callout",
+    "add_center_marks"
+   ],
+   "checks": [],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "6.4 Holes on a circle",
+     "page": 10,
+     "figure": {
+      "number": "6-1",
+      "title": "Hole callouts: count, diameter and depth, then the counterbore; a tapped hole by its thread and class"
+     }
+    },
+    {
+     "document": "asme-y14-5",
+     "title": "ASME Y14.5-2018 Dimensioning and Tolerancing",
+     "checked": true,
+     "section": "4.6.5.2 Spacing (Figure 4-52)",
+     "page": 50,
+     "found": "by reading"
+    },
+    {
+     "document": "iso-129-1",
+     "title": "ISO 129-1:2018 Presentation of dimensions and tolerances, Part 1: General principles",
+     "checked": true,
+     "section": "7.8.1 Equally spaced features",
+     "page": 41,
+     "found": "by reading"
+    },
+    {
+     "document": "technical-drawing-giesecke",
+     "title": "Giesecke et al., Technical Drawing with Engineering Graphics",
+     "checked": true,
+     "section": "11.37 Location Dimensions",
+     "page": 553,
+     "found": "by reading"
+    }
+   ]
+  },
+  {
+   "id": "threads",
+   "topic": "holes",
+   "title": "Threads are called out by designation and class",
+   "rule": "A tapped hole is called out by its thread designation and class, such as M6x1 - 6H or 1/4-20 UNC - 2B, with thread depth, and tap drill depth where it matters. The model carries no thread, so the size is stated by the designer.",
+   "tools": [
+    "add_thread_callout"
+   ],
+   "checks": [],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "7.2 Metric threads",
+     "page": 11
+    },
+    {
+     "document": "navedtra-14040",
+     "title": "US Navy NAVEDTRA 14040 Blueprint Reading and Sketching (1994)",
+     "checked": true,
+     "section": "Screw Threads",
+     "page": 42,
+     "match": 0.86,
+     "near": "the note 1 4 is the nominal size which is the outside diameter the number after the first dash 20 means there are 20 threads per inch the letters unc identify the thread series",
+     "found": "by reading",
+     "figure": {
+      "number": "4-12",
+      "title": "Outside threads"
+     }
+    },
+    {
+     "document": "technical-drawing-giesecke",
+     "title": "Giesecke et al., Technical Drawing with Engineering Graphics",
+     "checked": true,
+     "section": "13.1 Thread Notes",
+     "page": 627,
+     "found": "by reading"
+    }
+   ]
+  },
+  {
+   "id": "center-lines",
+   "topic": "lines",
+   "title": "Centre marks on every circle, centre lines on every axis",
+   "rule": "Every hole and round feature gets a centre mark where it shows as a circle and a centre line where it shows from the side. Centre lines run a little past the outline and can serve as extension lines.",
+   "tools": [
+    "add_center_marks",
+    "add_symmetry_marks"
+   ],
+   "checks": [
+    "CENTER_MARK_MISSING"
+   ],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "2.3 Lines",
+     "page": 3,
+     "figure": {
+      "number": "2-1",
+      "title": "A whole sheet: views with room for their dimensions, general notes together in one place, the title block filled in, and the revision table"
+     }
+    },
+    {
+     "document": "navedtra-14040",
+     "title": "US Navy NAVEDTRA 14040 Blueprint Reading and Sketching (1994)",
+     "checked": true,
+     "section": "Center Lines",
+     "page": 20,
+     "match": 1.0,
+     "near": "intersect at the spaces between dashes extend them uniformly and distinctly a short distance beyond the object or feature of the drawing unless a longer extension line is required for dimensioning or for some",
+     "found": "by reading",
+     "figure": {
+      "number": "2-8",
+      "title": "Hidden-line technique"
+     }
+    },
+    {
+     "document": "giu-technical-drawing",
+     "title": "Hegazi, Technical Drawing Lecture Notes (GIU, 2022, first angle, metric)",
+     "checked": true,
+     "section": "Dimensioning Components",
+     "page": 19,
+     "found": "by reading"
+    },
+    {
+     "document": "technical-drawing-giesecke",
+     "title": "Giesecke et al., Technical Drawing with Engineering Graphics",
+     "checked": true,
+     "section": "6.3 Centerlines",
+     "page": 269,
+     "found": "by reading"
+    }
+   ]
+  },
+  {
+   "id": "chamfers",
+   "topic": "dimensions",
+   "title": "Chamfers: size and angle",
+   "rule": "A chamfer is given as size and angle, for example 1 X 45 degrees, or as two sizes. The short form with X is only for 45 degrees, in ASME and ISO alike; other angles are dimensioned in full. Small edge breaks go in a general note.",
+   "tools": [
+    "add_chamfer_callout",
+    "set_general_notes"
+   ],
+   "checks": [],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "5.5 Chamfers",
+     "page": 8,
+     "figure": {
+      "number": "5-1",
+      "title": "Diameters of a turned part seen from the side, with a fit class or limits where the size matters"
+     }
+    },
+    {
+     "document": "asme-y14-5",
+     "title": "ASME Y14.5-2018 Dimensioning and Tolerancing",
+     "checked": true,
+     "section": "4.5.16 Chamfers",
+     "page": 35,
+     "found": "by reading"
+    },
+    {
+     "document": "iso-129-1",
+     "title": "ISO 129-1:2018 Presentation of dimensions and tolerances, Part 1: General principles",
+     "checked": true,
+     "section": "Annex B, B.1 Chamfers",
+     "page": 71,
+     "found": "by reading"
+    },
+    {
+     "document": "giu-technical-drawing",
+     "title": "Hegazi, Technical Drawing Lecture Notes (GIU, 2022, first angle, metric)",
+     "checked": true,
+     "section": "Dimensioning Chamfers",
+     "page": 24,
+     "found": "by reading"
+    },
+    {
+     "document": "technical-drawing-giesecke",
+     "title": "Giesecke et al., Technical Drawing with Engineering Graphics",
+     "checked": true,
+     "section": "11.31 Dimensioning Chamfers",
+     "page": 547,
+     "found": "by reading"
+    }
+   ]
+  },
+  {
+   "id": "tapers",
+   "topic": "dimensions",
+   "title": "Tapers and slopes as a ratio",
+   "rule": "A conical taper is the change of diameter per length along the axis, shown with the taper symbol and a ratio; a flat slope is rise over run with the slope symbol.",
+   "tools": [
+    "add_taper_callout"
+   ],
+   "checks": [],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "5.9 Tapers and slopes",
+     "page": 8,
+     "figure": {
+      "number": "5-1",
+      "title": "Diameters of a turned part seen from the side, with a fit class or limits where the size matters"
+     }
+    },
+    {
+     "document": "asme-y14-5",
+     "title": "ASME Y14.5-2018 Dimensioning and Tolerancing",
+     "checked": true,
+     "section": "5.14 CONICAL TAPERS",
+     "page": 57,
+     "found": "by reading"
+    },
+    {
+     "document": "technical-drawing-giesecke",
+     "title": "Giesecke et al., Technical Drawing with Engineering Graphics",
+     "checked": true,
+     "section": "11.30 Dimensioning Tapers",
+     "page": 547,
+     "found": "by reading"
+    }
+   ]
+  },
+  {
+   "id": "tolerances",
+   "topic": "tolerances",
+   "title": "Every dimension has a tolerance",
+   "rule": "Each dimension is toleranced: directly (plus and minus, limits, a fit class), by the general tolerance in the title block or notes, or it is marked reference, MIN, MAX or stock size. A basic dimension gets its tolerance from a feature control frame. Tolerances are written in the drawing's unit, with the same number of decimal places as the dimension in inch work.",
+   "tools": [
+    "set_tolerance",
+    "set_title_block",
+    "set_general_notes"
+   ],
+   "checks": [],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "8.1 Every dimension has one",
+     "page": 12,
+     "figure": {
+      "number": "8-1",
+      "title": "Diameters with different tolerances: a fit where a bearing sits, limits where the size matters, the general tolerance elsewhere"
+     }
+    },
+    {
+     "document": "asme-y14-5",
+     "title": "ASME Y14.5-2018 Dimensioning and Tolerancing",
+     "checked": true,
+     "section": "4.1 FUNDAMENTAL RULES",
+     "page": 30,
+     "found": "by reading"
+    },
+    {
+     "document": "nasa-gsfc-x-673",
+     "title": "NASA GSFC X-673-64-1F Engineering Drawing Standards Manual (1994)",
+     "checked": true,
+     "section": "2.4.6 General Dimensional Tolerance Notes",
+     "page": 35,
+     "found": "by reading"
+    },
+    {
+     "document": "navedtra-14040",
+     "title": "US Navy NAVEDTRA 14040 Blueprint Reading and Sketching (1994)",
+     "checked": true,
+     "section": "Tolerances",
+     "page": 39,
+     "match": 1.0,
+     "near": "amount by which a specific dimension may vary tolerances may be shown on drawings by several different methods figure 4 1 shows three examples the unilateral method view a is used when variation from",
+     "found": "by reading",
+     "figure": {
+      "number": "4-1",
+      "title": "Methods of indicating tolerance"
+     }
+    },
+    {
+     "document": "technical-drawing-giesecke",
+     "title": "Giesecke et al., Technical Drawing with Engineering Graphics",
+     "checked": true,
+     "section": "12.1 Specifying Tolerances",
+     "page": 579,
+     "found": "by reading"
+    }
+   ]
+  },
+  {
+   "id": "fits",
+   "topic": "tolerances",
+   "title": "Fits are named by hole and shaft class",
+   "rule": "A fit is a hole class and a shaft class from ISO 286 (H7/g6) or an ANSI B4.1 class on inch drawings (RC4). Keep the hole at H and choose the shaft for the clearance or interference the function needs.",
+   "tools": [
+    "lookup_fit",
+    "set_tolerance"
+   ],
+   "checks": [],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "9.1 Reading a fit",
+     "page": 13,
+     "figure": {
+      "number": "9-1",
+      "title": "A fit class on the diameters that mate, with its limits"
+     }
+    },
+    {
+     "document": "iso-286",
+     "title": "ISO 286 ISO system of limits and fits",
+     "checked": true,
+     "section": "5.2.1 Designation of fits (writing rules)",
+     "page": 35,
+     "found": "by reading"
+    },
+    {
+     "document": "ansi-b4-1-tables",
+     "title": "ANSI B4.1 preferred limits and fits for cylindrical parts (tables)",
+     "checked": true,
+     "section": "Table 3",
+     "page": 2,
+     "found": "by reading"
+    },
+    {
+     "document": "asme-y14-5",
+     "title": "ASME Y14.5-2018 Dimensioning and Tolerancing",
+     "checked": true,
+     "section": "5.2.1 Metric Limits and Fits",
+     "page": 51,
+     "found": "by reading"
+    },
+    {
+     "document": "technical-drawing-giesecke",
+     "title": "Giesecke et al., Technical Drawing with Engineering Graphics",
+     "checked": true,
+     "section": "12.8 Metric System of Tolerances and Fits",
+     "page": 586,
+     "found": "by reading"
+    }
+   ]
+  },
+  {
+   "id": "tolerance-stack",
+   "topic": "tolerances",
+   "title": "Check how tolerances add up",
+   "rule": "Where several toleranced dimensions set a gap or an overall size, add them up: worst case for safety, root sum square for a realistic estimate. Re-dimension from a common datum if the stack is too wide.",
+   "tools": [
+    "tolerance_stack"
+   ],
+   "checks": [],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "8.5 Adding tolerances up",
+     "page": 12,
+     "figure": {
+      "number": "8-1",
+      "title": "Diameters with different tolerances: a fit where a bearing sits, limits where the size matters, the general tolerance elsewhere"
+     }
+    },
+    {
+     "document": "asme-y14-5",
+     "title": "ASME Y14.5-2018 Dimensioning and Tolerancing",
+     "checked": true,
+     "section": "I-2.1 Tolerance Accumulation From Directly Applied Tolerances",
+     "page": 324,
+     "found": "by reading"
+    },
+    {
+     "document": "technical-drawing-giesecke",
+     "title": "Giesecke et al., Technical Drawing with Engineering Graphics",
+     "checked": true,
+     "section": "12.5 Tolerance Stacking",
+     "page": 582,
+     "found": "by reading"
+    }
+   ]
+  },
+  {
+   "id": "datums",
+   "topic": "gdt",
+   "title": "Datums are the surfaces the part is located from",
+   "rule": "A datum feature is marked with a letter in a box on a triangle, on the surface or its extension line; on a size dimension it means the axis or centre plane. Choose datums the way the part seats in its assembly: primary, secondary, tertiary.",
+   "tools": [
+    "add_datum",
+    "add_datum_target",
+    "add_axis_symbol"
+   ],
+   "checks": [
+    "DATUM_UNDEFINED"
+   ],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "10.4 Datums",
+     "page": 14,
+     "figure": {
+      "number": "10-1",
+      "title": "Datum letters on two edges, and a position tolerance under the hole callout it controls"
+     }
+    },
+    {
+     "document": "asme-y14-5",
+     "title": "ASME Y14.5-2018 Dimensioning and Tolerancing",
+     "checked": true,
+     "section": "6.3.2 Datum Feature Symbol",
+     "page": 72,
+     "found": "by reading"
+    },
+    {
+     "document": "iso-1101",
+     "title": "ISO 1101 Geometrical tolerancing: tolerances of form, orientation, location and run-out",
+     "checked": true,
+     "section": "9 Datums",
+     "page": 8,
+     "found": "by reading"
+    },
+    {
+     "document": "technical-drawing-giesecke",
+     "title": "Giesecke et al., Technical Drawing with Engineering Graphics",
+     "checked": true,
+     "section": "12.12 Symbols for Tolerances of Position and Form",
+     "page": 590,
+     "found": "by reading"
+    }
+   ]
+  },
+  {
+   "id": "feature-control-frame",
+   "topic": "gdt",
+   "title": "The feature control frame: characteristic, tolerance, datums",
+   "rule": "A geometric tolerance is stated in a frame: the characteristic symbol, then the tolerance value with a diameter sign for a round zone and any modifier, then the datum letters in order. Form tolerances take no datum; orientation and runout need one, and position nearly always does.",
+   "tools": [
+    "add_gdt_frame"
+   ],
+   "checks": [
+    "ST_NOTE_MISSING"
+   ],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "10.2 Reading the frame",
+     "page": 14,
+     "figure": {
+      "number": "10-1",
+      "title": "Datum letters on two edges, and a position tolerance under the hole callout it controls"
+     }
+    },
+    {
+     "document": "asme-y14-5",
+     "title": "ASME Y14.5-2018 Dimensioning and Tolerancing",
+     "checked": true,
+     "section": "6.4.1 Feature Control Frame",
+     "page": 75,
+     "found": "by reading"
+    },
+    {
+     "document": "iso-1101",
+     "title": "ISO 1101 Geometrical tolerancing: tolerances of form, orientation, location and run-out",
+     "checked": true,
+     "section": "6 Tolerance frame",
+     "page": 5,
+     "found": "by reading"
+    },
+    {
+     "document": "technical-drawing-giesecke",
+     "title": "Giesecke et al., Technical Drawing with Engineering Graphics",
+     "checked": true,
+     "section": "12.12 Symbols for Tolerances of Position and Form",
+     "page": 590,
+     "found": "by reading"
+    }
+   ]
+  },
+  {
+   "id": "position",
+   "topic": "gdt",
+   "title": "Position tolerance locates holes from basic dimensions",
+   "rule": "Holes are located by basic dimensions from the datums, and a position tolerance in a round zone says how far each axis may be from true position. The maximum material modifier gives bonus tolerance for clearance holes.",
+   "tools": [
+    "add_gdt_frame",
+    "set_tolerance"
+   ],
+   "checks": [
+    "POSITION_NOT_BASIC"
+   ],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "10.8 Position",
+     "page": 15,
+     "figure": {
+      "number": "10-4",
+      "title": "Runout of a diameter to the axis of the bearing seat"
+     }
+    },
+    {
+     "document": "asme-y14-5",
+     "title": "ASME Y14.5-2018 Dimensioning and Tolerancing",
+     "checked": true,
+     "section": "10.2 POSITIONAL TOLERANCING",
+     "page": 197,
+     "found": "by reading"
+    },
+    {
+     "document": "technical-drawing-giesecke",
+     "title": "Giesecke et al., Technical Drawing with Engineering Graphics",
+     "checked": true,
+     "section": "12.14 Positional Tolerances",
+     "page": 596,
+     "found": "by reading"
+    }
+   ]
+  },
+  {
+   "id": "surface-texture",
+   "topic": "symbols",
+   "title": "Surface texture symbol on the surface or its extension",
+   "rule": "The symbol stands with its point on the line that shows the surface, an extension line or a leader. Roughness rows go under its line, the process above it, the lay symbol beside the point. A symbol with values reads from the bottom of the sheet.",
+   "tools": [
+    "add_surface_finish"
+   ],
+   "checks": [],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "11.1 The sign",
+     "page": 16,
+     "figure": {
+      "number": "11-1",
+      "title": "A surface texture sign standing with its point on the line of the surface, the roughness value under its line"
+     }
+    },
+    {
+     "document": "asme-y14-36",
+     "title": "ASME Y14.36-2018 Surface Texture Symbols",
+     "checked": true,
+     "section": "4.5 Symbol Placement",
+     "page": 11,
+     "found": "by reading"
+    },
+    {
+     "document": "navedtra-14040",
+     "title": "US Navy NAVEDTRA 14040 Blueprint Reading and Sketching (1994)",
+     "checked": true,
+     "section": "1.2.2 Finish marks",
+     "page": 11,
+     "figure": {
+      "number": "1-6",
+      "title": "Use of standard lines"
+     }
+    },
+    {
+     "document": "technical-drawing-giesecke",
+     "title": "Giesecke et al., Technical Drawing with Engineering Graphics",
+     "checked": true,
+     "section": "11.36 Surface Roughness",
+     "page": 550,
+     "found": "by reading"
+    }
+   ]
+  },
+  {
+   "id": "weld-symbols",
+   "topic": "symbols",
+   "title": "Welding symbol: reference line, arrow, and which side",
+   "rule": "A weld is shown by a symbol on a reference line with an arrow to the joint. A symbol below the line means the weld is on the arrow side, above it the other side. Size goes left of the symbol, length to the right, the flag means a field weld and the circle all around.",
+   "tools": [
+    "add_weld_symbol"
+   ],
+   "checks": [],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "12.1 The sign",
+     "page": 17,
+     "figure": {
+      "number": "12-1",
+      "title": "A welding sign: the arrow touches the joint, a fillet on both sides, the size to its left"
+     }
+    },
+    {
+     "document": "aws-a2-4",
+     "title": "AWS A2.4:2020 Standard Symbols for Welding, Brazing, and Nondestructive Examination",
+     "checked": true,
+     "section": "6.1 Arrow Location Significance",
+     "page": 21,
+     "found": "by reading"
+    },
+    {
+     "document": "technical-drawing-giesecke",
+     "title": "Giesecke et al., Technical Drawing with Engineering Graphics",
+     "checked": true,
+     "section": "21.3 Welding Symbols",
+     "page": 874,
+     "found": "by reading"
+    }
+   ]
+  },
+  {
+   "id": "notes",
+   "topic": "sheet",
+   "title": "General notes are numbered, in capitals, in one place",
+   "rule": "Notes that apply to the whole part are numbered and grouped under NOTES, clear of the views: material, finish, edge break, unspecified radii, general tolerance. Notes about one feature go on a leader to it.",
+   "tools": [
+    "set_general_notes",
+    "add_leader_note",
+    "add_note"
+   ],
+   "checks": [
+    "TEXT_OVERLAP",
+    "TEXT_ON_LINE",
+    "TEXT_ON_BORDER"
+   ],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "2.6 General notes",
+     "page": 3,
+     "figure": {
+      "number": "2-1",
+      "title": "A whole sheet: views with room for their dimensions, general notes together in one place, the title block filled in, and the revision table"
+     }
+    },
+    {
+     "document": "nasa-gsfc-x-673",
+     "title": "NASA GSFC X-673-64-1F Engineering Drawing Standards Manual (1994)",
+     "checked": true,
+     "section": "2.4.2 Note Location",
+     "page": 27,
+     "found": "by reading"
+    },
+    {
+     "document": "technical-drawing-giesecke",
+     "title": "Giesecke et al., Technical Drawing with Engineering Graphics",
+     "checked": true,
+     "section": "11.44 Notes",
+     "page": 559,
+     "found": "by reading"
+    }
+   ]
+  },
+  {
+   "id": "title-block",
+   "topic": "sheet",
+   "title": "The title block names the part and who answers for it",
+   "rule": "Every sheet carries a title block: title, drawing number, revision, scale, sheet number, material, units and general tolerances, projection symbol, and who drew, checked and approved it with dates.",
+   "tools": [
+    "set_title_block",
+    "add_revision"
+   ],
+   "checks": [
+    "TITLE_FIELD_EMPTY",
+    "TITLE_OVERLAP"
+   ],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "2.5 Title block",
+     "page": 3,
+     "figure": {
+      "number": "2-1",
+      "title": "A whole sheet: views with room for their dimensions, general notes together in one place, the title block filled in, and the revision table"
+     }
+    },
+    {
+     "document": "nasa-gsfc-x-673",
+     "title": "NASA GSFC X-673-64-1F Engineering Drawing Standards Manual (1994)",
+     "checked": true,
+     "section": "1.4 Title Block and Revision Block",
+     "page": 19,
+     "found": "by reading"
+    },
+    {
+     "document": "navedtra-14040",
+     "title": "US Navy NAVEDTRA 14040 Blueprint Reading and Sketching (1994)",
+     "checked": true,
+     "section": "Title Block",
+     "page": 6,
+     "match": 1.0,
+     "near": "information blocks the draftsman uses information blocks to give the reader additional information about materials specifications and so forth that are not shown in the blueprint or that may need additional explanation the draftsman",
+     "found": "by reading",
+     "figure": {
+      "number": "1-1",
+      "title": "Blueprint title blocks. (A) Naval Ship Systems Command; (B) Naval Facilities Engineering Command"
+     }
+    },
+    {
+     "document": "giu-technical-drawing",
+     "title": "Hegazi, Technical Drawing Lecture Notes (GIU, 2022, first angle, metric)",
+     "checked": true,
+     "section": "Title Block",
+     "page": 11,
+     "found": "by reading"
+    },
+    {
+     "document": "technical-drawing-giesecke",
+     "title": "Giesecke et al., Technical Drawing with Engineering Graphics",
+     "checked": true,
+     "section": "2.18 Standard Layout Elements",
+     "page": 74,
+     "found": "by reading"
+    }
+   ]
+  },
+  {
+   "id": "revisions",
+   "topic": "sheet",
+   "title": "Every change is a lettered revision",
+   "rule": "A released drawing is changed only by revision: a new letter, a short description of what changed, the date and who approved it, listed in the revision block.",
+   "tools": [
+    "add_revision",
+    "remove_revision"
+   ],
+   "checks": [],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "2.7 Revisions",
+     "page": 3,
+     "figure": {
+      "number": "2-1",
+      "title": "A whole sheet: views with room for their dimensions, general notes together in one place, the title block filled in, and the revision table"
+     }
+    },
+    {
+     "document": "nasa-gsfc-x-673",
+     "title": "NASA GSFC X-673-64-1F Engineering Drawing Standards Manual (1994)",
+     "checked": true,
+     "section": "7 Drawing Revisions",
+     "page": 80,
+     "found": "by reading"
+    },
+    {
+     "document": "nasa-ksc-gp-435",
+     "title": "NASA KSC-GP-435 Engineering Drawing Practices, Volume I, Revision H Change 1 (2021)",
+     "checked": true,
+     "section": "5.1 Change Methods",
+     "page": 32,
+     "match": 1.01,
+     "near": "a any changes to engineering drawings shall be recorded by engineering order eo or drawing revision an engineering order is not used on documents b changes made by eos shall",
+     "found": "by reading"
+    },
+    {
+     "document": "navedtra-14040",
+     "title": "US Navy NAVEDTRA 14040 Blueprint Reading and Sketching (1994)",
+     "checked": true,
+     "section": "1.2.1.2 Revision block",
+     "page": 7,
+     "figure": {
+      "number": "1-2",
+      "title": "Electrical plan"
+     }
+    },
+    {
+     "document": "technical-drawing-giesecke",
+     "title": "Giesecke et al., Technical Drawing with Engineering Graphics",
+     "checked": true,
+     "section": "14.12 Drawing Revisions",
+     "page": 673,
+     "found": "by reading"
+    }
+   ]
+  },
+  {
+   "id": "sheet-fit",
+   "topic": "sheet",
+   "title": "Everything stays inside the border, clear of the title block",
+   "rule": "Views, dimensions, notes and tables stay inside the sheet border and off the title block, parts list and revision table, with space between views for their dimensions. Pick the scale and sheet size to leave that space.",
+   "tools": [
+    "set_sheet_size",
+    "set_view",
+    "move_view"
+   ],
+   "checks": [
+    "OFF_SHEET",
+    "TITLE_OVERLAP",
+    "VIEW_OVERLAP"
+   ],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "2.1 Sheet sizes",
+     "page": 3,
+     "figure": {
+      "number": "2-1",
+      "title": "A whole sheet: views with room for their dimensions, general notes together in one place, the title block filled in, and the revision table"
+     }
+    },
+    {
+     "document": "nasa-gsfc-x-673",
+     "title": "NASA GSFC X-673-64-1F Engineering Drawing Standards Manual (1994)",
+     "checked": true,
+     "section": "3.1 General",
+     "page": 37,
+     "found": "by reading"
+    },
+    {
+     "document": "nasa-ksc-gp-435",
+     "title": "NASA KSC-GP-435 Engineering Drawing Practices, Volume I, Revision H Change 1 (2021)",
+     "checked": true,
+     "section": "2.3 Drawing Elements",
+     "page": 19,
+     "match": 1.0,
+     "near": "c views dimensions etc shall not extend into or outside the borders of the drawing d each part listed in the list of materials parts list must be identified at least once by an",
+     "found": "by reading"
+    },
+    {
+     "document": "giu-technical-drawing",
+     "title": "Hegazi, Technical Drawing Lecture Notes (GIU, 2022, first angle, metric)",
+     "checked": true,
+     "section": "Drawing Papers",
+     "page": 9,
+     "found": "by reading"
+    },
+    {
+     "document": "technical-drawing-giesecke",
+     "title": "Giesecke et al., Technical Drawing with Engineering Graphics",
+     "checked": true,
+     "section": "2.20 Planning Your Drawing or Sketch",
+     "page": 76,
+     "found": "by reading"
+    }
+   ]
+  },
+  {
+   "id": "scale",
+   "topic": "sheet",
+   "title": "Draw to a standard scale and say so",
+   "rule": "Use a standard scale (1:1, 1:2, 1:5, 2:1, 5:1 and their multiples of ten; inch practice also uses 1:4 and 4:1). The main scale goes in the title block; a view at another scale has its scale written under it. Dimensions always state the true size.",
+   "tools": [
+    "set_view",
+    "add_standard_views"
+   ],
+   "checks": [],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "2.2 Scale",
+     "page": 3,
+     "figure": {
+      "number": "2-1",
+      "title": "A whole sheet: views with room for their dimensions, general notes together in one place, the title block filled in, and the revision table"
+     }
+    },
+    {
+     "document": "asme-y14-3",
+     "title": "ASME Y14.3-2003 Multiview and Sectional View Drawings",
+     "checked": true,
+     "section": "2.9 Details",
+     "page": 20,
+     "found": "by reading"
+    },
+    {
+     "document": "nasa-gsfc-x-673",
+     "title": "NASA GSFC X-673-64-1F Engineering Drawing Standards Manual (1994)",
+     "checked": true,
+     "section": "3.4 Scale",
+     "page": 44,
+     "found": "by reading"
+    },
+    {
+     "document": "nasa-ksc-gp-435",
+     "title": "NASA KSC-GP-435 Engineering Drawing Practices, Volume I, Revision H Change 1 (2021)",
+     "checked": true,
+     "section": "2.3 Drawing Elements",
+     "page": 19,
+     "match": 1.0,
+     "near": "note or reference as follows this drawing shall be interpreted in accordance with asme y14 100 k the scale under a drawing view shall take precedence of the drawing sheet scale no matter how",
+     "found": "by reading"
+    },
+    {
+     "document": "navedtra-14040",
+     "title": "US Navy NAVEDTRA 14040 Blueprint Reading and Sketching (1994)",
+     "checked": true,
+     "section": "Scale Block",
+     "page": 8,
+     "match": 1.0,
+     "near": "to left 1 2 1 6 scale block the scale block in the title block of the blueprint shows the size of the drawing compared with the actual size of the part the scale",
+     "found": "by reading"
+    },
+    {
+     "document": "giu-technical-drawing",
+     "title": "Hegazi, Technical Drawing Lecture Notes (GIU, 2022, first angle, metric)",
+     "checked": true,
+     "section": "Title Block",
+     "page": 11,
+     "found": "by reading"
+    },
+    {
+     "document": "technical-drawing-giesecke",
+     "title": "Giesecke et al., Technical Drawing with Engineering Graphics",
+     "checked": true,
+     "section": "2.5 Specifying the Scale on a Drawing",
+     "page": 60,
+     "found": "by reading"
+    }
+   ]
+  },
+  {
+   "id": "assemblies",
+   "topic": "assemblies",
+   "title": "Assembly drawings show how parts go together",
+   "rule": "An assembly drawing shows the parts in place with little or no hidden detail, each part identified by a balloon tied to a parts list, and only the dimensions needed to assemble or check it, usually as reference.",
+   "tools": [
+    "add_balloon",
+    "add_parts_list",
+    "add_overlay"
+   ],
+   "checks": [],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "13.1 What goes on it",
+     "page": 18,
+     "figure": {
+      "number": "13-1",
+      "title": "An assembly with a balloon on each part, tied to the parts list by item number, with quantities"
+     }
+    },
+    {
+     "document": "nasa-gsfc-x-673",
+     "title": "NASA GSFC X-673-64-1F Engineering Drawing Standards Manual (1994)",
+     "checked": true,
+     "section": "8.6 Find or Item Number System of Identification",
+     "page": 91,
+     "found": "by reading"
+    },
+    {
+     "document": "nasa-ksc-gp-435",
+     "title": "NASA KSC-GP-435 Engineering Drawing Practices, Volume I, Revision H Change 1 (2021)",
+     "checked": true,
+     "section": "2.3 Drawing Elements",
+     "page": 19,
+     "match": 1.0,
+     "near": "borders of the drawing d each part listed in the list of materials parts list must be identified at least once by an item find number on the body of the drawing except single",
+     "found": "by reading"
+    },
+    {
+     "document": "technical-drawing-giesecke",
+     "title": "Giesecke et al., Technical Drawing with Engineering Graphics",
+     "checked": true,
+     "section": "14.2 Identification",
+     "page": 665,
+     "found": "by reading"
+    }
+   ]
+  },
+  {
+   "id": "pictorial",
+   "topic": "views",
+   "title": "Pictorial views help reading but are not dimensioned",
+   "rule": "An isometric view helps the reader see the part. It normally carries no dimensions; where it does, the dimension lines lie in the isometric planes.",
+   "tools": [
+    "add_view",
+    "add_standard_views"
+   ],
+   "checks": [],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "3.10 Pictorial views",
+     "page": 5,
+     "figure": {
+      "number": "3-8",
+      "title": "A long bar with stretches left out between break lines; the dimension across the breaks still gives the true length"
+     }
+    },
+    {
+     "document": "nasa-ksc-gp-435",
+     "title": "NASA KSC-GP-435 Engineering Drawing Practices, Volume I, Revision H Change 1 (2021)",
+     "checked": true,
+     "section": "2.7 Single, Multiple, and Sectional Views",
+     "page": 23,
+     "match": 1.01,
+     "near": "3 b isometric pictorial or other views may be shown on the drawings provided there is some particular advantage and clarity is not degraded c isometric and pictorial may be used to identify components",
+     "found": "by reading"
+    },
+    {
+     "document": "nasa-gsfc-x-673",
+     "title": "NASA GSFC X-673-64-1F Engineering Drawing Standards Manual (1994)",
+     "checked": true,
+     "section": "3.1 General",
+     "page": 37,
+     "found": "by reading"
+    },
+    {
+     "document": "giu-technical-drawing",
+     "title": "Hegazi, Technical Drawing Lecture Notes (GIU, 2022, first angle, metric)",
+     "checked": true,
+     "section": "Pictorial Drawing",
+     "page": 111,
+     "found": "by reading"
+    },
+    {
+     "document": "technical-drawing-giesecke",
+     "title": "Giesecke et al., Technical Drawing with Engineering Graphics",
+     "checked": true,
+     "section": "3.11 Making an Isometric Drawing",
+     "page": 109,
+     "found": "by reading"
+    }
+   ]
+  },
+  {
+   "id": "nothing-left-out",
+   "topic": "views",
+   "title": "What the view leaves out is said, not hidden",
+   "rule": "When a view is simplified (outline only, a half view, hidden lines off) and that leaves a feature of the part undrawn in every view, the drawing must show it somewhere else or say so in a note. Nothing the part has may silently vanish from the drawing.",
+   "tools": [
+    "set_view",
+    "add_view",
+    "add_detail_view"
+   ],
+   "checks": [
+    "NOT_DRAWN"
+   ],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "3.3 Hidden lines",
+     "page": 4,
+     "figure": {
+      "number": "3-1",
+      "title": "A turned part: the side view shows every length and diameter"
+     }
+    },
+    {
+     "document": "asme-y14-3",
+     "title": "ASME Y14.3-2003 Multiview and Sectional View Drawings",
+     "checked": true,
+     "section": "2.6 Three View Drawings",
+     "page": 19,
+     "found": "by reading"
+    },
+    {
+     "document": "technical-drawing-giesecke",
+     "title": "Giesecke et al., Technical Drawing with Engineering Graphics",
+     "checked": true,
+     "section": "6.5 Developing Views from 3D Models",
+     "page": 271,
+     "found": "by reading"
+    }
+   ]
+  },
+  {
+   "id": "state-the-standard",
+   "topic": "sheet",
+   "title": "Say which standard the drawing follows",
+   "rule": "Name one standard, with its year, on the sheet and do not mix two. The same size means different things under ASME, where a size limits form, and ISO, where it does not unless the drawing asks for it.",
+   "tools": [
+    "set_standard",
+    "set_general_notes"
+   ],
+   "checks": [],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "1.3 Whose rules: ASME or ISO",
+     "page": 2
+    }
+   ]
+  },
+  {
+   "id": "what-not-how",
+   "topic": "dimensions",
+   "title": "State the result, not the process",
+   "rule": "Write the size and tolerance that are wanted, not the way to make them. Name a process only when the result depends on it, such as a heat treatment or a hole drilled at assembly.",
+   "tools": [
+    "add_note",
+    "set_general_notes"
+   ],
+   "checks": [],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "1.2 Say what, not how",
+     "page": 2
+    }
+   ]
+  },
+  {
+   "id": "order-of-work",
+   "topic": "dimensions",
+   "title": "Dimension in a sensible order",
+   "rule": "Centre marks first, then positions from the datums, then sizes of features, then overall sizes, then the tolerances that function needs, then texture, notes and title block.",
+   "tools": [],
+   "checks": [],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "1.5 Order of work",
+     "page": 2
+    }
+   ]
+  },
+  {
+   "id": "unknown-values",
+   "topic": "sheet",
+   "title": "Never guess",
+   "rule": "A material, thread, fit or standard that nobody has confirmed is asked about. If nobody can be asked, it stands on the sheet as an assumption to be confirmed.",
+   "tools": [
+    "set_general_notes",
+    "add_note"
+   ],
+   "checks": [],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "15.3 When something is not known",
+     "page": 20
+    }
+   ]
+  },
+  {
+   "id": "final-check",
+   "topic": "sheet",
+   "title": "Read the drawing as a stranger would",
+   "rule": "Before release find the size and position of each feature, remove what can be worked out two ways, read each geometric tolerance aloud, and ask how each tight tolerance will be measured.",
+   "tools": [
+    "check_drawing",
+    "check_coverage"
+   ],
+   "checks": [],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "15.1 Before it goes out",
+     "page": 20
+    }
+   ]
+  },
+  {
+   "id": "section-letters",
+   "topic": "sections",
+   "title": "Letters for views and sections",
+   "rule": "Name sections, details and datums with capital letters, each used once. Leave out I, O and Q everywhere, and S, X and Z as well for sections and revisions.",
+   "tools": [
+    "add_section_view",
+    "add_detail_view",
+    "add_datum"
+   ],
+   "checks": [],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "3.4 Sections",
+     "page": 4,
+     "figure": {
+      "number": "3-1",
+      "title": "A turned part: the side view shows every length and diameter"
+     }
+    }
+   ]
+  },
+  {
+   "id": "half-view",
+   "topic": "views",
+   "title": "Half of a symmetrical part",
+   "rule": "A symmetrical part may be drawn up to its centre line, with two short strokes across each end of that line. Dimensions across the centre give the whole size.",
+   "tools": [
+    "set_view",
+    "add_symmetry_marks"
+   ],
+   "checks": [],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "3.8 Long parts and symmetrical parts",
+     "page": 4,
+     "figure": {
+      "number": "3-1",
+      "title": "A turned part: the side view shows every length and diameter"
+     }
+    }
+   ]
+  },
+  {
+   "id": "true-distance",
+   "topic": "views",
+   "title": "Show round-part features at their true distance",
+   "rule": "Ribs, holes and lugs of a round part are swung into the plane of the view, so that they show at their true distance from the axis.",
+   "tools": [
+    "add_section_view"
+   ],
+   "checks": [],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "3.9 Accepted liberties",
+     "page": 5,
+     "figure": {
+      "number": "3-8",
+      "title": "A long bar with stretches left out between break lines; the dimension across the breaks still gives the true length"
+     }
+    }
+   ]
+  },
+  {
+   "id": "part-orientation",
+   "topic": "views",
+   "title": "How the part lies",
+   "rule": "Draw a part as it is used or made. A turned part lies with its axis level and its most worked end to the right.",
+   "tools": [
+    "add_view",
+    "add_standard_views"
+   ],
+   "checks": [],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "3.1 How many views",
+     "page": 4,
+     "figure": {
+      "number": "3-1",
+      "title": "A turned part: the side view shows every length and diameter"
+     }
+    }
+   ]
+  },
+  {
+   "id": "units",
+   "topic": "dimensions",
+   "title": "One unit, written the right way",
+   "rule": "One unit serves the whole drawing and is named once. Metric ASME: 0.5, no zeros at the end. ISO: decimal comma. Inch: .500, no zero in front, as many places as the tolerance.",
+   "tools": [
+    "set_standard"
+   ],
+   "checks": [],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "4.5 Values and units",
+     "page": 6,
+     "figure": {
+      "number": "4-1",
+      "title": "Dimensions from one corner: all outside the outline, the shortest nearest the part, evenly spaced"
+     }
+    }
+   ]
+  },
+  {
+   "id": "dual-dimensions",
+   "topic": "dimensions",
+   "title": "Two units on one drawing",
+   "rule": "The second unit stands in square brackets, and a note says which of the two is the requirement.",
+   "tools": [
+    "set_standard"
+   ],
+   "checks": [],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "4.5 Values and units",
+     "page": 6,
+     "figure": {
+      "number": "4-1",
+      "title": "Dimensions from one corner: all outside the outline, the shortest nearest the part, evenly spaced"
+     }
+    }
+   ]
+  },
+  {
+   "id": "repeated-features",
+   "topic": "dimensions",
+   "title": "Count repeated features",
+   "rule": "Give the size once with a count, such as 4X or 2X, and equal steps as number, step and total. Do not write TYP: it leaves the reader to decide what is typical.",
+   "tools": [
+    "add_hole_callout",
+    "add_radius_dimension",
+    "add_linear_dimension"
+   ],
+   "checks": [],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "4.8 Repeated features",
+     "page": 6,
+     "figure": {
+      "number": "4-1",
+      "title": "Dimensions from one corner: all outside the outline, the shortest nearest the part, evenly spaced"
+     }
+    }
+   ]
+  },
+  {
+   "id": "ordinate",
+   "topic": "dimensions",
+   "title": "Ordinate dimensions for many holes",
+   "rule": "Mark a zero edge in each direction and write each distance from it at the end of its extension line, without dimension lines. Tolerances do not add up, and the view stays clear.",
+   "tools": [
+    "add_ordinate_dimensions"
+   ],
+   "checks": [],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "4.7 Chain, baseline, ordinate",
+     "page": 6,
+     "figure": {
+      "number": "4-1",
+      "title": "Dimensions from one corner: all outside the outline, the shortest nearest the part, evenly spaced"
+     }
+    }
+   ]
+  },
+  {
+   "id": "dimension-what-matters",
+   "topic": "dimensions",
+   "title": "Dimension the distance that matters",
+   "rule": "If one distance decides whether the part works, dimension that distance itself. Worked out from others, it takes up the tolerances of all of them.",
+   "tools": [
+    "add_linear_dimension",
+    "tolerance_stack"
+   ],
+   "checks": [],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "4.7 Chain, baseline, ordinate",
+     "page": 6,
+     "figure": {
+      "number": "4-1",
+      "title": "Dimensions from one corner: all outside the outline, the shortest nearest the part, evenly spaced"
+     }
+    }
+   ]
+  },
+  {
+   "id": "not-to-scale",
+   "topic": "dimensions",
+   "title": "A dimension that is not to scale",
+   "rule": "Draw a straight line under the value, heavy in ASME and thin in ISO. Never let anybody measure the paper.",
+   "tools": [
+    "add_linear_dimension",
+    "edit_item"
+   ],
+   "checks": [],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "2.2 Scale",
+     "page": 3,
+     "figure": {
+      "number": "2-1",
+      "title": "A whole sheet: views with room for their dimensions, general notes together in one place, the title block filled in, and the revision table"
+     }
+    }
+   ]
+  },
+  {
+   "id": "crossing-lines",
+   "topic": "dimensions",
+   "title": "What may cross",
+   "rule": "Extension lines may cross each other and the outline without a break; one that passes through an arrowhead is broken there. Dimension lines and leaders cross nothing, and no line runs through a value.",
+   "tools": [
+    "move_item"
+   ],
+   "checks": [],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "4.3 What may cross what",
+     "page": 6,
+     "figure": {
+      "number": "4-1",
+      "title": "Dimensions from one corner: all outside the outline, the shortest nearest the part, evenly spaced"
+     }
+    }
+   ]
+  },
+  {
+   "id": "full-radius",
+   "topic": "dimensions",
+   "title": "A round end that follows from the width",
+   "rule": "Where a half-round end joins two parallel sides, dimension the width and mark the end with R without a value.",
+   "tools": [
+    "add_radius_dimension"
+   ],
+   "checks": [],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "5.2 Radii",
+     "page": 8,
+     "figure": {
+      "number": "5-1",
+      "title": "Diameters of a turned part seen from the side, with a fit class or limits where the size matters"
+     }
+    }
+   ]
+  },
+  {
+   "id": "controlled-radius",
+   "topic": "dimensions",
+   "title": "R, CR and SR",
+   "rule": "R allows any surface between the smallest and largest arc. CR asks for a smooth curve without flats or reversals, where a stress raiser matters. SR is part of a sphere.",
+   "tools": [
+    "add_radius_dimension"
+   ],
+   "checks": [],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "5.2 Radii",
+     "page": 8,
+     "figure": {
+      "number": "5-1",
+      "title": "Diameters of a turned part seen from the side, with a fit class or limits where the size matters"
+     }
+    }
+   ]
+  },
+  {
+   "id": "foreshortened-radius",
+   "topic": "dimensions",
+   "title": "A centre off the sheet",
+   "rule": "Draw the centre nearer and put a zigzag in the dimension line, so that nobody takes it for the true centre.",
+   "tools": [
+    "add_radius_dimension"
+   ],
+   "checks": [],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "5.2 Radii",
+     "page": 8,
+     "figure": {
+      "number": "5-1",
+      "title": "Diameters of a turned part seen from the side, with a fit class or limits where the size matters"
+     }
+    }
+   ]
+  },
+  {
+   "id": "spheres-and-squares",
+   "topic": "dimensions",
+   "title": "Spheres and squares",
+   "rule": "A sphere has S in front of the diameter or radius sign, a square section the square sign. Two thin crossing diagonals mark a flat face.",
+   "tools": [
+    "add_diameter_dimension",
+    "add_radius_dimension",
+    "add_linear_dimension"
+   ],
+   "checks": [],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "5.3 Spheres, squares, arc lengths",
+     "page": 8,
+     "figure": {
+      "number": "5-1",
+      "title": "Diameters of a turned part seen from the side, with a fit class or limits where the size matters"
+     }
+    }
+   ]
+  },
+  {
+   "id": "arc-length",
+   "topic": "dimensions",
+   "title": "Length along an arc",
+   "rule": "Put the arc sign over the value (ASME) or in front of it (ISO). Without the sign the value is the straight distance between the ends.",
+   "tools": [
+    "add_arc_length_dimension"
+   ],
+   "checks": [],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "5.3 Spheres, squares, arc lengths",
+     "page": 8,
+     "figure": {
+      "number": "5-1",
+      "title": "Diameters of a turned part seen from the side, with a fit class or limits where the size matters"
+     }
+    }
+   ]
+  },
+  {
+   "id": "slots",
+   "topic": "dimensions",
+   "title": "Slots",
+   "rule": "Give width, length, depth if it is blind, and position. The length is overall or between the end centres, whichever matters in use. The round ends are marked 2X R without a value.",
+   "tools": [
+    "add_linear_dimension",
+    "add_radius_dimension"
+   ],
+   "checks": [],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "5.6 Slots",
+     "page": 8,
+     "figure": {
+      "number": "5-1",
+      "title": "Diameters of a turned part seen from the side, with a fit class or limits where the size matters"
+     }
+    }
+   ]
+  },
+  {
+   "id": "keyways",
+   "topic": "dimensions",
+   "title": "Keyways",
+   "rule": "Give width with its tolerance, length, position, and the depth measured right across to the far side of the shaft or bore, in a section.",
+   "tools": [
+    "add_linear_dimension",
+    "add_section_view"
+   ],
+   "checks": [],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "5.7 Keyways",
+     "page": 8,
+     "figure": {
+      "number": "5-1",
+      "title": "Diameters of a turned part seen from the side, with a fit class or limits where the size matters"
+     }
+    }
+   ]
+  },
+  {
+   "id": "grooves",
+   "topic": "dimensions",
+   "title": "Grooves and undercuts",
+   "rule": "Give width, bottom diameter and position from a shoulder, in a detail view when narrow. Sizes for retaining rings and O-rings come from the ring maker's table with its tolerances.",
+   "tools": [
+    "add_detail_view",
+    "add_linear_dimension",
+    "add_diameter_dimension"
+   ],
+   "checks": [],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "5.8 Grooves and undercuts",
+     "page": 8,
+     "figure": {
+      "number": "5-1",
+      "title": "Diameters of a turned part seen from the side, with a fit class or limits where the size matters"
+     }
+    }
+   ]
+  },
+  {
+   "id": "sheet-metal",
+   "topic": "dimensions",
+   "title": "Bent sheet metal",
+   "rule": "Give the thickness once, inside bend radii, bend angles, and flange lengths to the outside. Locate holes from an edge or bend on the same flange. The flat pattern comes from the CAD program.",
+   "tools": [
+    "add_linear_dimension",
+    "add_angular_dimension",
+    "add_note"
+   ],
+   "checks": [],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "5.11 Bent sheet metal",
+     "page": 8,
+     "figure": {
+      "number": "5-1",
+      "title": "Diameters of a turned part seen from the side, with a fit class or limits where the size matters"
+     }
+    }
+   ]
+  },
+  {
+   "id": "curved-outlines",
+   "topic": "dimensions",
+   "title": "Curves and cut outlines",
+   "rule": "Dimension an outline of arcs by radii and the centres that do not follow from their neighbours. A free curve goes by points in a table, or by CAD file with a profile tolerance and the sizes that are inspected.",
+   "tools": [
+    "add_outline_table",
+    "add_gdt_frame",
+    "add_radius_dimension"
+   ],
+   "checks": [],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "5.10 Outlines and curves",
+     "page": 8,
+     "figure": {
+      "number": "5-1",
+      "title": "Diameters of a turned part seen from the side, with a fit class or limits where the size matters"
+     }
+    }
+   ]
+  },
+  {
+   "id": "gear-data",
+   "topic": "dimensions",
+   "title": "Gears and splines",
+   "rule": "The view dimensions the blank. The teeth go in a table: number, module or pitch, pressure angle, helix, accuracy class, and a size that can be measured.",
+   "tools": [
+    "add_table"
+   ],
+   "checks": [],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "5.13 Gears and splines",
+     "page": 9
+    }
+   ]
+  },
+  {
+   "id": "blind-hole-depth",
+   "topic": "holes",
+   "title": "Depth of a blind hole",
+   "rule": "The depth is that of the full diameter, measured from the outer surface. The drill point goes deeper and is not counted.",
+   "tools": [
+    "add_hole_callout"
+   ],
+   "checks": [],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "6.2 Kinds of hole",
+     "page": 10,
+     "figure": {
+      "number": "6-1",
+      "title": "Hole callouts: count, diameter and depth, then the counterbore; a tapped hole by its thread and class"
+     }
+    }
+   ]
+  },
+  {
+   "id": "countersink",
+   "topic": "holes",
+   "title": "Countersinks",
+   "rule": "Give the diameter at the surface and the full angle: 90 degrees for metric screws, 82 for inch screws.",
+   "tools": [
+    "add_hole_callout"
+   ],
+   "checks": [],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "6.2 Kinds of hole",
+     "page": 10,
+     "figure": {
+      "number": "6-1",
+      "title": "Hole callouts: count, diameter and depth, then the counterbore; a tapped hole by its thread and class"
+     }
+    }
+   ]
+  },
+  {
+   "id": "spotface",
+   "topic": "holes",
+   "title": "Spotfaces",
+   "rule": "A spotface only cleans up a seat. Give its diameter; the depth may be left out, or the remaining thickness given instead.",
+   "tools": [
+    "add_hole_callout"
+   ],
+   "checks": [],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "6.2 Kinds of hole",
+     "page": 10,
+     "figure": {
+      "number": "6-1",
+      "title": "Hole callouts: count, diameter and depth, then the counterbore; a tapped hole by its thread and class"
+     }
+    }
+   ]
+  },
+  {
+   "id": "hole-location",
+   "topic": "holes",
+   "title": "Locate holes by their centres",
+   "rule": "Give the centre in two directions from the datums, never the edge of the hole. Locate a pattern once, and its holes to each other.",
+   "tools": [
+    "add_baseline_dimensions",
+    "add_ordinate_dimensions",
+    "add_center_marks"
+   ],
+   "checks": [],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "6.3 Locating holes",
+     "page": 10,
+     "figure": {
+      "number": "6-1",
+      "title": "Hole callouts: count, diameter and depth, then the counterbore; a tapped hole by its thread and class"
+     }
+    }
+   ]
+  },
+  {
+   "id": "hole-table",
+   "topic": "holes",
+   "title": "More holes than the view can hold",
+   "rule": "Letter the holes by size, mark the zero corner, and give position, size and depth in a table.",
+   "tools": [
+    "add_hole_table"
+   ],
+   "checks": [],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "6.5 Many holes",
+     "page": 10,
+     "figure": {
+      "number": "6-1",
+      "title": "Hole callouts: count, diameter and depth, then the counterbore; a tapped hole by its thread and class"
+     }
+    }
+   ]
+  },
+  {
+   "id": "clearance-holes",
+   "topic": "holes",
+   "title": "Clearance holes for screws",
+   "rule": "Take the medium series unless there is a reason: M5 5.5, M6 6.6, M8 9, M10 11, M12 13.5.",
+   "tools": [
+    "add_hole_callout"
+   ],
+   "checks": [],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "6.6 Everyday hole sizes",
+     "page": 10,
+     "figure": {
+      "number": "6-1",
+      "title": "Hole callouts: count, diameter and depth, then the counterbore; a tapped hole by its thread and class"
+     }
+    }
+   ]
+  },
+  {
+   "id": "thread-depth",
+   "topic": "holes",
+   "title": "Thread depth and drill depth",
+   "rule": "Give the depth of full thread. In a blind hole the drill goes several pitches deeper; give that depth too when the wall below matters.",
+   "tools": [
+    "add_thread_callout"
+   ],
+   "checks": [],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "7.5 Depth and drill",
+     "page": 11
+    }
+   ]
+  },
+  {
+   "id": "thread-class",
+   "topic": "holes",
+   "title": "Thread class",
+   "rule": "6H with 6g is the ordinary metric pair, 2B with 2A the ordinary inch pair. ASME drawings always state the metric pitch; ISO drawings leave out the coarse one.",
+   "tools": [
+    "add_thread_callout"
+   ],
+   "checks": [],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "7.2 Metric threads",
+     "page": 11
+    }
+   ]
+  },
+  {
+   "id": "pipe-threads",
+   "topic": "holes",
+   "title": "Pipe threads",
+   "rule": "NPT and R threads are tapered and seal on the thread; G is parallel and needs a gasket and a flat seat. The number is a nominal pipe size, not a diameter.",
+   "tools": [
+    "add_thread_callout"
+   ],
+   "checks": [],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "7.4 Pipe threads",
+     "page": 11
+    }
+   ]
+  },
+  {
+   "id": "tolerance-form",
+   "topic": "tolerances",
+   "title": "Write a tolerance so that nobody has to add",
+   "rule": "Use plus and minus for most sizes, two deviations when one side matters more, limits when an inspector reads it, and a fit class with its limits for mating sizes.",
+   "tools": [
+    "set_tolerance"
+   ],
+   "checks": [],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "8.2 Ways to write it",
+     "page": 12,
+     "figure": {
+      "number": "8-1",
+      "title": "Diameters with different tolerances: a fit where a bearing sits, limits where the size matters, the general tolerance elsewhere"
+     }
+    }
+   ]
+  },
+  {
+   "id": "general-tolerance",
+   "topic": "tolerances",
+   "title": "General tolerance that suits the process",
+   "rule": "One general tolerance covers what has none of its own. Choose it for the process: machining, sheet metal, casting and welding each need another.",
+   "tools": [
+    "set_title_block",
+    "set_general_notes"
+   ],
+   "checks": [],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "8.3 General tolerance",
+     "page": 12,
+     "figure": {
+      "number": "8-1",
+      "title": "Diameters with different tolerances: a fit where a bearing sits, limits where the size matters, the general tolerance elsewhere"
+     }
+    }
+   ]
+  },
+  {
+   "id": "tolerance-cost",
+   "topic": "tolerances",
+   "title": "Tighten only what function needs",
+   "rule": "Each halving of a tolerance costs much more. A tolerance tighter than the usual process holds needs a reason that somebody can state.",
+   "tools": [
+    "set_tolerance"
+   ],
+   "checks": [],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "8.4 What processes can hold",
+     "page": 12,
+     "figure": {
+      "number": "8-1",
+      "title": "Diameters with different tolerances: a fit where a bearing sits, limits where the size matters, the general tolerance elsewhere"
+     }
+    }
+   ]
+  },
+  {
+   "id": "envelope",
+   "topic": "tolerances",
+   "title": "Whether a size limits form",
+   "rule": "In ASME a feature at its largest metal size must have perfect form, unless independency is stated. In ISO each size is checked by itself, unless the envelope letter E follows it.",
+   "tools": [
+    "set_tolerance",
+    "add_gdt_frame"
+   ],
+   "checks": [],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "8.6 Does a size limit the form?",
+     "page": 12,
+     "figure": {
+      "number": "8-1",
+      "title": "Diameters with different tolerances: a fit where a bearing sits, limits where the size matters, the general tolerance elsewhere"
+     }
+    }
+   ]
+  },
+  {
+   "id": "bearing-seats",
+   "topic": "tolerances",
+   "title": "Seats of rolling bearings",
+   "rule": "The ring that turns against the load grips: k5 or k6 on a turning shaft with an H7 housing for normal loads. The bearing maker's table decides.",
+   "tools": [
+    "set_tolerance",
+    "lookup_fit"
+   ],
+   "checks": [],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "9.3 Rolling bearings",
+     "page": 13,
+     "figure": {
+      "number": "9-1",
+      "title": "A fit class on the diameters that mate, with its limits"
+     }
+    }
+   ]
+  },
+  {
+   "id": "choose-datums",
+   "topic": "gdt",
+   "title": "Choose datums from the way the part seats",
+   "rule": "The primary datum is the face or axis the part seats on first, the secondary what it is pushed against next, the tertiary what stops the last movement. Name only those that do something.",
+   "tools": [
+    "add_datum"
+   ],
+   "checks": [],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "10.4 Datums",
+     "page": 14,
+     "figure": {
+      "number": "10-1",
+      "title": "Datum letters on two edges, and a position tolerance under the hole callout it controls"
+     }
+    }
+   ]
+  },
+  {
+   "id": "datum-placement",
+   "topic": "gdt",
+   "title": "Where the datum triangle stands",
+   "rule": "On an outline clear of a dimension line it means the surface. In line with a dimension line it means the axis or middle plane of that size.",
+   "tools": [
+    "add_datum"
+   ],
+   "checks": [],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "10.4 Datums",
+     "page": 14,
+     "figure": {
+      "number": "10-1",
+      "title": "Datum letters on two edges, and a position tolerance under the hole callout it controls"
+     }
+    }
+   ]
+  },
+  {
+   "id": "datum-targets",
+   "topic": "gdt",
+   "title": "Datum targets on rough surfaces",
+   "rule": "A casting or forging is held at stated points, lines or small areas, named A1, A2, A3 and so on, each located with basic dimensions.",
+   "tools": [
+    "add_datum_target"
+   ],
+   "checks": [],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "10.5 Datum targets",
+     "page": 14,
+     "figure": {
+      "number": "10-1",
+      "title": "Datum letters on two edges, and a position tolerance under the hole callout it controls"
+     }
+    }
+   ]
+  },
+  {
+   "id": "no-datum-for-form",
+   "topic": "gdt",
+   "title": "Form tolerances have no datum",
+   "rule": "Straightness, flatness, circularity and cylindricity compare a feature with its own perfect shape. The value is smaller than the size tolerance.",
+   "tools": [
+    "add_gdt_frame"
+   ],
+   "checks": [],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "10.3 The characteristics",
+     "page": 14,
+     "figure": {
+      "number": "10-1",
+      "title": "Datum letters on two edges, and a position tolerance under the hole callout it controls"
+     }
+    }
+   ]
+  },
+  {
+   "id": "material-condition",
+   "topic": "gdt",
+   "title": "When to use M and L",
+   "rule": "The maximum material letter lets the tolerance grow as a clearance hole gets larger. The least material letter protects walls and edges. Without a letter the tolerance is the same at every size, as fits and bearings need.",
+   "tools": [
+    "add_gdt_frame"
+   ],
+   "checks": [],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "10.6 Material condition",
+     "page": 14,
+     "figure": {
+      "number": "10-1",
+      "title": "Datum letters on two edges, and a position tolerance under the hole callout it controls"
+     }
+    }
+   ]
+  },
+  {
+   "id": "fastener-formula",
+   "topic": "gdt",
+   "title": "How large a position tolerance may be",
+   "rule": "Clearance holes in both parts: smallest hole minus largest screw, for each part. Screw fixed in one part: half of that for each, and only with a projected zone on the fixed one.",
+   "tools": [
+    "add_gdt_frame"
+   ],
+   "checks": [],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "10.8 Position",
+     "page": 15,
+     "figure": {
+      "number": "10-4",
+      "title": "Runout of a diameter to the axis of the bearing seat"
+     }
+    }
+   ]
+  },
+  {
+   "id": "projected-zone",
+   "topic": "gdt",
+   "title": "Threads and pins that stand out",
+   "rule": "Give a tapped hole a projected tolerance zone at least as long as the thickest cover, and a pressed pin or stud one as long as it stands out.",
+   "tools": [
+    "add_gdt_frame",
+    "add_projected_zone"
+   ],
+   "checks": [],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "10.8 Position",
+     "page": 15,
+     "figure": {
+      "number": "10-4",
+      "title": "Runout of a diameter to the axis of the bearing seat"
+     }
+    }
+   ]
+  },
+  {
+   "id": "composite-position",
+   "topic": "gdt",
+   "title": "A pattern tighter in itself than to the edge",
+   "rule": "Use one position sign with two rows: the upper row places the pattern from the datums, the lower holds the features to each other and keeps the pattern in the right direction to the datums it names, not at the right distance.",
+   "tools": [
+    "add_gdt_frame"
+   ],
+   "checks": [],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "10.8 Position",
+     "page": 15,
+     "figure": {
+      "number": "10-4",
+      "title": "Runout of a diameter to the axis of the bearing seat"
+     }
+    }
+   ]
+  },
+  {
+   "id": "runout",
+   "topic": "gdt",
+   "title": "Runout for turning parts",
+   "rule": "Control diameters and shoulders that turn by runout to the axis of the bearing seats. It is measured directly with an indicator.",
+   "tools": [
+    "add_gdt_frame"
+   ],
+   "checks": [],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "10.7 Form, orientation, runout",
+     "page": 15,
+     "figure": {
+      "number": "10-4",
+      "title": "Runout of a diameter to the axis of the bearing seat"
+     }
+    }
+   ]
+  },
+  {
+   "id": "profile",
+   "topic": "gdt",
+   "title": "Profile for outlines and faces",
+   "rule": "Profile holds form, direction and place of any surface at once, along a true shape given by basic dimensions or the CAD file. The zone lies half to each side unless stated.",
+   "tools": [
+    "add_gdt_frame"
+   ],
+   "checks": [],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "10.9 Profile",
+     "page": 15,
+     "figure": {
+      "number": "10-4",
+      "title": "Runout of a diameter to the axis of the bearing seat"
+     }
+    }
+   ]
+  },
+  {
+   "id": "no-concentricity",
+   "topic": "gdt",
+   "title": "Coaxial and symmetrical features",
+   "rule": "ASME withdrew concentricity and symmetry in 2018: use position, runout or profile. ISO still has both.",
+   "tools": [
+    "add_gdt_frame"
+   ],
+   "checks": [],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "10.10 Where ASME and ISO differ",
+     "page": 15,
+     "figure": {
+      "number": "10-4",
+      "title": "Runout of a diameter to the axis of the bearing seat"
+     }
+    }
+   ]
+  },
+  {
+   "id": "texture-choice",
+   "topic": "symbols",
+   "title": "Ask for the texture that is needed",
+   "rule": "Ra 6.3 for general machining, 3.2 for bolted faces, 1.6 for locating fits and O-ring grooves, 0.8 for bearing seats, 0.4 under lip seals. One general value, and marks only where it differs.",
+   "tools": [
+    "add_surface_finish",
+    "set_general_notes"
+   ],
+   "checks": [],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "11.2 What to ask for",
+     "page": 16,
+     "figure": {
+      "number": "11-1",
+      "title": "A surface texture sign standing with its point on the line of the surface, the roughness value under its line"
+     }
+    }
+   ]
+  },
+  {
+   "id": "weld-size",
+   "topic": "symbols",
+   "title": "Size and length of a weld",
+   "rule": "Size stands left of the sign, length right of it. AWS gives the leg of a fillet; ISO writes z for the leg or a for the throat, which is 0.7 of the leg.",
+   "tools": [
+    "add_weld_symbol"
+   ],
+   "checks": [],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "12.2 AWS and ISO",
+     "page": 17,
+     "figure": {
+      "number": "12-1",
+      "title": "A welding sign: the arrow touches the joint, a fillet on both sides, the size to its left"
+     }
+    }
+   ]
+  },
+  {
+   "id": "weldments",
+   "topic": "assemblies",
+   "title": "Drawing a weldment",
+   "rule": "Give each piece an item number, the sizes after welding, and machined faces from datums that exist after welding. Do not invent a weld size.",
+   "tools": [
+    "add_weld_symbol",
+    "add_balloon",
+    "add_parts_list"
+   ],
+   "checks": [],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "12.4 Drawing a weldment",
+     "page": 17,
+     "figure": {
+      "number": "12-1",
+      "title": "A welding sign: the arrow touches the joint, a fillet on both sides, the size to its left"
+     }
+    }
+   ]
+  },
+  {
+   "id": "balloons",
+   "topic": "assemblies",
+   "title": "Balloons and parts list",
+   "rule": "One balloon for each different part, outside the view, in rows and columns, with leaders that do not cross. The numbers match the parts list both ways.",
+   "tools": [
+    "add_balloon",
+    "add_parts_list"
+   ],
+   "checks": [],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "13.2 Balloons and parts list",
+     "page": 18,
+     "figure": {
+      "number": "13-1",
+      "title": "An assembly with a balloon on each part, tied to the parts list by item number, with quantities"
+     }
+    }
+   ]
+  },
+  {
+   "id": "castings",
+   "topic": "dimensions",
+   "title": "Castings, forgings, mouldings",
+   "rule": "Raw surfaces take the tolerances of the process, machined ones their own. One dimension in each direction links the two. Draft and unspecified radii go in notes.",
+   "tools": [
+    "add_datum_target",
+    "set_general_notes"
+   ],
+   "checks": [],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "14.6 Casting, forging, moulding",
+     "page": 19
+    }
+   ]
+  },
+  {
+   "id": "shafts",
+   "topic": "dimensions",
+   "title": "Dimensioning a shaft",
+   "rule": "One view with the axis level, lengths from the shoulder that locates it with one left out, diameters across the profile, runout to the axis of the two bearing seats.",
+   "tools": [
+    "add_baseline_dimensions",
+    "add_diameter_dimension",
+    "add_gdt_frame"
+   ],
+   "checks": [],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "14.2 Shaft",
+     "page": 19
+    }
+   ]
+  }
+ ],
+ "checks_without_a_rule": []
+}

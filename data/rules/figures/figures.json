@@ -1,0 +1,669 @@
+{
+ "chain-baseline": {
+  "caption": "Baseline dimensions from one corner: every dimension outside the outline, the shortest nearest the part, lines evenly spaced.",
+  "part": "plate",
+  "calls": [
+   "add_view(direction='top', x=200, y=220, scale=1)",
+   "add_center_marks(view='V1')",
+   "add_baseline_dimensions(view='V1', features=['left', 'H4', 'H1', 'H3', 'H2', 'H6', 'right'], direction='horizontal')",
+   "add_baseline_dimensions(view='V1', features=['bottom', 'H4', 'H3', 'H1', 'H5', 'top'], direction='vertical')"
+  ],
+  "size_mm": [
+   175.8,
+   139.5
+  ],
+  "check_errors": []
+ },
+ "dim-outside": {
+  "caption": "Baseline dimensions from one corner: every dimension outside the outline, the shortest nearest the part, lines evenly spaced.",
+  "part": "plate",
+  "calls": [
+   "add_view(direction='top', x=200, y=220, scale=1)",
+   "add_center_marks(view='V1')",
+   "add_baseline_dimensions(view='V1', features=['left', 'H4', 'H1', 'H3', 'H2', 'H6', 'right'], direction='horizontal')",
+   "add_baseline_dimensions(view='V1', features=['bottom', 'H4', 'H3', 'H1', 'H5', 'top'], direction='vertical')"
+  ],
+  "size_mm": [
+   175.8,
+   139.5
+  ],
+  "check_errors": []
+ },
+ "dim-spacing": {
+  "caption": "Baseline dimensions from one corner: every dimension outside the outline, the shortest nearest the part, lines evenly spaced.",
+  "part": "plate",
+  "calls": [
+   "add_view(direction='top', x=200, y=220, scale=1)",
+   "add_center_marks(view='V1')",
+   "add_baseline_dimensions(view='V1', features=['left', 'H4', 'H1', 'H3', 'H2', 'H6', 'right'], direction='horizontal')",
+   "add_baseline_dimensions(view='V1', features=['bottom', 'H4', 'H3', 'H1', 'H5', 'top'], direction='vertical')"
+  ],
+  "size_mm": [
+   175.8,
+   139.5
+  ],
+  "check_errors": []
+ },
+ "reference-dim": {
+  "caption": "Chain dimensions along a shaft, with the overall length outside them as a reference dimension in parentheses.",
+  "part": "shaft",
+  "calls": [
+   "add_view(direction='front', x=220, y=220, scale=1)",
+   "add_center_marks(view='V1', features=['axis'])",
+   "add_chain_dimensions(view='V1', features=['left', 'E5', 'E15', 'E31', 'right'], direction='horizontal', side='bottom')",
+   "add_linear_dimension(view='V1', from='left', to='right', direction='horizontal', side='bottom', tolerance={'type': 'reference'})"
+  ],
+  "size_mm": [
+   158.0,
+   61.5
+  ],
+  "check_errors": []
+ },
+ "diameter": {
+  "caption": "Diameters of a turned part seen from the side: the diameter sign in front, a fit class or limits where the size matters.",
+  "part": "shaft",
+  "calls": [
+   "add_view(direction='front', x=220, y=220, scale=1)",
+   "add_center_marks(view='V1', features=['axis'])",
+   "add_diameter_dimension(view='V1', feature='D1', tolerance={'type': 'fit', 'fit': 'k6'})",
+   "add_diameter_dimension(view='V1', feature='D2')",
+   "add_diameter_dimension(view='V1', feature='D3', tolerance={'type': 'fit', 'fit': 'h6', 'show': 'symbol'})",
+   "add_diameter_dimension(view='V1', feature='D4', tolerance={'type': 'deviation', 'upper': 0, 'lower': -0.02})"
+  ],
+  "size_mm": [
+   207.5,
+   47.8
+  ],
+  "check_errors": []
+ },
+ "fits": {
+  "caption": "Diameters of a turned part seen from the side: the diameter sign in front, a fit class or limits where the size matters.",
+  "part": "shaft",
+  "calls": [
+   "add_view(direction='front', x=220, y=220, scale=1)",
+   "add_center_marks(view='V1', features=['axis'])",
+   "add_diameter_dimension(view='V1', feature='D1', tolerance={'type': 'fit', 'fit': 'k6'})",
+   "add_diameter_dimension(view='V1', feature='D2')",
+   "add_diameter_dimension(view='V1', feature='D3', tolerance={'type': 'fit', 'fit': 'h6', 'show': 'symbol'})",
+   "add_diameter_dimension(view='V1', feature='D4', tolerance={'type': 'deviation', 'upper': 0, 'lower': -0.02})"
+  ],
+  "size_mm": [
+   207.5,
+   47.8
+  ],
+  "check_errors": []
+ },
+ "radius": {
+  "caption": "A corner radius: R in front, the count for equal corners, and the leader on a line through the arc centre.",
+  "part": "plate",
+  "calls": [
+   "add_view(direction='top', x=200, y=220, scale=1)",
+   "add_radius_dimension(view='V1', feature='E7', count=4)"
+  ],
+  "size_mm": [
+   150.7,
+   95.4
+  ],
+  "check_errors": []
+ },
+ "holes": {
+  "caption": "Hole callouts on the view where the holes are circles: count, diameter, depth, then counterbore; a tapped hole by its thread and class.",
+  "part": "plate",
+  "calls": [
+   "add_view(direction='top', x=200, y=220, scale=1)",
+   "add_center_marks(view='V1')",
+   "add_hole_callout(view='V1', hole='H4')",
+   "add_hole_callout(view='V1', hole='H1')",
+   "add_thread_callout(view='V1', hole='H3', thread='M6x1 - 6H', thread_depth=7)"
+  ],
+  "size_mm": [
+   167.3,
+   107.2
+  ],
+  "check_errors": []
+ },
+ "threads": {
+  "caption": "Hole callouts on the view where the holes are circles: count, diameter, depth, then counterbore; a tapped hole by its thread and class.",
+  "part": "plate",
+  "calls": [
+   "add_view(direction='top', x=200, y=220, scale=1)",
+   "add_center_marks(view='V1')",
+   "add_hole_callout(view='V1', hole='H4')",
+   "add_hole_callout(view='V1', hole='H1')",
+   "add_thread_callout(view='V1', hole='H3', thread='M6x1 - 6H', thread_depth=7)"
+  ],
+  "size_mm": [
+   167.3,
+   107.2
+  ],
+  "check_errors": []
+ },
+ "bolt-circle": {
+  "caption": "Holes on a circle: the bolt circle drawn as a centre line, and one callout for the whole pattern.",
+  "part": "flange",
+  "calls": [
+   "add_view(direction='top', x=200, y=220, scale=1)",
+   "add_center_marks(view='V1')",
+   "add_bolt_circle(view='V1', pattern='P1')",
+   "add_hole_callout(view='V1', hole='P1', lines=['EQ SP ON ⌀70 BC'])"
+  ],
+  "size_mm": [
+   109.2,
+   110.0
+  ],
+  "check_errors": []
+ },
+ "center-lines": {
+  "caption": "Holes on a circle: the bolt circle drawn as a centre line, and one callout for the whole pattern.",
+  "part": "flange",
+  "calls": [
+   "add_view(direction='top', x=200, y=220, scale=1)",
+   "add_center_marks(view='V1')",
+   "add_bolt_circle(view='V1', pattern='P1')",
+   "add_hole_callout(view='V1', hole='P1', lines=['EQ SP ON ⌀70 BC'])"
+  ],
+  "size_mm": [
+   109.2,
+   110.0
+  ],
+  "check_errors": []
+ },
+ "section-full": {
+  "caption": "A full section: the cutting-plane line with arrows and letters on the parent view, the cut face hatched, the view named by its letters.",
+  "part": "flange",
+  "calls": [
+   "add_view(direction='top', x=160, y=230, scale=1)",
+   "add_center_marks(view='V1')",
+   "add_section_view(view='V1', through='H7', cut='vertical', look='right')"
+  ],
+  "size_mm": [
+   174.2,
+   129.5
+  ],
+  "check_errors": []
+ },
+ "angles": {
+  "caption": "An angle on an arc about the meeting point of the two lines, with the sizes that fix the sloping face.",
+  "part": "wedge_block",
+  "calls": [
+   "add_view(direction='front', x=200, y=220, scale=1)",
+   "add_angular_dimension(view='V1', line_a='E4', line_b='E11')",
+   "add_linear_dimension(view='V1', from='left', to='right')",
+   "add_linear_dimension(view='V1', from='bottom', to='top', direction='vertical')"
+  ],
+  "size_mm": [
+   97.4,
+   54.5
+  ],
+  "check_errors": []
+ },
+ "auxiliary-view": {
+  "caption": "An auxiliary view looking square at a sloping face, in line with the edge it is projected from.",
+  "part": "wedge_block",
+  "calls": [
+   "add_view(direction='front', x=170, y=200, scale=1)",
+   "add_auxiliary_view(view='V1', edge='E11')"
+  ],
+  "size_mm": [
+   132.2,
+   133.1
+  ],
+  "check_errors": []
+ },
+ "datums": {
+  "caption": "Datum letters on the two locating edges, and a position tolerance frame under the hole callout it controls.",
+  "part": "plate",
+  "calls": [
+   "add_view(direction='top', x=200, y=220, scale=1)",
+   "add_center_marks(view='V1')",
+   "add_datum(letter='A', view='V1', target='E31')",
+   "add_datum(letter='B', view='V1', target='E4')",
+   "add_hole_callout(view='V1', hole='H4')",
+   "add_gdt_frame(characteristic='position', tolerance='0.1', diameter_zone=True, modifiers=['M'], datums=['A', 'B'], on='c1')"
+  ],
+  "size_mm": [
+   171.1,
+   107.3
+  ],
+  "check_errors": []
+ },
+ "feature-control-frame": {
+  "caption": "Datum letters on the two locating edges, and a position tolerance frame under the hole callout it controls.",
+  "part": "plate",
+  "calls": [
+   "add_view(direction='top', x=200, y=220, scale=1)",
+   "add_center_marks(view='V1')",
+   "add_datum(letter='A', view='V1', target='E31')",
+   "add_datum(letter='B', view='V1', target='E4')",
+   "add_hole_callout(view='V1', hole='H4')",
+   "add_gdt_frame(characteristic='position', tolerance='0.1', diameter_zone=True, modifiers=['M'], datums=['A', 'B'], on='c1')"
+  ],
+  "size_mm": [
+   171.1,
+   107.3
+  ],
+  "check_errors": []
+ },
+ "position": {
+  "caption": "Datum letters on the two locating edges, and a position tolerance frame under the hole callout it controls.",
+  "part": "plate",
+  "calls": [
+   "add_view(direction='top', x=200, y=220, scale=1)",
+   "add_center_marks(view='V1')",
+   "add_datum(letter='A', view='V1', target='E31')",
+   "add_datum(letter='B', view='V1', target='E4')",
+   "add_hole_callout(view='V1', hole='H4')",
+   "add_gdt_frame(characteristic='position', tolerance='0.1', diameter_zone=True, modifiers=['M'], datums=['A', 'B'], on='c1')"
+  ],
+  "size_mm": [
+   171.1,
+   107.3
+  ],
+  "check_errors": []
+ },
+ "surface-texture": {
+  "caption": "A surface texture symbol standing with its point on the line of the surface, the roughness value under its line.",
+  "part": "shaft",
+  "calls": [
+   "add_view(direction='front', x=220, y=220, scale=1)",
+   "add_center_marks(view='V1', features=['axis'])",
+   "add_surface_finish(view='V1', target='F1.s2', ra='0.8')"
+  ],
+  "size_mm": [
+   158.0,
+   45.7
+  ],
+  "check_errors": []
+ },
+ "chamfers": {
+  "caption": "A chamfer called out as size and angle on a leader to the sloping edge.",
+  "part": "shaft",
+  "calls": [
+   "add_view(direction='front', x=220, y=220, scale=2)",
+   "add_chamfer_callout(view='V1', edge='F3.s1')"
+  ],
+  "size_mm": [
+   313.5,
+   72.0
+  ],
+  "check_errors": []
+ },
+ "view-alignment": {
+  "caption": "Third-angle arrangement: the top view above the front view, the right view to its right, each lined up with it.",
+  "part": "plate",
+  "calls": [
+   "add_standard_views(views=['front', 'top', 'right'], gap=40)"
+  ],
+  "size_mm": [
+   452.0,
+   236.0
+  ],
+  "check_errors": []
+ },
+ "detail-view": {
+  "caption": "A detail view: the region circled and lettered on the parent view, drawn larger with its letter and scale underneath.",
+  "part": "shaft",
+  "calls": [
+   "add_view(direction='front', x=180, y=230, scale=1)",
+   "add_detail_view(view='V1', center='F2.s1.mid', radius=6, scale=4)"
+  ],
+  "size_mm": [
+   466.0,
+   187.0
+  ],
+  "check_errors": []
+ },
+ "views-needed": {
+  "caption": "A turned part needs one side view and an end view at most: the side view shows every length and diameter.",
+  "part": "TM02_turned_shaft",
+  "calls": [
+   "add_standard_views(views=['front', 'right'])",
+   "add_center_marks(view='V1', features=['axis'])"
+  ],
+  "size_mm": [
+   440.0,
+   72.0
+  ],
+  "check_errors": []
+ },
+ "hidden-lines": {
+  "caption": "Thick visible outlines, thin dashed hidden lines for the bore and cross holes, a thin long-short centre line on the axis.",
+  "part": "TM14_stepped_tube",
+  "calls": [
+   "add_view(direction='front', x=200, y=220, scale=1.5, show_hidden=True)",
+   "add_center_marks(view='V1', features=['axis'])"
+  ],
+  "size_mm": [
+   72.0,
+   153.0
+  ],
+  "check_errors": []
+ },
+ "line-weights": {
+  "caption": "Thick visible outlines, thin dashed hidden lines for the bore and cross holes, a thin long-short centre line on the axis.",
+  "part": "TM14_stepped_tube",
+  "calls": [
+   "add_view(direction='front', x=200, y=220, scale=1.5, show_hidden=True)",
+   "add_center_marks(view='V1', features=['axis'])"
+  ],
+  "size_mm": [
+   72.0,
+   153.0
+  ],
+  "check_errors": []
+ },
+ "nothing-left-out": {
+  "caption": "Thick visible outlines, thin dashed hidden lines for the bore and cross holes, a thin long-short centre line on the axis.",
+  "part": "TM14_stepped_tube",
+  "calls": [
+   "add_view(direction='front', x=200, y=220, scale=1.5, show_hidden=True)",
+   "add_center_marks(view='V1', features=['axis'])"
+  ],
+  "size_mm": [
+   72.0,
+   153.0
+  ],
+  "check_errors": []
+ },
+ "section-kinds": {
+  "caption": "A half section of a symmetrical housing: one half cut to show the inside, the other left as an outside view.",
+  "part": "TM05_housing",
+  "calls": [
+   "add_view(direction='top', x=170, y=250, scale=1)",
+   "add_section_view(view='V1', through='@0,0', cut='horizontal', look='up', half='right')"
+  ],
+  "size_mm": [
+   191.4,
+   193.5
+  ],
+  "check_errors": []
+ },
+ "section-not-cut": {
+  "caption": "A section cut along two ribs of a flange: the ribs are drawn but left without section lining, so the flange does not read as solid metal.",
+  "part": "TM03_ribbed_flange",
+  "calls": [
+   "add_view(direction='top', x=170, y=240, scale=1)",
+   "add_section_view(view='V1', through='@0,0', cut='inclined', angle=45, look='up')",
+   "set_unhatched(view='V2', around='@-6,-40', width=27.5, height=29)",
+   "set_unhatched(view='V2', around='@-6,40', width=27.5, height=29)"
+  ],
+  "size_mm": [
+   216.8,
+   144.6
+  ],
+  "check_errors": []
+ },
+ "broken-view": {
+  "caption": "A long bar drawn with stretches left out between break lines; the dimension across the breaks still gives the true length.",
+  "part": "TM09_long_bar",
+  "calls": [
+   "add_view(direction='top', x=300, y=220, scale=1)",
+   "break_view(view='V1', axis='horizontal', start=-170, end=-40)",
+   "break_view(view='V1', axis='horizontal', start=40, end=240)",
+   "add_linear_dimension(view='V1', from='left', to='right', direction='horizontal')"
+  ],
+  "size_mm": [
+   290.0,
+   51.9
+  ],
+  "check_errors": []
+ },
+ "tapers": {
+  "caption": "A conical taper called out with the taper symbol and its ratio: change of diameter per length along the axis.",
+  "part": "TM02_turned_shaft",
+  "calls": [
+   "add_view(direction='front', x=220, y=220, scale=1)",
+   "add_center_marks(view='V1', features=['axis'])",
+   "add_taper_callout(view='V1', target='T1')"
+  ],
+  "size_mm": [
+   178.0,
+   43.3
+  ],
+  "check_errors": []
+ },
+ "weld-symbols": {
+  "caption": "A welding symbol: the arrow touches the joint, the fillet symbol on both sides of the reference line, the size to its left.",
+  "part": "TM07_welded_tee",
+  "calls": [
+   "add_view(direction='front', x=200, y=220, scale=1)",
+   "add_weld_symbol(view='V1', target='@-5,-35', weld='fillet', size='6', side='both')"
+  ],
+  "size_mm": [
+   162.0,
+   102.0
+  ],
+  "check_errors": []
+ },
+ "assemblies": {
+  "caption": "An assembly view with a balloon on each part, tied to the parts list by item number, with quantities.",
+  "part": "TM08_clamp_assembly",
+  "calls": [
+   "add_view(direction='front', x=180, y=230, scale=1.5)",
+   "add_balloon(view='V1', target='@-20,-12.5', number='1', end='dot')",
+   "add_balloon(view='V1', target='@20,1.5', number='2', end='dot')",
+   "add_balloon(view='V1', target='@0,17.5', number='3', end='dot')",
+   "add_balloon(view='V1', target='@-30,3.5', number='4', end='dot')",
+   "add_parts_list(rows=[['1', 'TM08-1', 'BASE', '1'], ['2', 'TM08-2', 'COVER', '1'], ['3', 'TM08-3', 'PIN', '1'], ['4', 'TM08-4', 'SCREW M5 X 18', '4']])",
+   "set_title_block(fields={'title': 'CLAMP ASSEMBLY', 'drawing_no': 'EX-008', 'company': 'DIMENSION', 'drawn_by': 'MINI-PUFT'})"
+  ],
+  "size_mm": [
+   594.0,
+   420.0
+  ],
+  "check_errors": []
+ },
+ "pictorial": {
+  "caption": "A pictorial view helps the reader see the part; it carries no dimensions.",
+  "part": "TM01_milled_block",
+  "calls": [
+   "add_view(direction='iso', x=200, y=220, scale=1, shaded=True)"
+  ],
+  "size_mm": [
+   136.0,
+   114.3
+  ],
+  "check_errors": []
+ },
+ "basic-dim": {
+  "caption": "Basic dimensions in boxes locate the holes exactly; the position frame under the callout carries the tolerance.",
+  "part": "plate",
+  "calls": [
+   "add_view(direction='top', x=200, y=220, scale=1)",
+   "add_center_marks(view='V1')",
+   "add_baseline_dimensions(view='V1', features=['left', 'H4', 'H6'], direction='horizontal')",
+   "set_tolerance(item='d1', tolerance={'type': 'basic'})",
+   "set_tolerance(item='d2', tolerance={'type': 'basic'})",
+   "add_hole_callout(view='V1', hole='H4')",
+   "add_gdt_frame(characteristic='position', tolerance='0.2', diameter_zone=True, datums=['A', 'B'], on='c1')"
+  ],
+  "size_mm": [
+   167.5,
+   114.0
+  ],
+  "check_errors": []
+ },
+ "ext-lines": {
+  "caption": "An angle on an arc about the meeting point of the two lines, with the sizes that fix the sloping face.",
+  "part": "wedge_block",
+  "calls": [
+   "add_view(direction='front', x=200, y=220, scale=1)",
+   "add_angular_dimension(view='V1', line_a='E4', line_b='E11')",
+   "add_linear_dimension(view='V1', from='left', to='right')",
+   "add_linear_dimension(view='V1', from='bottom', to='top', direction='vertical')"
+  ],
+  "size_mm": [
+   97.4,
+   54.5
+  ],
+  "check_errors": []
+ },
+ "leaders": {
+  "caption": "Hole callouts on the view where the holes are circles: count, diameter, depth, then counterbore; a tapped hole by its thread and class.",
+  "part": "plate",
+  "calls": [
+   "add_view(direction='top', x=200, y=220, scale=1)",
+   "add_center_marks(view='V1')",
+   "add_hole_callout(view='V1', hole='H4')",
+   "add_hole_callout(view='V1', hole='H1')",
+   "add_thread_callout(view='V1', hole='H3', thread='M6x1 - 6H', thread_depth=7)"
+  ],
+  "size_mm": [
+   167.3,
+   107.2
+  ],
+  "check_errors": []
+ },
+ "tolerances": {
+  "caption": "Diameters of a turned part seen from the side: the diameter sign in front, a fit class or limits where the size matters.",
+  "part": "shaft",
+  "calls": [
+   "add_view(direction='front', x=220, y=220, scale=1)",
+   "add_center_marks(view='V1', features=['axis'])",
+   "add_diameter_dimension(view='V1', feature='D1', tolerance={'type': 'fit', 'fit': 'k6'})",
+   "add_diameter_dimension(view='V1', feature='D2')",
+   "add_diameter_dimension(view='V1', feature='D3', tolerance={'type': 'fit', 'fit': 'h6', 'show': 'symbol'})",
+   "add_diameter_dimension(view='V1', feature='D4', tolerance={'type': 'deviation', 'upper': 0, 'lower': -0.02})"
+  ],
+  "size_mm": [
+   207.5,
+   47.8
+  ],
+  "check_errors": []
+ },
+ "tolerance-stack": {
+  "caption": "Chain dimensions along a shaft, with the overall length outside them as a reference dimension in parentheses.",
+  "part": "shaft",
+  "calls": [
+   "add_view(direction='front', x=220, y=220, scale=1)",
+   "add_center_marks(view='V1', features=['axis'])",
+   "add_chain_dimensions(view='V1', features=['left', 'E5', 'E15', 'E31', 'right'], direction='horizontal', side='bottom')",
+   "add_linear_dimension(view='V1', from='left', to='right', direction='horizontal', side='bottom', tolerance={'type': 'reference'})"
+  ],
+  "size_mm": [
+   158.0,
+   61.5
+  ],
+  "check_errors": []
+ },
+ "dim-once": {
+  "caption": "Baseline dimensions from one corner: every dimension outside the outline, the shortest nearest the part, lines evenly spaced.",
+  "part": "plate",
+  "calls": [
+   "add_view(direction='top', x=200, y=220, scale=1)",
+   "add_center_marks(view='V1')",
+   "add_baseline_dimensions(view='V1', features=['left', 'H4', 'H1', 'H3', 'H2', 'H6', 'right'], direction='horizontal')",
+   "add_baseline_dimensions(view='V1', features=['bottom', 'H4', 'H3', 'H1', 'H5', 'top'], direction='vertical')"
+  ],
+  "size_mm": [
+   175.8,
+   139.5
+  ],
+  "check_errors": []
+ },
+ "dim-complete": {
+  "caption": "Baseline dimensions from one corner: every dimension outside the outline, the shortest nearest the part, lines evenly spaced.",
+  "part": "plate",
+  "calls": [
+   "add_view(direction='top', x=200, y=220, scale=1)",
+   "add_center_marks(view='V1')",
+   "add_baseline_dimensions(view='V1', features=['left', 'H4', 'H1', 'H3', 'H2', 'H6', 'right'], direction='horizontal')",
+   "add_baseline_dimensions(view='V1', features=['bottom', 'H4', 'H3', 'H1', 'H5', 'top'], direction='vertical')"
+  ],
+  "size_mm": [
+   175.8,
+   139.5
+  ],
+  "check_errors": []
+ },
+ "notes": {
+  "caption": "A whole sheet: views inside the border with room for dimensions, numbered general notes in one place, the title block filled in, the revision table.",
+  "part": "TM04_sheet_bracket",
+  "calls": [
+   "add_standard_views(views=['front', 'top'], scale=1)",
+   "set_general_notes(lines=['MATERIAL: 2 MM STEEL SHEET', 'BREAK SHARP EDGES 0.2 MAX', 'FINISH: ZINC PLATE'])",
+   "set_title_block(fields={'title': 'ANGLE BRACKET', 'drawing_no': 'EX-004', 'material': '2 MM STEEL', 'company': 'DIMENSION', 'drawn_by': 'MINI-PUFT'})",
+   "add_revision(rev='A', description='FIRST ISSUE', date='2026-12-13', by='MP')"
+  ],
+  "size_mm": [
+   420.0,
+   297.0
+  ],
+  "check_errors": []
+ },
+ "title-block": {
+  "caption": "A whole sheet: views inside the border with room for dimensions, numbered general notes in one place, the title block filled in, the revision table.",
+  "part": "TM04_sheet_bracket",
+  "calls": [
+   "add_standard_views(views=['front', 'top'], scale=1)",
+   "set_general_notes(lines=['MATERIAL: 2 MM STEEL SHEET', 'BREAK SHARP EDGES 0.2 MAX', 'FINISH: ZINC PLATE'])",
+   "set_title_block(fields={'title': 'ANGLE BRACKET', 'drawing_no': 'EX-004', 'material': '2 MM STEEL', 'company': 'DIMENSION', 'drawn_by': 'MINI-PUFT'})",
+   "add_revision(rev='A', description='FIRST ISSUE', date='2026-12-13', by='MP')"
+  ],
+  "size_mm": [
+   420.0,
+   297.0
+  ],
+  "check_errors": []
+ },
+ "revisions": {
+  "caption": "A whole sheet: views inside the border with room for dimensions, numbered general notes in one place, the title block filled in, the revision table.",
+  "part": "TM04_sheet_bracket",
+  "calls": [
+   "add_standard_views(views=['front', 'top'], scale=1)",
+   "set_general_notes(lines=['MATERIAL: 2 MM STEEL SHEET', 'BREAK SHARP EDGES 0.2 MAX', 'FINISH: ZINC PLATE'])",
+   "set_title_block(fields={'title': 'ANGLE BRACKET', 'drawing_no': 'EX-004', 'material': '2 MM STEEL', 'company': 'DIMENSION', 'drawn_by': 'MINI-PUFT'})",
+   "add_revision(rev='A', description='FIRST ISSUE', date='2026-12-13', by='MP')"
+  ],
+  "size_mm": [
+   420.0,
+   297.0
+  ],
+  "check_errors": []
+ },
+ "sheet-fit": {
+  "caption": "A whole sheet: views inside the border with room for dimensions, numbered general notes in one place, the title block filled in, the revision table.",
+  "part": "TM04_sheet_bracket",
+  "calls": [
+   "add_standard_views(views=['front', 'top'], scale=1)",
+   "set_general_notes(lines=['MATERIAL: 2 MM STEEL SHEET', 'BREAK SHARP EDGES 0.2 MAX', 'FINISH: ZINC PLATE'])",
+   "set_title_block(fields={'title': 'ANGLE BRACKET', 'drawing_no': 'EX-004', 'material': '2 MM STEEL', 'company': 'DIMENSION', 'drawn_by': 'MINI-PUFT'})",
+   "add_revision(rev='A', description='FIRST ISSUE', date='2026-12-13', by='MP')"
+  ],
+  "size_mm": [
+   420.0,
+   297.0
+  ],
+  "check_errors": []
+ },
+ "scale": {
+  "caption": "A whole sheet: views inside the border with room for dimensions, numbered general notes in one place, the title block filled in, the revision table.",
+  "part": "TM04_sheet_bracket",
+  "calls": [
+   "add_standard_views(views=['front', 'top'], scale=1)",
+   "set_general_notes(lines=['MATERIAL: 2 MM STEEL SHEET', 'BREAK SHARP EDGES 0.2 MAX', 'FINISH: ZINC PLATE'])",
+   "set_title_block(fields={'title': 'ANGLE BRACKET', 'drawing_no': 'EX-004', 'material': '2 MM STEEL', 'company': 'DIMENSION', 'drawn_by': 'MINI-PUFT'})",
+   "add_revision(rev='A', description='FIRST ISSUE', date='2026-12-13', by='MP')"
+  ],
+  "size_mm": [
+   420.0,
+   297.0
+  ],
+  "check_errors": []
+ },
+ "lettering": {
+  "caption": "A whole sheet: views inside the border with room for dimensions, numbered general notes in one place, the title block filled in, the revision table.",
+  "part": "TM04_sheet_bracket",
+  "calls": [
+   "add_standard_views(views=['front', 'top'], scale=1)",
+   "set_general_notes(lines=['MATERIAL: 2 MM STEEL SHEET', 'BREAK SHARP EDGES 0.2 MAX', 'FINISH: ZINC PLATE'])",
+   "set_title_block(fields={'title': 'ANGLE BRACKET', 'drawing_no': 'EX-004', 'material': '2 MM STEEL', 'company': 'DIMENSION', 'drawn_by': 'MINI-PUFT'})",
+   "add_revision(rev='A', description='FIRST ISSUE', date='2026-12-13', by='MP')"
+  ],
+  "size_mm": [
+   420.0,
+   297.0
+  ],
+  "check_errors": []
+ }
+}

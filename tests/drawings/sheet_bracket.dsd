@@ -1,0 +1,415 @@
+dimension: 2
+style:
+  standard: ASME
+  units: mm
+  text_h: 3.0
+  arrow_len: 3.0
+  arrow_w: 1.0
+  ext_gap: 1.5
+  ext_over: 2.5
+  first_offset: 10.0
+  stack_gap: 7.0
+  thick: 0.6
+  thin: 0.3
+  text_gap: 1.0
+  text_mode: inline
+  decimal_marker: .
+  decimals: null
+  fallback_decimals: 2
+  angle_decimals: 1
+  shoulder: 4.0
+  leading_zero: true
+  trailing_zeros: false
+  hatch_spacing: 3.0
+  tolerance_scale: 0.75
+projection: third_angle
+orientation:
+  front: -Y
+  up: +Z
+model:
+  path: ../../examples/models/sheet_bracket.step
+  digest: 6692546c2b224538
+title_block:
+  values:
+    title: TEST BRACKET
+    drawing_no: T-004
+    material: 2 MM STEEL
+    drawn_date: '2026-12-12'
+  revisions: []
+  template:
+    name: standard
+    line_weight_mm: 0.3
+    border_weight_mm: 0.6
+    defaults:
+      company: DIMENSION EXAMPLES
+      drawn_by: MINI-PUFT
+      tolerances: 'UNLESS OTHERWISE SPECIFIED
+
+        DIMENSIONS ARE IN MILLIMETRES
+
+        TOLERANCES:
+
+        X ±0.5   X.X ±0.2   X.XX ±0.05
+
+        ANGLES ±0.5°
+
+        BREAK SHARP EDGES 0.2 MAX'
+    title_block:
+      width_mm: 190.0
+      height_mm: 56.0
+      logo: {}
+      projection_symbol:
+        x: 2
+        y: 2
+        width: 26
+        height: 12
+      fields:
+      - id: tolerances
+        label: GENERAL TOLERANCES
+        x: 0.0
+        y: 16.0
+        w: 50.0
+        h: 40.0
+        font_size_mm: 2.0
+        align: left
+      - id: projection
+        label: PROJECTION
+        x: 0.0
+        y: 0.0
+        w: 50.0
+        h: 16.0
+        font_size_mm: 2.0
+        align: right
+      - id: drawn_by
+        label: DRAWN
+        x: 50.0
+        y: 47.0
+        w: 34.0
+        h: 9.0
+        font_size_mm: 2.5
+        align: center
+      - id: drawn_date
+        label: DATE
+        x: 84.0
+        y: 47.0
+        w: 20.0
+        h: 9.0
+        font_size_mm: 2.2
+        align: center
+      - id: checked_by
+        label: CHECKED
+        x: 50.0
+        y: 38.0
+        w: 34.0
+        h: 9.0
+        font_size_mm: 2.5
+        align: center
+      - id: checked_date
+        label: DATE
+        x: 84.0
+        y: 38.0
+        w: 20.0
+        h: 9.0
+        font_size_mm: 2.2
+        align: center
+      - id: approved_by
+        label: APPROVED
+        x: 50.0
+        y: 29.0
+        w: 34.0
+        h: 9.0
+        font_size_mm: 2.5
+        align: center
+      - id: approved_date
+        label: DATE
+        x: 84.0
+        y: 29.0
+        w: 20.0
+        h: 9.0
+        font_size_mm: 2.2
+        align: center
+      - id: material
+        label: MATERIAL
+        x: 50.0
+        y: 18.0
+        w: 54.0
+        h: 11.0
+        font_size_mm: 2.8
+        align: center
+      - id: finish
+        label: FINISH
+        x: 50.0
+        y: 8.0
+        w: 54.0
+        h: 10.0
+        font_size_mm: 2.8
+        align: center
+      - id: units
+        label: UNITS
+        x: 50.0
+        y: 0.0
+        w: 27.0
+        h: 8.0
+        font_size_mm: 2.5
+        align: center
+      - id: mass
+        label: MASS
+        x: 77.0
+        y: 0.0
+        w: 27.0
+        h: 8.0
+        font_size_mm: 2.5
+        align: center
+      - id: company
+        label: ''
+        x: 104.0
+        y: 44.0
+        w: 86.0
+        h: 12.0
+        font_size_mm: 4.5
+        align: center
+      - id: title
+        label: TITLE
+        x: 104.0
+        y: 24.0
+        w: 86.0
+        h: 20.0
+        font_size_mm: 5.0
+        align: center
+      - id: size
+        label: SIZE
+        x: 104.0
+        y: 10.0
+        w: 14.0
+        h: 14.0
+        font_size_mm: 4.0
+        align: center
+      - id: drawing_no
+        label: DWG NO
+        x: 118.0
+        y: 10.0
+        w: 56.0
+        h: 14.0
+        font_size_mm: 5.0
+        align: center
+      - id: rev
+        label: REV
+        x: 174.0
+        y: 10.0
+        w: 16.0
+        h: 14.0
+        font_size_mm: 5.0
+        align: center
+      - id: scale
+        label: SCALE
+        x: 104.0
+        y: 0.0
+        w: 30.0
+        h: 10.0
+        font_size_mm: 3.0
+        align: center
+      - id: note
+        label: ''
+        x: 134.0
+        y: 0.0
+        w: 30.0
+        h: 10.0
+        font_size_mm: 2.0
+        align: center
+      - id: sheet
+        label: SHEET
+        x: 164.0
+        y: 0.0
+        w: 26.0
+        h: 10.0
+        font_size_mm: 3.0
+        align: center
+sheets:
+- id: S1
+  size:
+    standard: ISO
+    size: A3
+    orientation: landscape
+  views:
+  - id: V1
+    kind: standard
+    direction: front
+    center:
+    - 88.0
+    - 130.4
+    scale: 1.0
+  - id: V2
+    kind: standard
+    direction: top
+    center:
+    - 88.0
+    - 216.4
+    scale: 1.0
+  - id: V3
+    kind: standard
+    direction: right
+    center:
+    - 198.0
+    - 130.4
+    scale: 1.0
+  items:
+  - type: centermark
+    view: V2
+    ref: H1
+    sig:
+      kind: hole
+      entry:
+      - 15.0
+      - 25.0
+      - 0.0
+      direction:
+      - 0.0
+      - 0.0
+      - 1.0
+      diameter: 5.5
+    id: m1
+  - type: centermark
+    view: V2
+    ref: H2
+    sig:
+      kind: hole
+      entry:
+      - 65.0
+      - 25.0
+      - 30.0
+      direction:
+      - 0.0
+      - 0.0
+      - 1.0
+      diameter: 5.5
+    id: m2
+  - type: linear
+    view: V1
+    a:
+      extent: left
+    b:
+      extent: right
+    dir: h
+    id: d1
+  - type: linear
+    view: V1
+    a:
+      extent: bottom
+    b:
+      extent: top
+    dir: v
+    id: d2
+  - type: linear
+    view: V2
+    a:
+      extent: bottom
+    b:
+      extent: top
+    dir: v
+    id: d3
+  - type: linear
+    view: V2
+    a:
+      extent: left
+    b:
+      ref: H1
+      at: auto
+      sig:
+        kind: hole
+        entry:
+        - 15.0
+        - 25.0
+        - 0.0
+        direction:
+        - 0.0
+        - 0.0
+        - 1.0
+        diameter: 5.5
+    dir: h
+    group: grp1
+    id: d4
+  - type: linear
+    view: V2
+    a:
+      extent: left
+    b:
+      ref: H2
+      at: auto
+      sig:
+        kind: hole
+        entry:
+        - 65.0
+        - 25.0
+        - 30.0
+        direction:
+        - 0.0
+        - 0.0
+        - 1.0
+        diameter: 5.5
+    dir: h
+    group: grp1
+    id: d5
+  - type: hole_callout
+    view: V2
+    ref: H1
+    sig:
+      kind: hole
+      entry:
+      - 15.0
+      - 25.0
+      - 0.0
+      direction:
+      - 0.0
+      - 0.0
+      - 1.0
+      diameter: 5.5
+    count: 2
+    id: c1
+  - type: radius
+    view: V1
+    target:
+      ref: E11
+      at: auto
+      sig:
+        kind: arc
+        p0:
+        - 40.0
+        - 0.0
+        - 28.0
+        p1:
+        - 42.0
+        - 0.0
+        - 30.0
+        mid:
+        - 40.5858
+        - 0.0
+        - 29.4142
+        length: 3.1416
+        center:
+        - 42.0
+        - 0.0
+        - 28.0
+        radius: 2.0
+        axis:
+        - 0.0
+        - 1.0
+        - 0.0
+    suffix: ' INSIDE'
+    count: 2
+    id: d6
+  - type: note
+    text: 'NOTES:
+
+      1. EXAMPLE DRAWING MADE BY THE TEST SUITE
+
+      2. BREAK SHARP EDGES 0.2 MAX'
+    x: 18.0
+    y: 30.6
+    anchor: top_left
+    id: notes
+counters:
+  V: 3
+  m: 2
+  d: 6
+  grp: 1
+  c: 1

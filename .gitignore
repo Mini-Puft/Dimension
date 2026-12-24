@@ -1,0 +1,11 @@
+# Builds
+rust/target*/
+rust/deps/
+build-out/
+installer-out/
+tools.json
+__pycache__/
+
+# Working files, and licensed standards: never to be shared
+work/
+data/standards/

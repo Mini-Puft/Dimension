@@ -1,0 +1,21 @@
+[package]
+name = "dimension-sheet"
+description = "The drawing file, sheets, title blocks, styles and lettering"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[features]
+# OpenCascade in place of our own geometry kernel, to compare the two; see dimension-shape.
+occt = ["dimension-geom/occt"]
+
+[dependencies]
+# The order of entries is part of a drawing file.
+serde_json = { workspace = true, features = ["preserve_order"] }
+dimension-geom = { path = "../geom", default-features = false }
+# Splits YAML into events; what they mean is decided in yaml.rs.
+saphyr-parser = "0.4"
+# Font tables and raw glyph points.
+read-fonts = "0.47"
+regex = "1"

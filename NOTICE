@@ -1,0 +1,11 @@
+Dimension
+Copyright 2026 Mini-Puft (https://github.com/Mini-Puft)
+
+Licensed under the Apache License, Version 2.0: see LICENSE.
+
+Dimension's manual of dimensioning practice (docs/manual, and data/library/dimension-manual in the program) is licensed
+under the Creative Commons Attribution 4.0 International licence, https://creativecommons.org/licenses/by/4.0/
+
+Fonts, libraries and the documents of the United States Government that come with Dimension are not covered by these
+licences. They keep their own terms: see THIRD_PARTY_NOTICES.md, LICENSE_FONTS.md, RUST_LIBRARIES.txt and the first lines
+of each document.

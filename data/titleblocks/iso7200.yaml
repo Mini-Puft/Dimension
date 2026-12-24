@@ -1,0 +1,26 @@
+# Title block laid out after ISO 7200: 180 mm wide, data fields in four rows, no tolerance box
+# (general tolerances go in the notes).
+name: iso7200
+line_weight_mm: 0.25
+border_weight_mm: 0.5
+title_block:
+  width_mm: 180
+  height_mm: 36
+  projection_symbol: {x: 146, y: 10, width: 22, height: 7}
+  fields:
+    - {id: company, label: "", x: 0, y: 27, w: 80, h: 9, font_size_mm: 3.5}
+    - {id: title, label: TITLE, x: 80, y: 18, w: 100, h: 18, font_size_mm: 4.5}
+    - {id: material, label: MATERIAL, x: 0, y: 18, w: 40, h: 9, font_size_mm: 2.5}
+    - {id: finish, label: FINISH, x: 40, y: 18, w: 40, h: 9, font_size_mm: 2.5}
+    - {id: drawn_by, label: CREATED BY, x: 0, y: 9, w: 30, h: 9, font_size_mm: 2.5}
+    - {id: drawn_date, label: DATE OF ISSUE, x: 30, y: 9, w: 22, h: 9, font_size_mm: 2.2}
+    - {id: checked_by, label: CHECKED BY, x: 52, y: 9, w: 29, h: 9, font_size_mm: 2.5}
+    - {id: approved_by, label: APPROVED BY, x: 81, y: 9, w: 29, h: 9, font_size_mm: 2.5}
+    - {id: scale, label: SCALE, x: 110, y: 9, w: 20, h: 9, font_size_mm: 2.8}
+    - {id: size, label: SIZE, x: 130, y: 9, w: 14, h: 9, font_size_mm: 2.8}
+    - {id: projection, label: "", x: 144, y: 9, w: 36, h: 9, font_size_mm: 2.0, align: right}
+    - {id: drawing_no, label: DOCUMENT NO, x: 0, y: 0, w: 80, h: 9, font_size_mm: 4.0}
+    - {id: rev, label: REV, x: 80, y: 0, w: 15, h: 9, font_size_mm: 3.5}
+    - {id: sheet, label: SHEET, x: 95, y: 0, w: 25, h: 9, font_size_mm: 2.8}
+    - {id: units, label: UNITS, x: 120, y: 0, w: 24, h: 9, font_size_mm: 2.5}
+    - {id: mass, label: MASS, x: 144, y: 0, w: 36, h: 9, font_size_mm: 2.5}

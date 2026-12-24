@@ -1,0 +1,36 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+# All but crates/kernel, the C++ layer over OpenCascade: it is only built for comparisons, with the feature `occt`.
+default-members = [
+    "crates/document",
+    "crates/geom",
+    "crates/hidden",
+    "crates/iges",
+    "crates/library",
+    "crates/output",
+    "crates/place",
+    "crates/program",
+    "crates/review",
+    "crates/shape",
+    "crates/sheet",
+    "crates/solid",
+    "crates/tools",
+    "crates/window",
+]
+
+[workspace.package]
+version = "3.2.3"
+license = "Apache-2.0"
+edition = "2024"
+publish = false
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+
+[profile.dev]
+opt-level = 1
+
+[profile.release]
+debug = "line-tables-only"

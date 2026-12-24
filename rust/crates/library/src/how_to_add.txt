@@ -1,0 +1,53 @@
+HOW TO ADD YOUR OWN STANDARDS
+=============================
+
+Put your standards, company rules or manuals in this folder and your AI uses them
+together with Dimension's own manual. Where the two differ, yours comes first.
+
+They stay on this computer. Installing or updating Dimension never touches this folder.
+
+
+MARKDOWN IS BEST
+----------------
+A Markdown file (.md) is plain text with a few marks. Copy it into this folder and it is
+in the library at once. Most AIs will turn a PDF into Markdown for you; check the tables
+and the numbers afterwards against the original.
+
+A good file looks like this:
+
+    ---
+    title: Company drafting rules, issue 3
+    family: Company
+    ---
+    ## 4 Holes
+    ### 4.2 Hole callouts
+    Give the number of holes first, then the diameter, then the depth.
+
+    | Thread | Drill |
+    | --- | --- |
+    | M6 | 5.0 |
+
+    ![Figure 4-1. A blind hole](pictures/4-1.png)
+
+- Headings with their section numbers let the AI go straight to section 4.2.
+- Pictures (.png or .jpg) lie in a folder beside the file.
+- "family" says who issued it: ASME, ISO, Company ... Write Textbook for a book, so that
+  standards come before it.
+- A line  <!-- page 12 -->  marks where page 12 of the printed original begins. Leave
+  these out if you have no use for them.
+
+
+PDF WORKS TOO
+-------------
+In Dimension choose  Add your standards  and pick the PDF, or ask your AI to add it.
+Its text is taken out page by page and each page is kept as a picture. Columns and tables
+do not always survive this, which is why Markdown is better.
+
+
+REMOVING ONE
+------------
+Delete its file or its folder from here.
+
+
+Only add documents you have the right to use, and do not pass on copies of standards you
+have bought.

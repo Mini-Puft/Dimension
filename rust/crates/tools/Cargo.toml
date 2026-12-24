@@ -1,0 +1,35 @@
+[package]
+name = "dimension-tools"
+description = "The tools an agent or a person calls: their descriptions and schemas, the session they work on, and the call to review"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[features]
+# OpenCascade in place of our own geometry kernel, to compare the two; see dimension-shape.
+occt = ["dimension-geom/occt", "dimension-sheet/occt", "dimension-place/occt", "dimension-document/occt", "dimension-review/occt"]
+
+[dependencies]
+dimension-geom = { path = "../geom", default-features = false }
+dimension-sheet = { path = "../sheet", default-features = false }
+dimension-output = { path = "../output" }
+dimension-place = { path = "../place", default-features = false }
+dimension-library = { path = "../library" }
+dimension-document = { path = "../document", default-features = false }
+dimension-review = { path = "../review", default-features = false }
+serde.workspace = true
+serde_json = { workspace = true, features = ["preserve_order"] }
+indexmap = "2"
+regex = "1"
+# The name a drawing file has between two programs.
+sha1 = "0.10"
+
+[target.'cfg(windows)'.dependencies]
+# Named objects of Windows and starting a program, without unsafe code of our own.
+single-instance = "0.3"
+winsafe = { version = "0.0.29", features = ["kernel"] }
+
+[dev-dependencies]
+# Recordings of what the Python version did.
+flate2 = "1"
