@@ -98,6 +98,8 @@ Sections: a view's `cut` may also hold `side: [x, y, z]` (half section: only the
 on that side of the point is removed) or `box: {right: [x, y, z], u: half width, v: half
 height}` (broken-out section: a window cut into a standard view). A view may hold
 `breaks: [{axis: h, from: -7.0, to: 28.0}]` (a broken view; positions in true view mm).
+A view drawn a second time to carry some of the dimensions holds `repeats: {view: V1, for: ANGLES}`;
+its scale stays that of the view it repeats.
 Items of type `weld` hold `weld`, `side`, and optional `size`, `length`, `tail`, `field`,
 `all_around`; items of type `balloon` hold `number`. The parts list is a `table` item with
 the id `parts_list`.

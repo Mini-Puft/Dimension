@@ -514,7 +514,7 @@ impl Layout {
             }
             let ordinate = level.iter().any(|&n| preps[n].is_ordinate());
             if index > 0 {
-                offset += style.stack_gap.max(if above { thick + 2.5 } else { (previous + thick) / 2.0 + 2.0 * style.text_gap + 0.5 });
+                offset += style.stack_gap.max(if above { thick + 1.0 * style.text_h } else { (previous + thick) / 2.0 + (2.0 * style.text_gap + 0.5).max(1.5 * style.text_h) });
             } else {
                 offset = match (ordinate, above) {
                     (true, _) => style.first_offset,
@@ -525,6 +525,19 @@ impl Layout {
             }
             // Slide outward until the level is clear of other views and annotations.
             let mut tries = 0;
+            // A value that fits between its arrows stands there: a little further out if something is in the way just here.
+            let inside = |t: &Placed| {
+                let ([(a, _), (b, _)], [text]) = (&t.arrows[..], &t.texts[..]) else { return true };
+                let (long, across) = (g::dist(*a, *b), if side.level() { text.block.width } else { text.block.height });
+                long < across + 4.0 * style.arrow_len || g::dist(text.center(), g::lerp(*a, *b, 0.5)) < long / 2.0
+            };
+            for k in 0..8 {
+                let trial = self.build_level(preps, level, side, edge + side.sign() * (offset + 2.0 * f64::from(k)))?;
+                if trial.iter().all(|t| self.conflicts(t) == 0 && inside(t)) {
+                    offset += 2.0 * f64::from(k);
+                    break;
+                }
+            }
             let trial = loop {
                 let trial = self.build_level(preps, level, side, edge + side.sign() * offset)?;
                 if tries == 8 || trial.iter().all(|t| self.conflicts(t) == 0) {
@@ -622,14 +635,17 @@ impl Layout {
         } else {
             (0..20).map(|k| (sign, base, step(k))).collect()
         };
-        let mut best: Option<(usize, f64, Placed)> = None;
+        // A little further out the value may stand in its line and not beyond an arrow.
+        const FURTHER: f64 = 14.0;
+        let mut best: Option<((usize, bool), f64, Placed)> = None;
         for (sign, base, offset) in tries {
             let placed = self.build_linear(prep, g::add(from, g::mul(normal, sign * (base + offset))), &[])?;
-            let n = self.conflicts(&placed);
+            let beyond = placed.info.get("text_inside").is_some_and(|inside| inside == false);
+            let n = (self.conflicts(&placed), beyond);
             if best.as_ref().is_none_or(|(least, ..)| n < *least) {
                 best = Some((n, offset, placed));
             }
-            if n == 0 {
+            if n == (0, false) || best.as_ref().is_some_and(|b| b.0.0 == 0) && (near || offset - start >= FURTHER) {
                 break;
             }
         }
@@ -654,7 +670,7 @@ impl Layout {
         let Some(mine) = self.find(id) else { return Ok(()) };
         let Some(rt) = self.view_named(mine.view.as_deref()) else { return Ok(()) };
         let (Some(score), Some(tip)) = (super::give_way::score(mine), super::give_way::tip(mine)) else { return Ok(()) };
-        if !super::give_way::leader_is_long(mine, rt) {
+        if !super::give_way::leader_is_long(mine, rt, self.style().text_h) {
             return Ok(());
         }
         let (view, b) = (rt.id.clone(), rt.bbox());
@@ -675,7 +691,7 @@ impl Layout {
                 continue; // no dimension stands at a distance of the program's own choosing on that side
             }
             let extent = if side.level() { lettering[3] - lettering[1] } else { lettering[2] - lettering[0] };
-            let step = self.style().stack_gap.max(extent + 2.0 * self.style().text_gap + 2.0);
+            let step = self.style().stack_gap.max(extent + (2.0 * self.style().text_gap + 2.0).max(1.5 * self.style().text_h));
             let mut moves: Vec<Vec<(String, Side, f64)>> = vec![stack.iter().map(|(id, s)| (id.to_string(), side, s.coord + side.sign() * step)).collect()];
             if let [(id, only)] = stack[..]
                 && only.prep.auto
@@ -712,7 +728,7 @@ impl Layout {
         }
         let now: usize = way.iter().filter_map(|(id, ..)| self.find(id)).map(|p| self.conflicts(p)).sum();
         let again = if now <= before { resolved(self.place_attached(item))? } else { None };
-        let better = again.filter(|p| self.view_named(p.view.as_deref()).is_none_or(|rt| !super::give_way::leader_is_long(p, rt)) && super::give_way::score(p).unwrap_or(999.0) <= score);
+        let better = again.filter(|p| self.view_named(p.view.as_deref()).is_none_or(|rt| !super::give_way::leader_is_long(p, rt, self.style().text_h)) && super::give_way::score(p).unwrap_or(999.0) <= score);
         if let Some(better) = better {
             self.register(better);
             for (id, side, coord) in way {

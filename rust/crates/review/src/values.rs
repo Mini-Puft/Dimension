@@ -54,3 +54,8 @@ pub fn hole_table_view(item: &Map) -> Option<&str> {
 fn kind_of_live(live: &Map) -> &str {
     word(live, "kind")
 }
+
+/// Does the item carry a tolerance of this type?
+pub fn tolerance_is(item: &Map, kind: &str) -> bool {
+    group(item, "tolerance").is_some_and(|t| word(t, "type") == kind)
+}

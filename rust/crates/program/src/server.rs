@@ -32,8 +32,10 @@ const INSTRUCTIONS: &str = "\
     Start with the rule book: find_rule gives each drafting rule in plain words with the tools that draw it, the check that enforces it and the page it comes from; show_rule_example shows it drawn, with the tool calls. \
     When a rule matters or you are unsure how something is drawn, look it up: search_standards finds the passage in the library, read_standard gives the section, show_figure shows the figure. \
     The library holds Dimension's own manual, free government documents, and whatever standards or company rules the person added. Where one of theirs and the manual differ, follow theirs, and say which one you used. If neither covers a case, say so and ask; never quote a standard you have not read here. \
-    Before finishing, call check_coverage: it lists features that still have no size or position. \
-    When the drawing is finished and check_drawing and check_coverage are clean, save_drawing, call open_for_review and ask the person to review it: it opens in the Dimension window, where they drag a box or circle over things, or click them, and write notes. \
+    Once everything is on the drawing, call tidy_drawing: it spaces the views evenly, moves whatever is too close or crosses something, and repairs what the rules find as far as nothing has to be decided about the part. Then deal with what it lists under 'left'. \
+    A cramped sheet gets smaller views, not a larger sheet: the sheet size is the person's choice. A view that carries too many dimensions is drawn twice at the same scale with repeat_view. \
+    check_drawing also reports features that still have no size or position (check_coverage lists them alone). Fix what the rules report; do not judge an error away by looking at the picture. \
+    When the drawing is finished and check_drawing is clean, save_drawing, call open_for_review and ask the person to review it: it opens in the Dimension window, where they drag a box or circle over things, or click them, and write notes. \
     When they say they have marked it, call list_markups, look with render_preview(markups=true), make each correction, run check_drawing again, reply_markup on each mark with what was done, and save_drawing so the window shows the answers. \
     If a note is unclear or cannot be done as asked, ask_markup and put the same question to the person in chat; never guess. \
     See get_guide(topic='review'). \

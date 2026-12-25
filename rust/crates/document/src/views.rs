@@ -158,7 +158,7 @@ impl Document {
             out.push(row);
         }
         if let (Some(gap), Some(first)) = (gap.filter(|gap| arranged.gap < gap - 0.5), out.first_mut()) {
-            let note = format!("{} The views fit only with {} mm between them, not the {} asked for; use a larger sheet or a smaller scale for more room.", word(first, "note"), short(arranged.gap), short(gap));
+            let note = format!("{} The views fit only with {} mm between them, not the {} asked for; use a smaller scale for more room.", word(first, "note"), short(arranged.gap), short(gap));
             first.insert("note".into(), json!(note.trim()));
         }
         self.changed();
@@ -210,6 +210,91 @@ impl Document {
         self.drawing.sheet_mut(Some(&sheet))?.views.push(View { id: id.clone(), ..view });
         self.changed();
         Ok(id)
+    }
+
+    /// Draws a view once more, on its own sheet or another one, and hands some of its dimensions over: where angles and
+    /// lengths run across each other on one view, one carries the lengths and the other the angles. No dimension is given
+    /// twice; the centre marks stand in both. Without `items`, all angles go. Returns the id of the new view.
+    pub fn repeat_view(&mut self, id: &str, what: Option<&str>, items: Option<&[String]>, sheet: Option<&str>) -> Result<String> {
+        const PLACED: [&str; 4] = ["offset", "radius", "text_shift", "side"];
+        let (home, original) = self.drawing.find_view(id)?;
+        let (home, original) = (home.id.clone(), original.clone());
+        let to = match sheet {
+            Some(sheet) => self.drawing.sheet(Some(sheet))?.id.clone(),
+            None => home.clone(),
+        };
+        if original.repeats.is_some() || !["standard", "section", "auxiliary"].contains(&original.kind.as_str()) {
+            refuse!("Only a whole view can be repeated: not a detail, a picture, or a view that repeats another one already.");
+        }
+        let own = |i: &&Map| word(i, "view") == original.id;
+        let goes = |i: &&Map| items.map_or(kind(i) == "angular", |ids| ids.iter().any(|id| id == word(i, "id")));
+        let moved: Vec<Map> = self.drawing.sheet(Some(&home))?.items.iter().filter(own).filter(goes).cloned().collect();
+        if moved.is_empty() {
+            refuse!("There is nothing on view {} to go to the repeated view.", original.id);
+        }
+        if let Some(missing) = items.and_then(|ids| ids.iter().find(|id| !moved.iter().any(|i| word(i, "id") == **id))) {
+            refuse!("There is no item {missing} on view {}.", original.id);
+        }
+        let marks: Vec<Map> = self.drawing.sheet(Some(&home))?.items.iter().filter(own).filter(|i| ["centermark", "centerline"].contains(&kind(i))).cloned().collect();
+        self.snapshot();
+        let new = self.drawing.next_id("V");
+        let mut repeated = original.clone();
+        repeated.id.clone_from(&new);
+        repeated.repeats = Some(json!({"view": original.id, "for": what.unwrap_or("ANGLES").to_uppercase()}));
+        if repeated.kind != "section" {
+            repeated.parent = None;
+            if repeated.label.is_empty() {
+                let side = if repeated.direction == "back" { "rear" } else { &repeated.direction };
+                repeated.label = format!("{} VIEW", side.to_uppercase());
+            }
+        }
+        let mut taken: Vec<Map> = moved.clone();
+        for item in &mut taken {
+            PLACED.iter().for_each(|key| drop(item.shift_remove(*key)));
+        }
+        for mark in marks {
+            let mut mark = mark;
+            mark.insert("id".into(), json!(self.drawing.next_id("m")));
+            taken.push(mark);
+        }
+        for item in &mut taken {
+            item.insert("view".into(), json!(new));
+        }
+        self.drawing.sheet_mut(Some(&home))?.items.retain(|i| !moved.iter().any(|m| word(m, "id") == word(i, "id")));
+        let there = self.drawing.sheet_mut(Some(&to))?;
+        there.views.push(repeated);
+        there.items.extend(taken);
+        self.changed();
+        self.seat_repeated(&new)?;
+        self.changed();
+        self.refresh_tables()?;
+        Ok(new)
+    }
+
+    /// Puts a repeated view in line with the first one where there is room, so that the two are seen as the same view; or
+    /// anywhere, and on another sheet where it stood on its own.
+    pub(crate) fn seat_repeated(&mut self, id: &str) -> Result<()> {
+        let (home, view) = self.drawing.find_view(id)?;
+        let (home, first) = (home.id.clone(), view.repeated().map(|(of, _)| of.to_owned()));
+        let first = first.and_then(|of| self.drawing.find_view(&of).ok()).filter(|(s, _)| s.id == home).map(|(_, v)| v.center);
+        if let Some(at) = first {
+            let layout = self.layout(Some(&home))?;
+            let b = layout.views.get(id).map_or([0.0; 4], ViewRT::bbox);
+            let (wide, high) = (b[2] - b[0] + 45.0, b[3] - b[1] + 45.0);
+            for by in [[0.0, -high], [wide, 0.0], [0.0, high], [-wide, 0.0]] {
+                self.view_mut(id)?.center = g::add(at, by);
+                if self.settle_view(&home, id, Some(at))?.is_none() {
+                    return Ok(());
+                }
+            }
+            // Nowhere as the other views stand now: under the first one or beside it, whichever takes less of the sheet, and
+            // the spacing makes all of them give way.
+            let (border, _) = drawable_area(&self.drawing, self.drawing.sheet(Some(&home))?)?;
+            let under = high / (border[3] - border[1]) <= wide / (border[2] - border[0]);
+            self.view_mut(id)?.center = g::add(at, if under { [0.0, -high] } else { [wide, 0.0] });
+            return Ok(());
+        }
+        self.settle_view(&home, id, None).map(drop)
     }
 
     /// The name a new section, detail or auxiliary view gets: the first letter no view and no datum has.
@@ -276,7 +361,7 @@ impl Document {
         };
         match ys.into_iter().flat_map(|y| xs.map(|x| [x, y])).find(clear) {
             Some(spot) => Ok(spot),
-            None => refuse!("No free space was found for the detail view. Give x and y (sheet mm), use a smaller scale or radius, or a larger sheet."),
+            None => refuse!("No free space was found for the detail view. Give x and y (sheet mm), or use a smaller scale or radius."),
         }
     }
 
@@ -382,7 +467,7 @@ impl Document {
         let free = ys.into_iter().flat_map(|y| xs.map(|x| g::add([x, y], off))).filter(|_| has_room);
         let found = in_line.iter().copied().map(|c| (c, true)).chain(free.map(|c| (c, false))).find(|(c, _)| fits(c));
         let Some((center, lined_up)) = found else {
-            return Ok(Some("No clear place was found for this view on the sheet: it overlaps something. Move it with move_view, use a smaller scale, or a larger sheet.".into()));
+            return Ok(Some("No clear place was found for this view on the sheet: it overlaps something. Move it with move_view, use a smaller scale, or put it on another sheet.".into()));
         };
         self.view_mut(id)?.center = center.map(|c| round_nd(c, 3));
         self.forget_layout(sheet);
@@ -405,8 +490,8 @@ impl Document {
             view.center = g::add(view.center, shift);
             moved.push(view.id.clone());
         };
-        if keep_aligned && views[at].kind == "standard" && views[at].direction == "front" {
-            for (_, other) in views.iter_mut().enumerate().filter(|(n, v)| *n != at && v.kind == "standard") {
+        if keep_aligned && views[at].kind == "standard" && views[at].direction == "front" && views[at].repeats.is_none() {
+            for (_, other) in views.iter_mut().enumerate().filter(|(n, v)| *n != at && v.kind == "standard" && v.repeats.is_none()) {
                 take(other, &mut moved);
             }
         }
@@ -452,7 +537,6 @@ impl Document {
         if let Some(weight) = change.line_weight {
             view.line_weight = (weight != 0.0).then(|| json!(weight));
         }
-        view.scale = change.scale.unwrap_or(view.scale);
         view.show_hidden = change.show_hidden.unwrap_or(view.show_hidden);
         view.shaded = change.shaded.unwrap_or(view.shaded);
         view.tangent_edges = change.tangent_edges.unwrap_or(view.tangent_edges);
@@ -463,6 +547,9 @@ impl Document {
                 // A view with a broken-out section keeps the name its own feature ids start with.
                 view.label = format!("B{}", view.id);
             }
+        }
+        if let Some(scale) = change.scale {
+            self.scale_view(id, scale)?;
         }
         self.changed();
         if change.scale.is_some() {

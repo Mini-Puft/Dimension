@@ -336,7 +336,9 @@ Put views of the part on the sheet.
 | `break_view` | Shorten a long part by leaving out a stretch of it (a broken view with break lines). Dimensions across the break still show the true length. | `break_view(view='V1', axis='horizontal', start=-40, end=60)` |
 | `add_detail_view` | Enlarge a circled region of a view as a detail view. | `add_detail_view(view='V1', center='E14.mid', radius=6, scale=4)` |
 | `add_auxiliary_view` | Add a view looking square at an inclined face, projected from a view where that face shows as a sloping edge. | `add_auxiliary_view(view='V1', edge='E12')` |
+| `repeat_view` | Draw a view once more and hand some of its dimensions over to it, when one view carries so many that their lines run across each other. Without 'items' the angles go and the lengths stay. The new view stands on the same sheet, or on the one named; its name says that it is a repeated view and what for. It always keeps the scale of the first. | `repeat_view(view='V1')` |
 | `move_view` | Move a view. Moving the front view takes the views projected from it along, so they stay lined up. | `move_view(view='V1', dy=15)` |
+| `space_views` | Space the views evenly: equal distances to the border, the title block and each other, dimensions and labels counted. Views in projection stay lined up. Use it when the dimensions are on and after every move. | `space_views()` |
 | `set_view` | Change a view's scale, hidden lines, shading, tangent edges, label, line weight, or show only its outline. | `set_view(view='V3', lines='outline')` |
 | `add_overlay` | Draw a second model over a view in phantom line (mating parts, the neighbouring assembly). It is drawn in the same coordinates unless moved with offset, turned with axis and angle, or repeated with count and pitch. | `add_overlay(view='V1', path='D:/parts/tooth.step', offset=[10, 0, 0], count=12, pitch=[15.61, 0, 0])` |
 | `remove_overlay` | Remove the overlaid models from a view (all of them, or the one with the given file name). | `remove_overlay(view='V1')` |
@@ -386,7 +388,7 @@ See what is there. These change nothing.
 | `list_features` | List the edges, circles and arcs of a view with their ids, so dimensions can be attached to them. | `list_features(view='V1')` |
 | `list_items` | List the views and every dimension, callout, note and symbol on a sheet, with ids, text and positions. | `list_items()` |
 | `render_preview` | Return a picture of the sheet, or of a region of it, so the result can be looked at. Use region or around to zoom in. | `render_preview(around='V1', dpi=250)` |
-| `check_drawing` | Check the drawing against the drafting rules and list every violation with the item id and a suggested fix. Repeat until clean. | `check_drawing()` |
+| `check_drawing` | Check the drawing against the drafting rules, whether the part is fully dimensioned among them, and list every violation with the item id and a suggested fix. Repeat until clean. | `check_drawing()` |
 | `check_coverage` | Check that the part is fully dimensioned: every hole, diameter, radius, chamfer, slot and overall size has a size and a position somewhere on the sheets. Lists what is missing with the tool call that adds it. | `check_coverage()` |
 | `get_guide` | Read the built-in guides: 'dimensioning' (what to dimension and how), 'standards' (ASME Y14.5 / ISO quick reference), 'review' (showing the drawing to the person and acting on their marks), 'fusion'. With no arguments, lists them and their sections. | `get_guide(topic='dimensioning', section='Shaft or turned part')` |
 | `list_standards` | List the documents in the library (Dimension's own manual, the free documents that come with it, and the standards or company rules the person added), or one document's numbered sections with their pages. Says where the person can add their own. | `list_standards()` |
@@ -413,6 +415,7 @@ Change, move, delete, undo.
 | `move_item` | Move a dimension, callout or note: another side or offset for a dimension line, another angle and length for a leader, x and y for a note. | `move_item(item='d3', side='top')` |
 | `edit_item` | Change the text, prefix, suffix, count, decimals, tolerance or other settings of an existing item. | `edit_item(item='d5', changes={'suffix': ' TYP'})` |
 | `delete_item` | Delete a dimension, callout, note or symbol. | `delete_item(item='d7')` |
+| `tidy_drawing` | Put right by itself what check_drawing finds, as far as nothing has to be decided about the part: centre lines, the notes that name unit and standard, even spacing, a smaller scale for the views where a sheet is cramped (the sheet size stays), a second drawing of a view that carries too many dimensions, a better place for every item that crosses or crowds another, and the removal of sizes given twice. Each change is checked with all the rules and kept only when it helps. Use it when everything is on the drawing; 'left' lists what still needs a decision. | `tidy_drawing()` |
 | `undo` | Undo the last change. | `undo()` |
 | `redo` | Redo the change that was just undone. | `redo()` |
 
@@ -875,6 +878,13 @@ Show the finished drawing to the person, read the marks they made on it, answer 
 - `y` (optional)
 - `label` (optional)
 
+**`repeat_view`**
+
+- `view` (required): View id, for example V1 (list_items shows the views).
+- `items` (optional): Ids of the dimensions that go to the new view. Leave out for all angles.
+- `what` (optional): What the new view is for, as lettered under it. Default ANGLES.
+- `sheet` (optional): Sheet the new view goes on. Leave out for the same sheet.
+
 **`move_view`**
 
 - `view` (required): View id, for example V1 (list_items shows the views).
@@ -882,6 +892,10 @@ Show the finished drawing to the person, read the marks they made on it, answer 
 - `y` (optional)
 - `dx` (optional): Shift right by this many mm.
 - `dy` (optional): Shift up by this many mm.
+
+**`space_views`**
+
+- `sheet` (optional): Sheet id, for example S1. Leave out for the first sheet.
 
 **`set_view`**
 
@@ -1194,7 +1208,9 @@ Errors must be fixed. Warnings are advice.
 | `EXT_CROSSES_PART` | An extension line of an angular dimension runs through part lines to reach its arc. |
 | `EXT_CROSSES_DIMLINE` | An extension line crosses another dimension line (shorter dimensions belong nearer the part). |
 | `LEADER_CROSSES_DIM` | A leader crosses a dimension line or another leader. |
-| `LEADER_CROSSES_TEXT` | A leader or dimension line runs through another item's text. |
+| `LEADER_CROSSES_TEXT` | A leader or dimension line runs through another item's text, or a leader through its own. |
+| `ARROW_AT_CORNER` | The arrow of a tolerance frame or a texture symbol ends in a corner, between two faces. |
+| `LEADER_ALONG_LINE` | A leader runs along the line it points at. |
 | `LEADER_FLAT` | A leader is nearly horizontal or nearly vertical. |
 | `LEADER_NO_SHOULDER` | A leader has no horizontal shoulder at its text. |
 | `LEADER_ACUTE` | A leader doubles back on its shoulder at an acute angle. |
@@ -1202,14 +1218,25 @@ Errors must be fixed. Warnings are advice.
 | `LEADER_OFF_ARC` | A radius or diameter leader does not land on the real arc. |
 | `LEADER_CROSSES_PART` | A leader crosses more part lines than it needs to. |
 | `LEADER_THROUGH_PART` | A leader reaches its edge from inside the part instead of from outside. |
+| `LEADER_SHORT` | A leader is so short that it is nearly all arrowhead. |
+| `ARROW_ON_NOTHING` | The arrow of a leader touches no line. |
 | `LEADER_LONG` | A leader is much longer than it needs to be. |
 | `SPACING_FIRST` | The first dimension line is too close to the part outline. |
 | `SPACING_STACK` | Stacked dimension lines are too close together. |
+| `ARROW_ON_OPENING` | In a section an arrow points at the open mouth of a hole instead of at the surface beside it. |
+| `ARC_SYMBOL_MIXED` | The arc symbol stands over one arc length and before another in the same drawing. |
+| `DATUM_ON_ARROW` | The triangle of a datum lies on the arrow of the dimension it belongs to. |
+| `DIM_FAR` | A dimension line stands far out although the space inside it is empty. |
 | `OFF_SHEET` | Something lies outside the sheet border. |
-| `TITLE_OVERLAP` | Something overlaps the title block. |
+| `TITLE_OVERLAP` | Something overlaps the title block or the revision table. |
 | `VIEW_OVERLAP` | A view overlaps another view, or an annotation sits on another view. |
 | `VIEW_MISALIGNED` | A projected view is not lined up with the view it is projected from. |
 | `SECTION_INCOMPLETE` | Bodies of an assembly are missing in a section because they could not be cut there. |
+| `CLOSED_CHAIN` | A length that the other dimensions already give when they are added up is not in parentheses. |
+| `ONLY_FOR_INFORMATION` | A size stands in parentheses, but nothing else on the drawing gives it. |
+| `EDGE_NOT_SHOWN` | A dimension is taken to an edge that the view does not show. |
+| `EXT_LONG` | The extension lines of a dimension run through the whole view, though the other side is near. |
+| `ANGLE_NOT_NEEDED` | An angle of 90° between lines drawn square to each other is dimensioned. |
 | `DUPLICATE_DIMENSION` | The same size or position is dimensioned twice. |
 | `HOLE_NOT_CALLED_OUT` | A hole or hole pattern has no size on the sheet. |
 | `TITLE_FIELD_EMPTY` | A title block field that a released drawing needs is empty. |
@@ -1220,6 +1247,32 @@ Errors must be fixed. Warnings are advice.
 | `TEXT_NOT_DRAWABLE` | Text holds a character the lettering font does not have; it is drawn as a question mark. |
 | `ST_NOTE_MISSING` | A statistical tolerance is used but the drawing has no note saying how such features are to be produced. |
 | `NO_VIEWS` | The sheet has no views. |
+| `CROWDED` | A view with its dimensions and label comes too close to the border, the title block, a note or another view. |
+| `LAYOUT_UNEVEN` | The views are not evenly spaced between the borders, the title block and each other. |
+| `EXT_NO_GAP` | An extension line runs along the outline without a visible gap. |
+| `LINES_COINCIDE` | A thin line runs on top of a centre line, a centre mark or a cutting line. |
+| `CENTER_LINE_ON_NOTHING` | A centre line stands for a hole that its view does not show. |
+| `CENTER_LINE_MISSING` | A dimensioned view shows a hole from the side without a centre line. |
+| `THREAD_NOT_SHOWN` | A thread is drawn as a plain hole or shaft. |
+| `UNITS_NOT_STATED` | The drawing does not say which unit its dimensions are in. |
+| `STANDARD_NOT_STATED` | The drawing does not name the standard it is dimensioned to. |
+| `GENERAL_TOLERANCE_TWICE` | The notes and the title block both give general tolerances. |
+| `GENERAL_TOLERANCE_MISSING` | There is no general tolerance, or none for angles. |
+| `LOCATION_NOT_TOLERANCED` | A hole has a close size, but nothing says how exactly it has to be placed. |
+| `TOO_CLOSE` | Dimensions, notes or leaders of different items stand closer together than a letter is high. |
+| `SYMBOL_ON_LINE` | A datum triangle or a texture symbol stands on a detail circle, a centre line, a leader or an arrow of another item. |
+| `MATING_PART_HIDDEN` | A mating part is drawn in hidden line instead of phantom line. |
+| `JOG_NOT_NEEDED` | A radius leader has a jog although the centre lies in the view. |
+| `NAME_FAR` | The name of a view, or a note that leads up to a symbol, stands far away from it. |
+| `TABLES_UNEVEN` | Two tables stand too close together, or side by side at different heights. |
+| `SYMBOL_ON_NOTHING` | The triangle of a datum stands on nothing. |
+| `VIEW_NOT_NAMED` | A view is neither in line with another view nor named. |
+| `VIEW_NAME_ALONE` | One of the views that stand in line with each other is named and the others are not. |
+| `DETAIL_SAYS_NOTHING` | A detail view has no dimension, callout or note of its own. |
+| `REPEATED_VIEW_SCALE` | A view that is drawn a second time to carry more dimensions has another scale than the first. |
+| `VIEW_OVERLOADED` | One view carries angles and lengths whose lines run across each other in several places. |
+| `NOT_FULLY_DIMENSIONED` | A feature of the part has no size or no position. |
+| `FINISH_NOT_STATED` | The drawing gives no surface finish. |
 
 ## Limits to know about
 

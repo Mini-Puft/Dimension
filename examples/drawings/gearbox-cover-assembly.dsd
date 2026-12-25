@@ -159,16 +159,16 @@ sheets:
     kind: standard
     direction: top
     center:
-    - 130.0
-    - 195.0
+    - 143.2
+    - 186.9
     scale: 1.0
     show_hidden: false
   - id: V2
     kind: section
     direction: top
     center:
-    - 130.0
-    - 78.0
+    - 143.2
+    - 62.0
     scale: 1.0
     show_hidden: false
     label: A
@@ -230,8 +230,8 @@ sheets:
     kind: isometric
     direction: iso
     center:
-    - 325.0
-    - 215.0
+    - 328.6
+    - 169.3
     scale: 0.68
     show_hidden: false
     shaded: true
@@ -386,21 +386,6 @@ sheets:
       - 1.0
       diameter: 35.0
     id: m10
-  - type: centerline
-    view: V2
-    ref: A:H1
-    sig:
-      kind: hole
-      entry:
-      - 0.0
-      - 50.0
-      - 14.5
-      direction:
-      - 0.0
-      - 0.0
-      - -1.0
-      diameter: 6.0
-    id: m11
   - type: centerline
     view: V2
     ref: A:H2
@@ -673,9 +658,6 @@ sheets:
     number: '1'
     end: dot
     id: b1
-    angle: 110.0
-    length: 26.0
-    variant: out
   - type: balloon
     view: V2
     target:
@@ -708,9 +690,6 @@ sheets:
     number: '4'
     end: dot
     id: b4
-    angle: 340.0
-    length: 16.0
-    variant: out
   - id: parts_list
     type: table
     rows:
@@ -755,8 +734,57 @@ sheets:
     - left
     - center
     - left
+  - type: linear
+    view: V2
+    a:
+      extent: bottom
+    b:
+      extent: top
+    dir: v
+    side: right
+    id: d8
+  - type: centerline
+    view: V2
+    ref: A:H4
+    sig:
+      kind: hole
+      entry:
+      - 80.0
+      - 50.0
+      - 15.0
+      direction:
+      - 0.0
+      - 0.0
+      - -1.0
+      diameter: 9.0
+    id: m15
+  - type: centerline
+    view: V2
+    ref: H16
+    p1:
+    - 0.0
+    - 0.0
+    - 9.0
+    p2:
+    - 0.0
+    - 0.0
+    - 25.0
+    radius: 17.5
+    id: m16
+  - type: note
+    text: 'NOTES:
+
+      1. DIMENSIONS IN MILLIMETERS
+
+      2. DIMENSIONING AND TOLERANCING PER ASME Y14.5-2018'
+    x: 280.0
+    y: 278.6
+    anchor: top_left
+    max_width: 266.0
+    id: notes
+    auto: true
 counters:
   V: 3
-  m: 14
-  d: 7
+  m: 16
+  d: 8
   b: 4

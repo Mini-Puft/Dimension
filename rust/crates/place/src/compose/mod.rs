@@ -3,7 +3,10 @@
 mod frame;
 mod views;
 
+use std::borrow::Cow;
+
 use dimension_geom::geom2d::{self as g, Pt};
+use dimension_geom::num::order;
 use dimension_output::{Frag, Layer, LinearDimension, Linetype, Prim, Scene, Shape, TextRec};
 use dimension_sheet::Result;
 use dimension_sheet::drawing::{Drawing, Sheet};
@@ -22,11 +25,20 @@ use crate::layout::Layout;
 pub fn compose(drawing: &Drawing, sheet: &Sheet, layout: &Layout) -> Result<Scene> {
     let (width, height) = sheet.spec.size_mm()?;
     let mut scene = Scene { width, height, sheet_id: sheet.id.clone(), ..Default::default() };
+    let revolved = views::revolved(layout);
     for rt in layout.views.values() {
-        views::draw_view(&mut scene, rt, &drawing.style);
+        let over: Vec<&views::Face> = revolved.iter().filter(|(view, _)| *view == rt.id).map(|(_, face)| face).collect();
+        views::draw_view(&mut scene, rt, &drawing.style, &over);
     }
+    let mut extensions = vec![];
     for placed in &layout.placed {
-        draw_placed(&mut scene, placed, &drawing.style);
+        let mut shown = shared_extensions(placed, &mut extensions);
+        if ["centermark", "centerline"].contains(&placed.kind.as_str()) && revolved.iter().any(|(view, _)| Some(view) == placed.view.as_ref()) {
+            let over: Vec<&views::Face> = revolved.iter().filter(|(view, _)| Some(view) == placed.view.as_ref()).map(|(_, face)| face).collect();
+            let lines = shown.lines.iter().flat_map(|(points, role)| views::clear_of(points, &over).into_iter().map(|part| (part, *role))).collect();
+            shown.to_mut().lines = lines;
+        }
+        draw_placed(&mut scene, &shown, &drawing.style);
     }
     frame::draw_frame(&mut scene, drawing, sheet, &layout.pen().lettering)?;
     scene.dimensions = layout.placed.iter().filter_map(linear_dimension).collect();
@@ -56,7 +68,7 @@ pub fn emit_text(scene: &mut Scene, placed: &PlacedText, layer: Layer, item: Opt
         let text = content.replace('\u{e001}', "ST").replace('\u{e002}', "CF");
         scene.texts.push(TextRec { text, x, y, height: h, rotation: placed.rotation, layer, item: item.map(Into::into) });
     };
-    for row in &placed.block.rows {
+    for row in placed.block.rows.iter() {
         let base = row.mid - h / 2.0;
         match &row.kind {
             RowKind::Frame { cells, cell_widths, .. } => {
@@ -123,6 +135,42 @@ fn look_of(role: Role) -> (Layer, Linetype, bool) {
         Role::HiddenThin => (Layer::Dim, Linetype::Hidden, false),
         Role::Chain => (Layer::Cut, Linetype::Center, true),
     }
+}
+
+/// Dimensions in a chain or a stack share extension lines. Drawn on top of each other they would look heavier than the
+/// rest, so of each only what is not drawn yet is drawn.
+fn shared_extensions<'a>(placed: &'a Placed, drawn: &mut Vec<(Pt, Pt)>) -> Cow<'a, Placed> {
+    const SAME: f64 = 0.02;
+    if !placed.lines.iter().any(|(line, role)| *role == Role::Ext && line.len() == 2) {
+        return Cow::Borrowed(placed);
+    }
+    let mut own = placed.clone();
+    own.lines.clear();
+    for (line, role) in &placed.lines {
+        let &[a, b] = &line[..] else {
+            own.lines.push((line.clone(), *role));
+            continue;
+        };
+        if *role != Role::Ext || g::dist(a, b) < 1e-6 {
+            own.lines.push((line.clone(), *role));
+            continue;
+        }
+        let u = g::unit(g::sub(b, a));
+        let length = g::dist(a, b);
+        let along = |p: Pt| g::dot(g::sub(p, a), u);
+        let on = |p: Pt| g::cross(u, g::sub(p, a)).abs() < SAME;
+        let mut covered: Vec<(f64, f64)> = drawn.iter().filter(|(p, q)| on(*p) && on(*q)).map(|(p, q)| (along(*p).min(along(*q)), along(*p).max(along(*q)))).collect();
+        covered.sort_by(order);
+        let mut from = 0.0f64;
+        for (lo, hi) in covered.into_iter().chain([(length, length)]) {
+            if lo.min(length) - from > SAME {
+                own.lines.push((vec![g::add(a, g::mul(u, from)), g::add(a, g::mul(u, lo.min(length)))], Role::Ext));
+            }
+            from = from.max(hi);
+        }
+        drawn.push((a, b));
+    }
+    Cow::Owned(own)
 }
 
 fn draw_placed(scene: &mut Scene, placed: &Placed, style: &Style) {

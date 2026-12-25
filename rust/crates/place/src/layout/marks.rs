@@ -1,9 +1,11 @@
 //! What a view brings with it: its name, the circle round a detail, the cutting line of a section, lines of symmetry.
 
+use std::collections::HashMap;
+
 use dimension_geom::geom2d::{self as g, Pt};
 use dimension_geom::num::{self, hypot};
 use dimension_geom::vec::dot;
-use dimension_sheet::drawing::format_scale;
+use dimension_sheet::drawing::{Drawing, Sheet, format_scale};
 use dimension_sheet::placed::{Placed, Role};
 use dimension_sheet::textblock::{Align, BlockAnchor, BlockStyle, PlacedText, TextBlock};
 use dimension_sheet::{Map, Result, Value};
@@ -43,18 +45,78 @@ fn view_name(rt: &ViewRT) -> Option<String> {
     }
 }
 
+/// For a view that repeats another one, what for; and for a view that is repeated on another sheet, where that is. The two
+/// have to lead to each other when they are not on one sheet (ASME Y14.3, 1.7.7).
+pub(super) fn referred(drawing: &Drawing, sheet: &Sheet) -> HashMap<String, String> {
+    let number = |view: &str| drawing.sheets.iter().position(|s| s.view(view).is_some()).map(|n| n + 1);
+    let mut found = HashMap::new();
+    for other in &drawing.sheets {
+        for view in &other.views {
+            let Some((of, what)) = view.repeated() else { continue };
+            if other.id == sheet.id {
+                let from = number(of).filter(|_| sheet.view(of).is_none()).map_or(String::new(), |n| format!("FROM SHEET {n} "));
+                found.insert(view.id.clone(), format!("REPEATED {from}FOR {what}"));
+            } else if let (Some(_), Some(n)) = (sheet.view(of), number(&view.id)) {
+                found.insert(of.to_owned(), format!("{what} ON SHEET {n}"));
+            }
+        }
+    }
+    found
+}
+
 impl Layout {
     pub(super) fn view_marks(&mut self) -> Result<()> {
         let scale = self.sheet_scale();
         for n in 0..self.views.len() {
             // One after the other: each keeps clear of those before it.
-            for mark in [Layout::label_mark, Layout::detail_circle, Layout::detail_edge, Layout::cut_line, Layout::view_arrow, Layout::half_line, Layout::half_view_mark] {
+            for mark in [Layout::detail_circle, Layout::detail_edge, Layout::cut_line, Layout::view_arrow, Layout::half_line, Layout::half_view_mark, Layout::thread_marks] {
                 if let Some(placed) = mark(self, &self.views[n], scale) {
                     self.register(placed);
                 }
             }
         }
         Ok(())
+    }
+
+    /// The names of the views, last of all: each under its view and what belongs to it, or else as near to the view as it
+    /// can stand clear.
+    pub(super) fn names(&mut self) {
+        const NEAR: i32 = 24;
+        const LOWEST: i32 = 70;
+        let scale = self.sheet_scale();
+        for n in 0..self.views.len() {
+            let Some(mut placed) = self.label_mark(&self.views[n], scale) else { continue };
+            let start = placed.texts[0].clone();
+            let id = self.views[n].id.clone();
+            let clear = |t: &PlacedText| self.text_conflicts(t, &placed.id, None).is_empty() && self.near_parts(&placed.id, &placed.kind, &[t.polygon(0.0)], &[], &[]).is_empty() && self.nearer_view(&id, t.bounds(0.0)).is_none();
+            let at = |by: Pt| PlacedText { origin: g::add(start.origin, by), ..start.clone() };
+            // Near its view: under it, a little to one side, or over it, whichever is nearest.
+            let (own, over) = (self.views[n].bbox(), self.views[n].extent()[3] + 6.0 - start.bounds(0.0)[1]);
+            let aside = (own[2] - own[0]) / 2.0;
+            let mut near: Vec<(f64, Pt)> = vec![];
+            for off in (0..=NEAR).map(f64::from) {
+                for part in [0.0, -0.33, 0.33, -0.66, 0.66, -1.0, 1.0] {
+                    near.push((off + 6.0 * f64::abs(part), [part * aside, -off]));
+                    near.push((off + 6.0 * f64::abs(part) + 8.0, [part * aside, over + off]));
+                }
+            }
+            near.sort_by(|a, b| a.0.total_cmp(&b.0));
+            let lower = (NEAR..=LOWEST).map(|down| [0.0, -f64::from(down)]);
+            if let Some(text) = near.into_iter().map(|(_, by)| by).chain(lower).map(at).find(clear) {
+                placed.texts[0] = text;
+            }
+            self.register(placed);
+        }
+    }
+
+    /// Another view that stands nearer to this name than the one it belongs to: a reader would take it for the name of that.
+    pub fn nearer_view(&self, own: &str, name: g::Box2) -> Option<&str> {
+        let gap = |b: g::Box2| {
+            let away = |lo: f64, hi: f64| (lo - hi).max(0.0);
+            away(b[0], name[2]).max(away(name[0], b[2])).hypot(away(b[1], name[3]).max(away(name[1], b[3])))
+        };
+        let mine = gap(self.view_named(Some(own))?.bbox());
+        self.views.values().filter(|rt| rt.id != own).find(|rt| gap(rt.bbox()) < mine).map(|rt| rt.id.as_str())
     }
 
     fn sheet_scale(&self) -> f64 {
@@ -76,6 +138,7 @@ impl Layout {
         let name = view_name(rt);
         let h = self.style().text_h * if name.is_some() { 1.15 } else { 1.0 };
         let mut lines: Vec<_> = name.map(text_line).into_iter().collect();
+        lines.extend(self.referred.get(&rec.id).map(text_line));
         if ((rec.scale - sheet_scale).abs() > 1e-9 && rec.kind != "isometric") || rec.kind == "detail" {
             lines.push(text_line(format!("SCALE {}", format_scale(rec.scale))));
         }
@@ -83,9 +146,11 @@ impl Layout {
             return None;
         }
         let block = self.pen.block(&lines, h, BlockStyle { align: Align::Center, ..Default::default() });
-        let b = rt.bbox();
+        let b = rt.extent();
         let mut placed = Placed::new(format!("{}.label", rec.id), "view_label", Some(&rec.id));
-        placed.texts.push(on_text_layer(block.place([(b[0] + b[2]) / 2.0, b[1] - 6.0], BlockAnchor::Top, 0.0)));
+        // Under the part itself, below whatever is drawn over the view.
+        let own = rt.bbox();
+        placed.texts.push(on_text_layer(block.place([(own[0] + own[2]) / 2.0, b[1] - 6.0], BlockAnchor::Top, 0.0)));
         Some(placed)
     }
 
@@ -170,7 +235,7 @@ impl Layout {
     fn cut_line(&self, rt: &ViewRT, _: f64) -> Option<Placed> {
         const REACH: f64 = 7.0;
         let rec = &rt.rec;
-        if rec.kind != "section" || cut_has(rt, "revolved") {
+        if rec.kind != "section" || cut_has(rt, "revolved") || rec.repeats.is_some() {
             return None;
         }
         let parent = self.parent_of(rt)?;
@@ -248,13 +313,59 @@ impl Layout {
 
     /// The letter at a detail circle is lettered before the dimensions (they keep clear of the circle), so an extension
     /// line or a leader placed since may run through it: it then moves round its circle to a clear place.
-    pub(super) fn settle_detail_letters(&mut self) {
+    pub(super) fn settle_letters(&mut self) {
+        self.settle_cut_letters();
+        self.settle_detail_letters();
+    }
+
+    /// The letters of a cutting line stand beside its ends; one that something runs through now moves to the nearest clear
+    /// place, never away from its end.
+    fn settle_cut_letters(&mut self) {
+        const FARTHEST: f64 = 9.0;
+        for index in 0..self.placed.len() {
+            let mark = &self.placed[index];
+            if mark.kind != "cut_line" {
+                continue;
+            }
+            let own: Vec<(Pt, Pt)> = mark.segments(None).map(|(a, b, _)| (a, b)).collect();
+            let free = |t: &PlacedText| {
+                let shape = t.polygon(0.0);
+                own.iter().all(|&(a, b)| (0..4).all(|i| g::seg_seg_dist(a, b, shape[i], shape[(i + 1) % 4]) >= 1.0) && !g::seg_poly_hit(a, b, &shape))
+            };
+            let clean = |t: &PlacedText| self.text_conflicts(t, &mark.id, None).is_empty() && self.near_parts(&mark.id, &mark.kind, &[t.polygon(0.0)], &[], &[]).is_empty();
+            let mut texts = mark.texts.clone();
+            for text in &mut texts {
+                if clean(text) {
+                    continue;
+                }
+                let steps = || (-12..=12).map(|n| 1.5 * f64::from(n));
+                let mut spots: Vec<Pt> = steps().flat_map(|x| steps().map(move |y| [x, y])).filter(|by| g::length(*by) <= 2.0 * FARTHEST).collect();
+                spots.sort_by(|a, b| g::length(*a).total_cmp(&g::length(*b)));
+                let near_end = |t: &PlacedText| own.iter().any(|&(a, b)| g::point_seg_dist(t.center(), a, b) <= FARTHEST);
+                let moved = spots.into_iter().map(|by| PlacedText { origin: g::add(text.origin, by), ..text.clone() }).find(|t| near_end(t) && free(t) && clean(t));
+                if let Some(moved) = moved {
+                    *text = moved;
+                }
+            }
+            let id = mark.id.clone();
+            if let Some(mut mark) = self.unregister(&id) {
+                mark.texts = texts;
+                self.register(mark);
+                if let Some(mark) = self.placed.pop() {
+                    self.placed.insert(index, mark);
+                }
+            }
+        }
+    }
+
+    fn settle_detail_letters(&mut self) {
         const FIRST: [f64; 16] = [45.0, 135.0, 315.0, 225.0, 20.0, 160.0, 70.0, 110.0, 340.0, 200.0, 290.0, 250.0, 0.0, 180.0, 90.0, 270.0];
         let circle = |info: &Map| -> Option<(Pt, f64)> { Some((from_value(info.get("circle_c")?.clone()).ok()?, info.get("circle_r")?.as_f64()?)) };
         for index in 0..self.placed.len() {
             let mark = &self.placed[index];
             let Some((c, r)) = circle(&mark.info).filter(|_| mark.kind == "detail_circle" && !mark.texts.is_empty()) else { continue };
-            if self.text_conflicts(&mark.texts[0], &mark.id, None).is_empty() {
+            let clean = |t: &PlacedText| self.text_conflicts(t, &mark.id, None).is_empty() && self.near_parts(&mark.id, &mark.kind, &[t.polygon(0.0)], &[], &[]).is_empty();
+            if clean(&mark.texts[0]) {
                 continue;
             }
             let block = &mark.texts[0].block;
@@ -262,7 +373,7 @@ impl Layout {
             let spots = FIRST.into_iter().map(|angle| (angle, 1.2)).chain(round);
             let clear = spots
                 .map(|(angle, off)| block.clone().place(g::polar(c, r + off * block.height, angle), BlockAnchor::Center, 0.0))
-                .find(|t| self.text_conflicts(t, &mark.id, None).is_empty());
+                .find(clean);
             let id = mark.id.clone();
             if let Some(text) = clear
                 && let Some(mut mark) = self.unregister(&id)

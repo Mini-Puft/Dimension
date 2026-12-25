@@ -93,8 +93,8 @@ pub fn arrange_standard_views(drawing: &Drawing, sheet: &Sheet, model: &Model, n
         }
     }
     Err(Error(match scale {
-        Some(s) => format!("The views do not fit on this sheet at scale {}. Use a smaller scale, fewer views or a larger sheet.", general(s)),
-        None => "The views do not fit on this sheet at any standard scale. Use a larger sheet or fewer views.".into(),
+        Some(s) => format!("The views do not fit on this sheet at scale {}. Use a smaller scale or fewer views. A larger sheet is the person's choice.", general(s)),
+        None => "The views do not fit on this sheet at any standard scale. Use fewer views, or ask the person about a larger sheet.".into(),
     }))
 }
 

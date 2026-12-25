@@ -15,6 +15,17 @@ pub const WELDS: [&str; 19] = [
     "examine", "scarf", "melt_through", "consumable_insert", "edge", "fillet", "square", "v", "bevel", "u", "j", "flare_v", "flare_bevel", "plug", "spot", "seam", "backing", "surfacing", "stud",
 ];
 
+/// Room between the parts of a symbol stacked over one another, and the height of a root opening, in letter heights.
+const GAP: f64 = 0.4;
+const SMALL: f64 = 0.75;
+/// How high the arc of a convex or concave contour is, in letter heights.
+const ARC: f64 = 0.3;
+
+/// Size of the weld symbols: larger where a root opening is lettered inside, so that it stays off the strokes.
+fn symbol_size(item: &Map, pen: &Pen, h: f64) -> f64 {
+    said(item, "root_opening").map_or(1.5 * h, |t| (2.0 * h).max((pen.line(t, h * SMALL).width + 0.4 * h) / 0.44))
+}
+
 /// Strokes of one weld symbol standing on the reference line (sign +1 above, -1 below).
 fn weld_shape(kind: &str, xm: f64, y: f64, s: f64, sign: f64) -> Vec<Vec<Pt>> {
     let x0 = xm - s / 2.0;
@@ -69,6 +80,18 @@ fn weld_shape(kind: &str, xm: f64, y: f64, s: f64, sign: f64) -> Vec<Vec<Pt>> {
     }
 }
 
+/// How far a weld symbol of size 1 stands off the reference line.
+fn tall(kind: &str) -> f64 {
+    match kind {
+        "plug" => 0.6,
+        "surfacing" => 0.45,
+        "backing" | "melt_through" => 0.5,
+        "consumable_insert" => 0.8,
+        "edge" => 0.85,
+        _ => 1.0,
+    }
+}
+
 /// The sides of the reference line a weld is on: -1 below it for the arrow side, 1 above it for the other side.
 fn sides_of(item: &Map) -> &'static [f64] {
     match word(item, "side", "arrow").as_str() {
@@ -85,31 +108,34 @@ fn sides_of(item: &Map) -> &'static [f64] {
 /// specification in the tail.
 pub(crate) fn weld_block<'a>(item: &'a Map, pen: &'a Pen) -> Result<(TextBlock, Decor<'a>)> {
     let h = pen.height(item)?;
-    let s = 1.5 * h;
+    let s = symbol_size(item, pen, h);
     let lettered = |key: &str| said(item, key).map(|t| pen.line(t, h));
     let (size, length, tail) = (lettered("size"), lettered("weld_length"), lettered("tail"));
     let room_for = |block: &Option<TextBlock>| block.as_ref().map_or(0.0, |b| b.width + 0.8);
-    let size_w = room_for(&size);
-    let ref_w = (size_w + 1.6 * s + room_for(&length) + 4.0).max(16.0);
+    // Further reference lines carry sizes and lengths of their own, under and over those of the first.
+    let widest = |own: f64, key: &str| groups(item, "more_lines").filter_map(|extra| said(extra, key)).map(|t| pen.line(t, h).width + 0.8).fold(own, f64::max);
+    let size_w = widest(room_for(&size), "size");
+    let ref_w = (size_w + 1.6 * s + widest(room_for(&length), "length") + 4.0).max(16.0);
     let tail_w = tail.as_ref().map_or(0.0, |t| 2.5 + 1.0 + t.width);
     // Room above and below the reference line: the weld symbol, and beyond it the groove angle, the contour, the letter of
     // the finishing method and the count, as `draw` stacks them. The room is what the placement keeps clear of part lines
     // and other lettering.
     let sides = sides_of(item);
-    let mut reach = s + 0.5;
+    let apart = GAP * h;
+    let mut reach = s * tall(&word(item, "weld", "fillet")) + apart;
     if on(item, "groove_angle") {
-        reach += 0.85 * h + 0.5;
+        reach += 0.85 * h + apart;
     }
     if let Some(contour) = said(item, "contour") {
-        reach += if contour == "flush" { 0.9 } else { 0.3 * s + 0.9 };
+        reach += if contour == "flush" { apart } else { ARC * h + apart };
     }
     if on(item, "finish_method") {
-        reach += 0.8 * h + 0.5;
+        reach += 0.8 * h + apart;
     }
     let need = |sign: f64| if sides.contains(&sign) { reach } else { s + 0.5 };
     let (mut below, mut above) = (need(-1.0), need(1.0));
     if on(item, "count") {
-        *(if sides[0] < 0.0 { &mut below } else { &mut above }) += 0.2 + 0.85 * h;
+        *(if sides[0] < 0.0 { &mut below } else { &mut above }) += apart + 0.85 * h;
     }
     above = above.max(list(item, "more_lines").len() as f64 * (2.6 * s + 1.0) + s + 0.5);
     let label = format!("weld {} {}", word(item, "weld", ""), word(item, "size", ""));
@@ -164,7 +190,7 @@ impl Weld<'_> {
         if let Some(count) = said(item, "count") {
             // Number of spot, seam, stud, plug or slot welds: in parentheses on the same side as the symbol.
             let number = pen.line(format!("({count})"), h * 0.85);
-            placed.texts.push(upright(&number, [xm, y + sides[0] * (beyond + 0.2 + 0.5 * number.height)], BlockAnchor::Center));
+            placed.texts.push(upright(&number, [xm, y + sides[0] * (beyond + 0.5 * number.height)], BlockAnchor::Center));
         }
         for (n, extra) in groups(item, "more_lines").enumerate() {
             // Further reference lines: operations done in order, the first on the line nearest the arrow.
@@ -173,6 +199,11 @@ impl Weld<'_> {
             symbol_lines(placed, [vec![[left, y2], [right, y2]], vec![[bend, y], [bend, y2], [start, y2]]]);
             let sides = sides_of(extra);
             for &sign in sides {
+                if word(extra, "weld", "fillet") == "examine" {
+                    let method = pen.line(word(extra, "method", "VT"), h);
+                    placed.texts.push(upright(&method, [xm, y2 + sign * (0.5 * s + 0.3)], BlockAnchor::Center));
+                    continue;
+                }
                 symbol_lines(placed, weld_shape(&word(extra, "weld", "fillet"), xm, y2, s, sign));
             }
             let lettered = |key: &str| said(extra, key).map(|t| pen.line(t, h));
@@ -222,7 +253,20 @@ impl Weld<'_> {
             letter(pen.line(word(item, "method", "VT"), h), xm, 0.5 * s + 0.3);
         }
         if let Some(opening) = said(item, "root_opening") {
-            letter(pen.line(opening, h * 0.75), xm + 0.05 * s, 0.42 * s);
+            // Inside the symbol, where it is wide enough to keep the figure off its strokes.
+            let block = pen.line(opening, h * SMALL);
+            let (half, wide) = (0.5 * block.height, block.width + 0.4 * h);
+            let spacer = list(item, "supplementary").iter().any(|e| e.as_str() == Some("spacer"));
+            let (x, off) = match weld.as_str() {
+                "v" => (xm, wide + half),
+                "bevel" => (xm - 0.5 * s + 0.5 * wide, wide / 0.85 + half),
+                "square" if spacer => (xm, 0.25 * s + 0.2 * h + half),
+                "plug" => (xm, 0.3 * s),
+                "u" => (xm, 0.45 * s + 0.25 * h + half),
+                "j" => (xm - 0.2 * s, 0.45 * s + 0.25 * h + half),
+                _ => (xm, 0.5 * s),
+            };
+            letter(block, x, off);
         }
     }
 
@@ -230,31 +274,34 @@ impl Weld<'_> {
     /// contour of the finished face, then the letter of the finishing method. Returns how far out they reach.
     fn beyond(&self, placed: &mut Placed, xm: f64, y: f64) -> f64 {
         let Weld { item, pen, h, s, sides, .. } = *self;
-        let mut at = s + 0.5;
+        let apart = GAP * h;
+        let mut at = s * tall(&word(item, "weld", "fillet")) + apart;
         if let Some(angle) = said(item, "groove_angle") {
             let block = pen.line(angle, h * 0.85);
             placed.texts.extend(sides.iter().map(|sign| upright(&block, [xm, y + sign * (at + 0.5 * block.height)], BlockAnchor::Center)));
-            at += block.height + 0.5;
+            at += block.height + apart;
         }
         if let Some(contour) = said(item, "contour") {
             for sign in sides {
-                let yc = y + sign * (at + 0.4);
+                let yc = y + sign * at;
                 if contour == "flush" {
-                    symbol_lines(placed, [vec![[xm - 0.55 * s, yc], [xm + 0.55 * s, yc]]]);
+                    symbol_lines(placed, [vec![[xm - 0.8 * h, yc], [xm + 0.8 * h, yc]]]);
                 } else {
+                    // An arc no wider than the symbol, all of it beyond `at`.
                     let bulge = if contour == "convex" { *sign } else { -sign };
-                    let c = [xm, yc - bulge * 0.75 * s + if bulge * sign < 0.0 { sign * 0.25 * s } else { 0.0 }];
+                    let r = ARC * h / (1.0 - 35f64.to_radians().cos());
+                    let crown = if bulge * sign > 0.0 { at + ARC * h } else { at };
                     let from = if bulge > 0.0 { 55.0 } else { 235.0 };
-                    symbol_lines(placed, [g::arc_points(c, 0.95 * s, from, from + 70.0, 10.0)]);
+                    symbol_lines(placed, [g::arc_points([xm, y + sign * crown - bulge * r], r, from, from + 70.0, 10.0)]);
                 }
             }
-            at += if contour == "flush" { 0.9 } else { 0.3 * s + 0.9 };
+            at += if contour == "flush" { apart } else { ARC * h + apart };
         }
         if let Some(method) = said(item, "finish_method") {
             // How the weld face is finished (G grind, M machine, C chip ...), lettered beyond the contour.
             let block = pen.line(method, h * 0.8);
-            placed.texts.extend(sides.iter().map(|sign| upright(&block, [xm, y + sign * (at + 0.3 + 0.5 * block.height)], BlockAnchor::Center)));
-            at += block.height + 0.5;
+            placed.texts.extend(sides.iter().map(|sign| upright(&block, [xm, y + sign * (at + 0.5 * block.height)], BlockAnchor::Center)));
+            at += block.height + apart;
         }
         at
     }

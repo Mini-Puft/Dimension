@@ -59,6 +59,7 @@ impl Layout {
                 _ => 0.5,
             });
             let d = g::unit(g::sub(p1, p0));
+            let f = rt.drawn_part(ent.p0, ent.p1, f);
             (g::lerp(p0, p1, f), d, g::perp(d))
         };
         let solid = |way: f64| rt.on_material(g::add(point, g::mul(normal, way)));
@@ -83,6 +84,12 @@ pub(super) fn cut_side(rt: &ViewRT, p: Pt, n: Pt) -> Option<bool> {
     let lined = |way: f64| on_cut_face(rt, g::add(p, g::mul(n, way)));
     let (ahead, behind) = (lined(STEP)?, lined(-STEP)?);
     (ahead != behind).then_some(ahead)
+}
+
+/// In a section view: does this point of an edge have the cut face beside it? Where a hole opens in the edge it does not:
+/// the line there is the rim behind the cut, not the surface.
+pub(super) fn beside_cut(rt: &ViewRT, p: Pt) -> bool {
+    [0.0, 45.0, 90.0, 135.0, 180.0, 225.0, 270.0, 315.0].iter().any(|&a| on_cut_face(rt, g::polar(p, 0.7, a)) == Some(true))
 }
 
 /// Is the sheet point on a cut face (the section lining) of this section view? None when the view is no section, or a

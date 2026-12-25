@@ -3,24 +3,22 @@
 use std::collections::{HashMap, HashSet};
 
 use dimension_document::Map;
+use dimension_geom::geom2d::{self as g, Pt};
 use dimension_geom::num::round_nd;
 use dimension_geom::vec::dot;
 use dimension_sheet::drawing::item_id;
+use dimension_sheet::placed::Role;
 use dimension_sheet::value::text;
 use serde_json::Value;
 
-use super::{SheetCheck, is_dimension, plural};
+use super::{SheetCheck, plural};
 use crate::Finding;
-use crate::values::{frame_rows, group, is_set, kind, said, word, words};
+use crate::values::{frame_rows, group, is_set, kind, said, tolerance_is, word, words};
 
 /// Title block fields that a released drawing needs.
 const REQUIRED: [&str; 5] = ["title", "drawing_no", "material", "drawn_by", "drawn_date"];
 
 /// The tolerance of an item is of this kind.
-fn tolerance_is(item: &Map, kind: &str) -> bool {
-    group(item, "tolerance").is_some_and(|t| word(t, "type") == kind)
-}
-
 /// What an end of a dimension is attached to.
 fn end_key(anchor: &Map) -> String {
     let on = ["ref", "extent", "xy"].iter().find_map(|key| anchor.get(*key)).unwrap_or(&Value::Null);
@@ -89,6 +87,39 @@ impl SheetCheck<'_> {
         }
     }
 
+    /// The pitch of holes whose places a row of ordinates gives already, and the square angle that needs no dimension.
+    pub(super) fn needless(&mut self) {
+        const SAME: f64 = 0.02;
+        for item in self.sheet.items.iter().filter(|i| !is_set(i, "lost") && !tolerance_is(i, "reference")) {
+            let (id, view) = (item_id(item), word(item, "view"));
+            if kind(item) == "angular" && !is_set(item, "arc_length") && !group(item, "tolerance").is_some_and(|t| !["", "none"].contains(&word(t, "type"))) {
+                // ASME Y14.5 4.1: lines shown square to each other are square, within the general tolerance.
+                let square = self.by_id.get(id).and_then(|p| p.value).is_some_and(|v| (v - 90.0).abs() < 1e-4);
+                if square {
+                    let message = format!("{id} gives an angle of 90°. Lines that are drawn square to each other are square without a dimension.");
+                    self.found.push(Finding::warning("ANGLE_NOT_NEEDED", message).item(id).view(Some(view)).fix(format!("delete_item('{id}')")));
+                }
+                continue;
+            }
+            let Some(rt) = self.view(view).filter(|_| kind(item) == "linear" && ["h", "v"].contains(&word(item, "dir"))) else { continue };
+            let axis = usize::from(word(item, "dir") == "v");
+            let at = |anchor: &Map| self.layout.anchor(rt, anchor, None).ok().map(|p| p[axis]);
+            let ends = ["a", "b"].map(|key| group(item, key).filter(|a| !a.contains_key("extent")).and_then(at));
+            let [Some(a), Some(b)] = ends else { continue };
+            let row = |row: &&Map| kind(row) == "ordinate" && word(row, "view") == view && word(row, "dir") == word(item, "dir") && !is_set(row, "lost");
+            let gives = |row: &Map| {
+                let places: Vec<f64> = row.get("features").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_object).filter_map(at).collect();
+                [a, b].into_iter().all(|end| places.iter().any(|p| (p - end).abs() < SAME))
+            };
+            // Holes only: between edges a length may well say something of its own.
+            let holes = ["a", "b"].iter().all(|key| group(item, key).is_some_and(|a| rt.features().hole(word(a, "ref")).is_some()));
+            if let Some(first) = self.sheet.items.iter().filter(row).find(|r| holes && gives(r)) {
+                let message = format!("{id} gives the distance of holes whose places {} gives already.", item_id(first));
+                self.found.push(Finding::error("DUPLICATE_DIMENSION", message).item(id).view(Some(view)).other(item_id(first)).fix(format!("delete_item('{id}')")));
+            }
+        }
+    }
+
     /// What holds for the whole drawing.
     pub(super) fn content(&mut self) {
         let every: Vec<&Map> = self.drawing.sheets.iter().flat_map(|s| &s.items).collect();
@@ -97,6 +128,8 @@ impl SheetCheck<'_> {
         self.datums(&every, &frames);
         self.true_positions(&every, &frames);
         self.title_fields();
+        self.statements();
+        self.close_holes();
     }
 
     fn statistical(&mut self, every: &[&Map], frames: &[&Map]) {
@@ -163,24 +196,33 @@ impl SheetCheck<'_> {
         }
     }
 
+    /// Every hole a view shows as a circle has its centre marked, by lines through it in two directions.
     pub(super) fn center_marks(&mut self) {
-        if self.model.is_none() || self.is_assembly() {
-            return;
-        }
-        let views_with = |wanted: &dyn Fn(&str) -> bool| -> HashSet<&str> { self.sheet.items.iter().filter(|i| wanted(kind(i))).map(|i| word(i, "view")).collect() };
-        let marked = views_with(&|kind| ["centermark", "centerline", "bolt_circle"].contains(&kind));
-        let busy = views_with(&|kind| is_dimension(kind) || ["hole_callout", "thread"].contains(&kind));
         for (id, rt) in &self.layout.views {
-            if marked.contains(id.as_str()) || !busy.contains(id.as_str()) || !["standard", "auxiliary", "section", "detail"].contains(&rt.rec.kind.as_str()) {
+            if self.model.is_none() || !["standard", "auxiliary", "section", "detail"].contains(&rt.rec.kind.as_str()) {
                 continue;
             }
-            // Only the holes this view draws: a detail shows what lies in its circle, a half view one half, a removed
-            // section the cut face.
-            let round_on = rt.features().holes.iter().filter(|h| (dot(h.direction, rt.camera.eye).abs() - 1.0).abs() < 1e-6);
-            let shown = round_on.filter(|h| rt.shown_hole_radius(rt.geom.whole().project(h.entry), h.diameter / 2.0).is_some()).count();
-            if shown > 0 {
-                let message = format!("View {id} shows {shown} hole{} as circles and is dimensioned, but has no centre marks.", plural(shown));
-                self.found.push(Finding::warning("CENTER_MARK_MISSING", message).view(Some(id)).fix(format!("add_center_marks(view='{id}')")));
+            let mut bare: Vec<&str> = vec![];
+            let mut seen: Vec<Pt> = vec![];
+            for hole in rt.features().holes.iter().filter(|h| (dot(h.direction, rt.camera.eye).abs() - 1.0).abs() < 1e-6) {
+                let middle = rt.geom.whole().project(hole.entry);
+                let Some(radius) = rt.shown_hole_radius(middle, hole.diameter / 2.0) else { continue };
+                let q = rt.to_sheet(middle);
+                if radius * rt.scale < 0.8 || seen.iter().any(|p| g::dist(*p, q) < 0.05) {
+                    continue;
+                }
+                seen.push(q);
+                let through = self.layout.ann.near_box(g::box_grow([q[0], q[1], q[0], q[1]], 1.0)).into_iter();
+                let through = through.filter(|s| matches!(s.tag.role, Role::Center | Role::CenterSolid | Role::Cut) && g::cross(g::unit(g::sub(s.b, s.a)), g::sub(q, s.a)).abs() < 0.1);
+                let ways: Vec<Pt> = through.map(|s| g::unit(g::sub(s.b, s.a))).collect();
+                if !ways.iter().any(|a| ways.iter().any(|b| g::cross(*a, *b).abs() > 0.3)) {
+                    bare.push(&hole.id);
+                }
+            }
+            if !bare.is_empty() {
+                let targets = bare.iter().map(|h| format!("'{h}'")).collect::<Vec<_>>().join(", ");
+                let message = format!("View {id} shows {} as circle{} without a centre mark.", bare.join(", "), plural(bare.len()));
+                self.found.push(Finding::error("CENTER_MARK_MISSING", message).view(Some(id)).fix(format!("add_center_marks(view='{id}', features=[{targets}])")));
             }
         }
     }

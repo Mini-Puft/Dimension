@@ -3,6 +3,8 @@
 //! A block is laid out in its own frame (x right, y up, origin at the lower left corner) and then placed on the sheet
 //! with an anchor point and a rotation. It keeps the lettering it was measured with and is drawn in the same.
 
+use std::sync::Arc;
+
 use dimension_geom::geom2d::{self as g, Box2, Pt};
 use dimension_geom::num::{self, round0};
 
@@ -194,7 +196,7 @@ pub fn wrap_text(text: &str, height: f64, max_width: f64, lettering: &Lettering)
         let indent = " ".repeat(spaces_to(start, width(" ")));
         let mut current = String::new();
         let mut lead = head;
-        for word in body.split(' ') {
+        for word in words_of(body) {
             let trial = if current.is_empty() { word.to_string() } else { format!("{current} {word}") };
             if !current.is_empty() && start + width(&trial) > max_width {
                 out.push(lead + &current);
@@ -207,6 +209,26 @@ pub fn wrap_text(text: &str, height: f64, max_width: f64, lettering: &Lettering)
         out.push(lead + &current);
     }
     out.join("\n")
+}
+
+/// Words before a number or a letter that name one thing together with it: `Ra 3.2`, `ASME Y14.5`, `DETAIL B`.
+const HOLDS_NEXT: [&str; 15] = ["RA", "RZ", "ASME", "ISO", "DIN", "EN", "ANSI", "SHEET", "SCALE", "DETAIL", "SECTION", "VIEW", "DATUM", "NOTE", "REV"];
+
+/// The pieces a line may be broken between.
+fn words_of(body: &str) -> Vec<&str> {
+    let (mut pieces, mut from, mut at) = (Vec::new(), 0, 0);
+    let mut words = body.split(' ').peekable();
+    while let Some(word) = words.next() {
+        at += word.len();
+        let short = |next: &str| next.chars().any(|c| c.is_ascii_digit()) || next.trim_end_matches([',', '.', ';', ':']).chars().count() == 1;
+        let held = words.peek().is_some_and(|next| short(next)) && HOLDS_NEXT.contains(&word.trim_start_matches('(').to_uppercase().as_str());
+        if !held {
+            pieces.push(&body[from..at]);
+            from = at + 1;
+        }
+        at += 1;
+    }
+    pieces
 }
 
 /// `3.` or `12)`: digits, then a point or a bracket.
@@ -338,7 +360,7 @@ pub struct TextBlock {
     pub boxed: bool,
     pub width: f64,
     pub height: f64,
-    pub rows: Vec<Row>,
+    pub rows: Arc<Vec<Row>>,
     /// What a spacer stands for.
     label: Option<String>,
     lettering: Lettering,
@@ -411,7 +433,7 @@ impl TextBlock {
         let joined = rows.iter().filter(|r| r.merge().joins_next()).count() + (0..rows.len()).filter(|n| hangs(*n)).count();
         let gaps = rows.len().saturating_sub(1).saturating_sub(joined);
         let total = num::sum(rows.iter().map(|r| r.height)) + gap * gaps as f64;
-        let mut block = TextBlock { h: height, boxed: style.boxed, width: inner + 2.0 * pad, height: total + 2.0 * pad, rows: vec![], label: None, lettering: lettering.clone() };
+        let mut block = TextBlock { h: height, boxed: style.boxed, width: inner + 2.0 * pad, height: total + 2.0 * pad, rows: Arc::default(), label: None, lettering: lettering.clone() };
         let mut y = block.height - pad;
         for n in 0..rows.len() {
             let next_hangs = rows.get(n + 1).is_some_and(|r| r.merge() == Merge::Hang);
@@ -428,14 +450,14 @@ impl TextBlock {
             let touching = row.merge().joins_next() || (row.is_frame() && next_hangs);
             y -= row.height + if touching { 0.0 } else { gap };
         }
-        block.rows = rows;
+        block.rows = Arc::new(rows);
         block
     }
 
     /// A rectangle kept free for a drawn symbol, without any lettering. `label` is what it reads as.
     pub fn spacer(width: f64, height: f64, text_height: f64, label: &str, lettering: &Lettering) -> Self {
         let row = Row { kind: RowKind::Text { fragments: vec![] }, width, height, above: 0.0, x: 0.0, plain_x: 0.0, top: height, bottom: 0.0, mid: 0.0 };
-        TextBlock { h: text_height, boxed: false, width, height, rows: vec![row], label: Some(label.into()), lettering: lettering.clone() }
+        TextBlock { h: text_height, boxed: false, width, height, rows: Arc::new(vec![row]), label: Some(label.into()), lettering: lettering.clone() }
     }
 
     /// What the block says, one line for each row.
@@ -478,9 +500,14 @@ impl TextBlock {
             BlockAnchor::TopLeft => [0.0, h],
             BlockAnchor::FirstLeft => left(self.rows.first()),
             BlockAnchor::FirstRight => right(self.rows.first()),
-            BlockAnchor::LastLeft => left(self.rows.last()),
-            BlockAnchor::LastRight => right(self.rows.last()),
+            BlockAnchor::LastLeft => left(self.last_lettered()),
+            BlockAnchor::LastRight => right(self.last_lettered()),
         }
+    }
+
+    /// The last row a leader may start from: not a datum symbol that hangs under the lettering.
+    fn last_lettered(&self) -> Option<&Row> {
+        self.rows.iter().rev().find(|r| !matches!(r.kind, RowKind::Frame { merge: Merge::Hang, .. })).or(self.rows.last())
     }
 
     /// The block on the sheet, with its anchor at `point`, turned by so many degrees.
@@ -529,6 +556,23 @@ impl PlacedText {
 
     pub fn bounds(&self, grow: f64) -> Box2 {
         g::box_of(&self.polygon(grow))
+    }
+
+    /// The same without the room that is left above the first row for a drawn symbol.
+    pub fn lettering(&self) -> [Pt; 4] {
+        let room = self.block.rows.first().map_or(0.0, |row| row.above);
+        let [a, b, c, d] = self.polygon(0.0);
+        let down = g::mul(g::unit(g::sub(a, d)), room);
+        [a, b, g::add(c, down), g::add(d, down)]
+    }
+
+    /// Whether a line runs through one of the rows, each taken only as wide as its own lettering.
+    pub fn row_hit(&self, a: Pt, b: Pt, grow: f64) -> bool {
+        self.block.rows.iter().any(|row| {
+            let (low, high) = (row.top.min(row.bottom) - grow, row.top.max(row.bottom) + grow);
+            let (left, right) = (row.x - grow, row.x + row.width + grow);
+            g::seg_poly_hit(a, b, &[[left, low], [right, low], [right, high], [left, high]].map(|p| self.at(p)))
+        })
     }
 
     pub fn center(&self) -> Pt {
@@ -734,7 +778,7 @@ mod tests {
             assert!(block.width <= 45.0 && wrapped.lines().count() > 6, "{wrapped}");
             assert_eq!((block.rows[0].x, block.rows[0].plain_x), (0.0, 0.0));
             let point = width("10.").max(width("11."));
-            for (line, row) in wrapped.lines().zip(&block.rows).skip(1) {
+            for (line, row) in wrapped.lines().zip(block.rows.iter()).skip(1) {
                 let (lead, start) = match number_of(line) {
                     Some(number) => (width(number), point),
                     None => (width(&line[..line.len() - line.trim_start().len()]), point + width(" ")),

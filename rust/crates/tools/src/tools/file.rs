@@ -227,6 +227,11 @@ pub fn tools() -> Vec<Tool> {
                     let waiting = marks::summary(&s.doc.marks()?);
                     out.insert("review_notes".into(), format!("{waiting}. The export does not show them. Finish the review (list_markups) before sending this out, unless the person asked for it now.").into());
                 }
+                // What is sent out should have passed every rule: said here too, for whoever did not ask.
+                let open = dimension_review::check_finished(&mut s.doc, a.word("sheet")).unwrap_or_default().iter().filter(|f| f.severity == Severity::Error).count();
+                if open > 0 && !a.yes("markups") {
+                    out.insert("not_finished".into(), format!("check_drawing still finds {open} error{}: fix them and export again.", if open == 1 { "" } else { "s" }).into());
+                }
                 if paths::ending(&target) == "png"
                     && let Some(width) = written.first().and_then(|p| png_width(p))
                 {
@@ -312,7 +317,7 @@ pub fn tools() -> Vec<Tool> {
                             doc.drawing.template.defaults.insert("sheet".into(), format!("{page} OF {total}").into());
                         }
                         scenes.push(doc.scene(Some(&id), false)?);
-                        let errors = dimension_review::check(doc, Some(&id))?.iter().filter(|f| f.severity == Severity::Error).count();
+                        let errors = dimension_review::check_finished(doc, Some(&id))?.iter().filter(|f| f.severity == Severity::Error).count();
                         pages.push(json!({"page": page, "drawing": name, "sheet": id, "errors": errors}));
                     }
                 }

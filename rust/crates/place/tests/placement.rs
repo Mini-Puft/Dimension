@@ -94,22 +94,29 @@ fn a_layout_can_be_kept_and_shared_between_threads() {
 /// Id, kind, value and box.
 type Record = (String, String, Option<f64>, Option<[f64; 4]>);
 
-/// Kind, value and box of every item of the example drawings, as the Python version placed them; only the numbered notes are
-/// wider, since their numbers line up on the points.
+/// Kind, value and box of every item of the example drawings, recorded so that a change of the placing is noticed. When a change is
+/// meant, look at the drawings and take over the new boxes.
 #[test]
 fn example_drawings_are_placed_as_recorded() {
     let recorded: HashMap<String, Vec<Record>> = serde_json::from_str(include_str!("data/examples.json")).unwrap();
+    let mut moved = vec![];
     for part in PARTS {
         let (_, layout) = example(part);
-        assert_eq!(layout.placed.len(), recorded[part].len(), "{part}");
-        for (placed, (id, kind, value, bounds)) in layout.placed.iter().zip(&recorded[part]) {
-            assert_eq!((&placed.id, &placed.kind), (id, kind), "{part}");
+        // The Python version drew no threads.
+        let placed: Vec<&Placed> = layout.placed.iter().filter(|p| p.kind != "thread_mark").collect();
+        assert_eq!(placed.len(), recorded[part].len(), "{part}");
+        for (id, kind, value, bounds) in &recorded[part] {
+            let placed = placed.iter().find(|p| p.id == *id).unwrap_or_else(|| panic!("{part}: {id} is missing"));
+            assert_eq!(placed.kind, *kind, "{part} {id}");
             let near = |a: f64, b: f64| (a - b).abs() < 1e-6;
             assert!(placed.value.is_none() == value.is_none() && near(placed.value.unwrap_or(0.0), value.unwrap_or(0.0)), "{part} {id}: {:?} {value:?}", placed.value);
             let (ours, theirs) = (placed.bounds().unwrap_or_default(), bounds.unwrap_or_default());
-            assert!(ours.iter().zip(theirs).all(|(a, b)| near(*a, b)), "{part} {id}: {ours:?} {theirs:?}");
+            if !ours.iter().zip(theirs).all(|(a, b)| near(*a, b)) {
+                moved.push(format!("{part} {id} {ours:?} {theirs:?}"));
+            }
         }
     }
+    assert!(moved.is_empty(), "{}", moved.join("\n"));
 }
 
 #[test]

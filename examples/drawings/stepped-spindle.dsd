@@ -159,8 +159,8 @@ sheets:
     kind: standard
     direction: top
     center:
-    - 171.0
-    - 214.0
+    - 178.6
+    - 213.7
     scale: 1.0
     show_hidden: false
     label: BV1
@@ -184,8 +184,8 @@ sheets:
     kind: section
     direction: top
     center:
-    - 85.0
-    - 78.0
+    - 109.2
+    - 81.0
     scale: 1.5
     show_hidden: false
     label: A
@@ -212,8 +212,8 @@ sheets:
     kind: section
     direction: top
     center:
-    - 195.0
-    - 78.0
+    - 210.0
+    - 80.1
     scale: 1.5
     show_hidden: false
     label: B
@@ -240,8 +240,8 @@ sheets:
     kind: isometric
     direction: iso
     center:
-    - 356.0
-    - 198.0
+    - 353.8
+    - 187.2
     scale: 0.56
     show_hidden: false
     shaded: true
@@ -337,9 +337,7 @@ sheets:
         - -0.0
         - 1.0
     dir: h
-    side: bottom
     id: d1
-    offset: 18.0
   - type: linear
     view: V1
     a:
@@ -539,9 +537,7 @@ sheets:
         - -0.0
         - -0.0
     dir: h
-    side: bottom
     id: d5
-    offset: 34.0
   - type: linear
     view: V1
     a:
@@ -601,7 +597,7 @@ sheets:
     dir: h
     side: bottom
     id: d6
-    offset: 34.0
+    offset: 14.0
   - type: linear
     view: V1
     a:
@@ -814,9 +810,9 @@ sheets:
     b:
       extent: right
     dir: h
-    side: bottom
+    side: top
     id: d10
-    offset: 34.0
+    offset: 14.0
   - type: linear
     view: V1
     a:
@@ -887,9 +883,8 @@ sheets:
       type: fit
       fit: k6
     id: d12
-    angle: 75.0
+    angle: 45.0
     length: 30.0
-    variant: out
   - type: diameter
     view: V1
     target:
@@ -948,9 +943,6 @@ sheets:
       type: fit
       fit: h6
     id: d13
-    angle: 70.0
-    length: 20.0
-    variant: out
   - type: diameter
     view: V1
     target:
@@ -1009,9 +1001,6 @@ sheets:
       type: fit
       fit: f7
     id: d14
-    angle: 60.0
-    length: 18.0
-    variant: out
   - type: gdt
     characteristic: circular_runout
     tolerance: '0.02'
@@ -1176,9 +1165,6 @@ sheets:
           radius: 7.0
     text: ⌀14 X 1.2
     id: n3
-    angle: 300.0
-    length: 14.0
-    variant: out
   - type: leader_note
     view: V1
     target:
@@ -1212,9 +1198,6 @@ sheets:
 
       M8x1.25 - 6H ↧ 16'
     id: n4
-    angle: 250.0
-    length: 18.0
-    variant: out
   - type: hole_callout
     view: V1
     ref: BV1:H1
@@ -1231,9 +1214,6 @@ sheets:
       diameter: 4.0
     count: 1
     id: c1
-    angle: 115.0
-    length: 26.0
-    variant: out
   - type: chamfer
     view: V1
     target:
@@ -1297,9 +1277,6 @@ sheets:
           radius: 15.0
     text: ⌲ 1:10
     id: n6
-    angle: 300.0
-    length: 12.0
-    variant: out
   - type: chamfer
     view: V1
     target:
@@ -1451,15 +1428,19 @@ sheets:
   - type: note
     text: 'NOTES:
 
-      1. BREAK SHARP EDGES 0.2 MAX
+      1. DIMENSIONS IN MILLIMETERS
 
-      2. UNLESS NOTED: Ra 3.2, TOLERANCE ±0.1
+      2. DIMENSIONING AND TOLERANCING PER ASME Y14.5-2018
 
-      3. KEYSEAT ENDS FULL RADIUS'
+      3. UNLESS NOTED: LINEAR ±0.1, ANGLES ±0.5°, FINISH Ra 3.2
+
+      4. BREAK SHARP EDGES 0.2 MAX
+
+      5. KEYSEAT ENDS FULL RADIUS'
     x: 285.0
     y: 88.0
     anchor: top_left
-    max_width: 120.0
+    max_width: 119.0
     id: notes
 counters:
   V: 4

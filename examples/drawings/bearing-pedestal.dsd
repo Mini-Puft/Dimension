@@ -159,25 +159,25 @@ sheets:
     kind: standard
     direction: front
     center:
-    - 122.0
-    - 98.0
-    scale: 1.0
+    - 129.9
+    - 99.4
+    scale: 0.5
     show_hidden: false
   - id: V2
     kind: standard
     direction: top
     center:
-    - 122.0
-    - 218.0
-    scale: 1.0
+    - 129.9
+    - 216.0
+    scale: 0.5
     show_hidden: false
   - id: V3
     kind: section
     direction: front
     center:
-    - 272.0
-    - 98.0
-    scale: 1.0
+    - 252.1
+    - 99.4
+    scale: 0.5
     show_hidden: false
     label: A
     parent: V1
@@ -202,57 +202,12 @@ sheets:
     kind: isometric
     direction: iso
     center:
-    - 345.0
-    - 222.0
-    scale: 0.8
+    - 319.7
+    - 201.6
+    scale: 0.5
     show_hidden: false
     shaded: true
   items:
-  - type: centerline
-    view: V1
-    ref: H1
-    sig:
-      kind: hole
-      entry:
-      - 0.0
-      - 0.0
-      - 100.0
-      direction:
-      - 0.0
-      - 0.0
-      - -1.0
-      diameter: 5.0
-    id: m1
-  - type: centerline
-    view: V1
-    ref: H2
-    sig:
-      kind: hole
-      entry:
-      - -62.0
-      - 0.0
-      - 0.0
-      direction:
-      - 0.0
-      - 0.0
-      - 1.0
-      diameter: 6.0
-    id: m2
-  - type: centerline
-    view: V1
-    ref: H3
-    sig:
-      kind: hole
-      entry:
-      - 62.0
-      - 0.0
-      - 0.0
-      direction:
-      - 0.0
-      - 0.0
-      - 1.0
-      diameter: 6.0
-    id: m3
   - type: centermark
     view: V1
     ref: H8
@@ -373,66 +328,6 @@ sheets:
       - -1.0
       diameter: 11.0
     id: m11
-  - type: centerline
-    view: V2
-    ref: H8
-    sig:
-      kind: hole
-      entry:
-      - 0.0
-      - -25.0
-      - 60.0
-      direction:
-      - 0.0
-      - 1.0
-      - 0.0
-      diameter: 47.0
-    id: m12
-  - type: centerline
-    view: V3
-    ref: A:H1
-    sig:
-      kind: hole
-      entry:
-      - -62.0
-      - 0.0
-      - 0.0
-      direction:
-      - 0.0
-      - 0.0
-      - 1.0
-      diameter: 6.0
-    id: m13
-  - type: centerline
-    view: V3
-    ref: A:H2
-    sig:
-      kind: hole
-      entry:
-      - -62.0
-      - -18.0
-      - 18.0
-      direction:
-      - -0.0
-      - -0.0
-      - -1.0
-      diameter: 11.0
-    id: m14
-  - type: centerline
-    view: V3
-    ref: A:H3
-    sig:
-      kind: hole
-      entry:
-      - -62.0
-      - 18.0
-      - 18.0
-      direction:
-      - -0.0
-      - -0.0
-      - -1.0
-      diameter: 11.0
-    id: m15
   - type: centerline
     view: V3
     ref: H8
@@ -722,41 +617,6 @@ sheets:
   - type: linear
     view: V2
     a:
-      ref: H5
-      at: auto
-      sig:
-        kind: hole
-        entry:
-        - -62.0
-        - 18.0
-        - 18.0
-        direction:
-        - 0.0
-        - 0.0
-        - -1.0
-        diameter: 11.0
-    b:
-      ref: H7
-      at: auto
-      sig:
-        kind: hole
-        entry:
-        - 62.0
-        - 18.0
-        - 18.0
-        direction:
-        - 0.0
-        - 0.0
-        - -1.0
-        diameter: 11.0
-    dir: h
-    side: top
-    tolerance:
-      type: basic
-    id: d9
-  - type: linear
-    view: V2
-    a:
       ref: H4
       at: auto
       sig:
@@ -970,7 +830,7 @@ sheets:
           - 60.0
           radius: 23.5
     machining: required
-    ra: '1.6'
+    ra: '0.8'
     id: g5
   - type: chamfer
     view: V3
@@ -994,23 +854,177 @@ sheets:
         length: 1.4135
     text: 1 X 45°
     id: n1
+  - type: linear
+    view: V2
+    a:
+      extent: left
+    b:
+      ref: H5
+      at: auto
+      sig:
+        kind: hole
+        entry:
+        - -62.0
+        - 18.0
+        - 18.0
+        direction:
+        - 0.0
+        - 0.0
+        - -1.0
+        diameter: 11.0
+    dir: h
+    side: bottom
+    id: d14
+  - type: linear
+    view: V2
+    a:
+      ref: H5
+      at: auto
+      sig:
+        kind: hole
+        entry:
+        - -62.0
+        - 18.0
+        - 18.0
+        direction:
+        - 0.0
+        - 0.0
+        - -1.0
+        diameter: 11.0
+    b:
+      ref: H1
+      at: auto
+      sig:
+        kind: hole
+        entry:
+        - 0.0
+        - 0.0
+        - 100.0
+        direction:
+        - 0.0
+        - 0.0
+        - -1.0
+        diameter: 5.0
+    dir: h
+    side: top
+    id: d15
+    tolerance:
+      type: basic
+  - type: linear
+    view: V2
+    a:
+      ref: H1
+      at: auto
+      sig:
+        kind: hole
+        entry:
+        - 0.0
+        - 0.0
+        - 100.0
+        direction:
+        - 0.0
+        - 0.0
+        - -1.0
+        diameter: 5.0
+    b:
+      ref: H7
+      at: auto
+      sig:
+        kind: hole
+        entry:
+        - 62.0
+        - 18.0
+        - 18.0
+        direction:
+        - 0.0
+        - 0.0
+        - -1.0
+        diameter: 11.0
+    dir: h
+    side: top
+    id: d16
+    tolerance:
+      type: basic
+  - type: linear
+    view: V2
+    a:
+      ref: H2
+      at: auto
+      sig:
+        kind: hole
+        entry:
+        - -62.0
+        - 0.0
+        - 0.0
+        direction:
+        - 0.0
+        - 0.0
+        - 1.0
+        diameter: 6.0
+    b:
+      ref: H5
+      at: auto
+      sig:
+        kind: hole
+        entry:
+        - -62.0
+        - 18.0
+        - 18.0
+        direction:
+        - 0.0
+        - 0.0
+        - -1.0
+        diameter: 11.0
+    dir: v
+    side: left
+    id: d17
+    tolerance:
+      type: basic
+  - type: gdt
+    characteristic: position
+    tolerance: '0.05'
+    datums:
+    - A
+    - B
+    - C
+    diameter_zone: true
+    'on': c3
+    view: V2
+    id: g6
   - type: note
     text: 'NOTES:
 
-      1. BREAK SHARP EDGES 0.3 MAX
+      1. DIMENSIONS IN MILLIMETERS
 
-      2. FINISH Ra 3.2 UNLESS NOTED
+      2. DIMENSIONING AND TOLERANCING PER ASME Y14.5-2018
 
-      3. TOLERANCE ±0.2 UNLESS NOTED'
+      3. UNLESS NOTED: LINEAR ±0.2, ANGLES ±0.5°, FINISH Ra 3.2
+
+      4. SPOTFACE FINISH Ra 6.3
+
+      5. BREAK SHARP EDGES 0.3 MAX'
     x: 322.0
     y: 80.0
     anchor: top_left
     max_width: 82.0
     id: notes
+  - type: centerline
+    view: V3
+    ref: H1
+    p1:
+    - 0.0
+    - 0.0
+    - 100.0
+    p2:
+    - 0.0
+    - 0.0
+    - 83.366643
+    radius: 6.0
+    id: m17
 counters:
   V: 4
-  m: 16
-  d: 13
+  m: 17
+  d: 17
   c: 4
-  g: 5
+  g: 6
   n: 1

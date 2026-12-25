@@ -54,6 +54,10 @@ impl Layout {
             "symmetry" => {
                 let through = if on(item, "through") { rt.from_sheet(self.item_anchor(rt, item, "through", None)?) } else { [0.0, 0.0] };
                 symmetry_lines(&mut placed, rt, word(item, "axis", "vertical") == "vertical", through);
+                let across: Vec<_> = placed.lines.extract_if(.., |(_, role)| *role == Role::Center).collect();
+                for (line, role) in across {
+                    placed.lines.extend(self.off_other_lines(&placed.id, line[0], line[1], 1.0).into_iter().map(|(a, b)| (vec![a, b], role)));
+                }
             }
             "drf" => self.draw_axes(rt, item, &mut placed)?,
             "level" => self.draw_level(rt, item, &mut placed)?,
@@ -189,6 +193,8 @@ impl Layout {
                 strokes.push((at(-dash - gap), at(-arm)));
             }
         }
+        // Where a cutting line or a centre line runs already it takes the place of the mark's strokes.
+        let strokes = strokes.into_iter().flat_map(|(a, b)| self.off_other_lines(&placed.id, a, b, 0.0)).collect::<Vec<_>>();
         for (a, b) in strokes {
             if rt.clip.is_none() && rt.half_plane().is_none() {
                 placed.lines.push((vec![a, b], Role::CenterSolid));
@@ -219,7 +225,7 @@ impl Layout {
             // The line runs a little past the feature, but not past the edge of a detail or the dividing line of a half view.
             let from = if g::dist(q0, a) > 1e-9 { p0 } else { g::add(p0, g::mul(d, -OVER)) };
             let to = if g::dist(q1, b) > 1e-9 { p1 } else { g::add(p1, g::mul(d, OVER)) };
-            placed.lines.push((vec![from, to], Role::Center));
+            placed.lines.extend(self.off_other_lines(&placed.id, from, to, 1.0).into_iter().map(|(p, q)| (vec![p, q], Role::Center)));
         }
         Ok(Some(placed).filter(|p| !p.lines.is_empty()))
     }

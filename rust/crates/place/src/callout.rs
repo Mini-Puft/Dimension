@@ -5,11 +5,11 @@ use std::sync::LazyLock;
 use dimension_geom::body::FaceKind;
 use dimension_geom::features::{Hole, HoleStep, Pattern};
 use dimension_geom::num::{order, round_nd, round0};
-use dimension_sheet::style::{Style, ToleranceText, Units, fmt_angle, fmt_length, tolerance_fragments};
+use dimension_sheet::style::{DecimalMarker, Standard, Style, ToleranceText, Units, fmt_angle, fmt_length, tolerance_fragments};
 use dimension_sheet::textblock::{Fragment, Line};
 use dimension_sheet::value::{int, text, truthy};
 use dimension_sheet::{Map, Result};
-use regex::Regex;
+use regex::{Captures, Regex};
 
 use crate::item::{group, list, number, on, said};
 use crate::pen::{Pen, text_line};
@@ -19,16 +19,28 @@ pub(crate) fn count_of(item: &Map) -> Result<Option<i64>> {
     Ok(dimension_sheet::value::filled(item, "count").map(int).transpose()?)
 }
 
+/// How often a feature occurs, as this standard letters it: `4X ` for ASME, `4x ` for ISO.
+pub(crate) fn counted(count: i64, style: &Style) -> String {
+    if style.standard == Standard::Iso { format!("{count}x ") } else { format!("{count}X ") }
+}
+
+/// Words typed by hand with their counts and threads lettered like those the program writes.
+pub(crate) fn house_words(text: &str, style: &Style) -> String {
+    static COUNT: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?m)^(\d+)\s?[xX×]\s?([⌀RM□S]|\d+(?:[.,]\d+)? ?[xX×] ?\d+°)").expect("fixed pattern"));
+    let sign = if style.standard == Standard::Iso { "x" } else { "X" };
+    thread_name(&COUNT.replace_all(text, format!("${{1}}{sign} ${{2}}").as_str()), style)
+}
+
 /// The lines that call out a hole: size, depth, enlargements, countersink, and where the holes of a pattern sit.
 pub fn hole_callout_lines(hole: &Hole, item: &Map, pen: &Pen, pattern: Option<&Pattern>) -> Result<Vec<Line>> {
     let style = &pen.style;
     let count = count_of(item)?;
-    let lead = count.filter(|&n| n > 1).map(|n| format!("{n}X ")).unwrap_or_default();
+    let lead = count.filter(|&n| n > 1).map(|n| counted(n, style)).unwrap_or_default();
     let thread = said(item, "thread");
     let thread_depth = number(item, "thread_depth")?;
     let shows_drill = on(item, "show_drill");
     let mut first = match &thread {
-        Some(thread) => vec![Fragment::text(format!("{lead}{thread}"))],
+        Some(thread) => vec![Fragment::text(format!("{lead}{}", thread_name(thread, style)))],
         None => tolerance_fragments(hole.diameter, style, group(item, "tolerance"), ToleranceText { prefix: &format!("{lead}⌀"), ..Default::default() }, &pen.fits)?,
     };
     if let Some(said) = said(item, "depth_text") {
@@ -40,6 +52,10 @@ pub fn hole_callout_lines(hole: &Hole, item: &Map, pen: &Pen, pattern: Option<&P
     } else if let Some(depth) = hole.depth {
         let depth = thread_depth.filter(|_| thread.is_some()).unwrap_or(depth);
         first.push(Fragment::text(format!(" ↧ {}", depth_text(depth, style))));
+    }
+    if thread.is_some() && group(item, "tolerance").is_some_and(|t| t.get("type").is_some_and(|k| k == "reference")) {
+        first.insert(0, Fragment::text("("));
+        first.push(Fragment::text(")"));
     }
     let mut lines = Vec::new();
     // A tapped port whose tap drill is the wider mouth of a narrower drilling (a gallery behind a threaded port): the
@@ -146,8 +162,22 @@ fn depth_text(depth_mm: f64, style: &Style) -> String {
 const COARSE: [(f64, f64); 16] =
     [(1.6, 0.35), (2.0, 0.4), (2.5, 0.45), (3.0, 0.5), (4.0, 0.7), (5.0, 0.8), (6.0, 1.0), (8.0, 1.25), (10.0, 1.5), (12.0, 1.75), (14.0, 2.0), (16.0, 2.0), (20.0, 2.5), (24.0, 3.0), (30.0, 3.5), (36.0, 4.0)];
 
-/// Tap drill for a thread designation, metric (M8x1.25, M6) or unified (3/4-16 UNF, #10-24, 1/4-20 UNC).
+/// A thread as this standard letters it. ASME puts a capital X between size and pitch, like everywhere else (M6 X 1).
+pub(crate) fn thread_name(thread: &str, style: &Style) -> String {
+    static PITCH: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?m)^((?:\d+[xX] )?M\s*\d+(?:[.,]\d+)?)\s*[xX×]\s*(\d)").expect("fixed pattern"));
+    static SIZE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\bM\s?\d+(?:[.,]\d+)?(?:\s*[xX×]\s*\d+(?:[.,]\d+)?)?").expect("fixed pattern"));
+    // The decimals of a metric thread are written like all others on the drawing.
+    let marker = if style.decimal_marker == DecimalMarker::Comma { "," } else { "." };
+    let thread = SIZE.replace_all(thread, |m: &Captures| m[0].replace([',', '.'], marker));
+    if style.standard == Standard::Iso { thread.into_owned() } else { PITCH.replace(thread.trim(), "$1 X $2").into_owned() }
+}
+
 fn tap_drill_mm(thread: &str) -> Option<f64> {
+    thread_size(thread).map(|(_, tap)| tap)
+}
+
+/// Major diameter and tap drill for a thread designation, metric (M8x1.25, M6) or unified (3/4-16 UNF, #10-24, 1/4-20 UNC).
+pub(crate) fn thread_size(thread: &str) -> Option<(f64, f64)> {
     static METRIC: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^M\s*(\d+(?:[.,]\d+)?)(?:\s*[xX×]\s*(\d+(?:[.,]\d+)?))?").expect("fixed pattern"));
     static UNIFIED: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^(#\d+|\d+\s+\d+/\d+|\d+/\d+|\d+(?:\.\d+)?)\s*-\s*(\d+)").expect("fixed pattern"));
     let thread = thread.trim();
@@ -155,7 +185,7 @@ fn tap_drill_mm(thread: &str) -> Option<f64> {
         let part = |n: usize| m.get(n).and_then(|p| p.as_str().replace(',', ".").parse::<f64>().ok());
         let major = part(1)?;
         let pitch = part(2).or_else(|| COARSE.iter().find(|(d, _)| *d == major).map(|(_, pitch)| *pitch))?;
-        return (pitch != 0.0).then_some(major - pitch);
+        return (pitch != 0.0).then_some((major, major - pitch));
     }
     let m = UNIFIED.captures(thread)?;
     let (size, per_inch) = (&m[1], m[2].parse::<f64>().ok().filter(|&n| n != 0.0)?);
@@ -172,5 +202,5 @@ fn tap_drill_mm(thread: &str) -> Option<f64> {
     } else {
         size.parse().ok()?
     };
-    Some((major - 1.0 / per_inch) * 25.4)
+    Some((major * 25.4, (major - 1.0 / per_inch) * 25.4))
 }

@@ -56,13 +56,15 @@ pub struct View {
     pub half: String,
     /// Broken view: `[{axis: h | v, from: a, to: b}]` in view mm.
     pub breaks: Option<Value>,
+    /// The same view drawn once more, to carry a part of its dimensions: `{view: V1, for: ANGLES}`.
+    pub repeats: Option<Value>,
     /// Entries of the file this version does not know.
     pub extra: Map,
 }
 
-const VIEW_KEYS: [&str; 21] = [
+const VIEW_KEYS: [&str; 22] = [
     "id", "kind", "direction", "center", "scale", "rotation", "show_hidden", "shaded", "tangent_edges", "lines", "label", "parent", "eye", "up", "cut", "detail", "line_weight", "overlays",
-    "breaks", "half", "unhatched",
+    "breaks", "half", "unhatched", "repeats",
 ];
 
 /// Entries of a group that are none of the known ones.
@@ -118,8 +120,16 @@ impl View {
             unhatched: None,
             half: String::new(),
             breaks: None,
+            repeats: None,
             extra: Map::new(),
         }
+    }
+
+    /// The view this one repeats, and what for.
+    pub fn repeated(&self) -> Option<(&str, &str)> {
+        let repeats = self.repeats.as_ref()?;
+        let said = |key: &str| repeats.get(key).and_then(Value::as_str);
+        Some((said("view")?, said("for").unwrap_or("")))
     }
 
     /// As the file has it: what is as usual is left out.
@@ -160,6 +170,7 @@ impl View {
             ("breaks", self.breaks.as_ref()),
             ("half", Some(&half)),
             ("unhatched", self.unhatched.as_ref()),
+            ("repeats", self.repeats.as_ref()),
         ];
         for (key, value) in rest {
             if let Some(value) = value.filter(|v| truthy(v)) {
@@ -205,6 +216,7 @@ impl View {
             unhatched: any("unhatched"),
             half: said("half", ""),
             breaks: any("breaks"),
+            repeats: any("repeats"),
             extra: unknown(data, &VIEW_KEYS),
         })
     }

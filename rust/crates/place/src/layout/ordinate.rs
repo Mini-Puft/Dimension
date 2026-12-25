@@ -46,14 +46,18 @@ impl Layout {
         let mut rows: Vec<Row> = prep.pts.iter().zip(self.ordinate_texts(prep)?).map(row).collect();
         rows.sort_by(|a, b| order(&a.t, &b.t));
         let mut at: Vec<f64> = rows.iter().map(|r| r.t).collect();
-        spread(&mut at, style.text_h + 1.6);
+        // Values, boxed or not, keep clear of each other by more than half a letter.
+        let letters = self.pen.line("0", style.text_h);
+        let high = if basic { self.pen.boxed_line("0", style.text_h).height } else { letters.height };
+        spread(&mut at, high + 0.28 * style.text_h + 0.85 * style.text_h);
 
         let mut placed = Placed::new(item_id(&prep.item), "ordinate", Some(&rt.id));
         for (r, &t) in rows.iter().zip(&at) {
             let end = g::add(r.foot, g::mul(d, t - r.t));
             let out = |from: Pt, by: f64| g::add(from, g::mul(outward, by));
             let u = if g::dist(r.foot, r.p) > 1e-9 { g::unit(g::sub(r.foot, r.p)) } else { outward };
-            let mut line = vec![g::add(r.p, g::mul(u, style.ext_gap))];
+            let start = if g::dist(r.foot, r.p) > 1e-9 { self.extension_start(&rt.id, r.p, r.foot) } else { style.ext_gap };
+            let mut line = vec![g::add(r.p, g::mul(u, start))];
             if (t - r.t).abs() >= 1e-6 {
                 line.extend([out(r.foot, -6.0), out(end, -2.5)]); // a jog to where its label found room
             }

@@ -163,7 +163,9 @@
    "tools": [
     "set_view"
    ],
-   "checks": [],
+   "checks": [
+    "EDGE_NOT_SHOWN"
+   ],
    "sources": [
     {
      "document": "dimension-manual",
@@ -463,7 +465,9 @@
    "tools": [
     "add_detail_view"
    ],
-   "checks": [],
+   "checks": [
+    "DETAIL_SAYS_NOTHING"
+   ],
    "sources": [
     {
      "document": "dimension-manual",
@@ -834,7 +838,8 @@
    "checks": [
     "SPACING_FIRST",
     "SPACING_STACK",
-    "EXT_CROSSES_DIMLINE"
+    "EXT_CROSSES_DIMLINE",
+    "DIM_FAR"
    ],
    "sources": [
     {
@@ -885,7 +890,10 @@
    "checks": [
     "DIMLINE_CROSSES_PART",
     "DIMLINES_CROSS",
-    "EXT_CROSSES_PART"
+    "EXT_CROSSES_PART",
+    "EXT_NO_GAP",
+    "LINES_COINCIDE",
+    "EXT_LONG"
    ],
    "sources": [
     {
@@ -1016,7 +1024,8 @@
     "check_coverage"
    ],
    "checks": [
-    "HOLE_NOT_CALLED_OUT"
+    "HOLE_NOT_CALLED_OUT",
+    "NOT_FULLY_DIMENSIONED"
    ],
    "sources": [
     {
@@ -1077,7 +1086,10 @@
     "set_tolerance",
     "add_linear_dimension"
    ],
-   "checks": [],
+   "checks": [
+    "ONLY_FOR_INFORMATION",
+    "CLOSED_CHAIN"
+   ],
    "sources": [
     {
      "document": "dimension-manual",
@@ -1388,7 +1400,11 @@
     "LEADER_CROSSES_TEXT",
     "LEADER_CROSSES_PART",
     "LEADER_THROUGH_PART",
-    "LEADER_LONG"
+    "LEADER_LONG",
+    "LEADER_SHORT",
+    "ARROW_ON_NOTHING",
+    "LEADER_ALONG_LINE",
+    "ARROW_AT_CORNER"
    ],
    "sources": [
     {
@@ -1437,7 +1453,8 @@
     "add_angular_dimension"
    ],
    "checks": [
-    "EXT_CROSSES_PART"
+    "EXT_CROSSES_PART",
+    "ANGLE_NOT_NEEDED"
    ],
    "sources": [
     {
@@ -1600,7 +1617,9 @@
    "tools": [
     "add_thread_callout"
    ],
-   "checks": [],
+   "checks": [
+    "THREAD_NOT_SHOWN"
+   ],
    "sources": [
     {
      "document": "dimension-manual",
@@ -1637,13 +1656,15 @@
    "id": "center-lines",
    "topic": "lines",
    "title": "Centre marks on every circle, centre lines on every axis",
-   "rule": "Every hole and round feature gets a centre mark where it shows as a circle and a centre line where it shows from the side. Centre lines run a little past the outline and can serve as extension lines.",
+   "rule": "Every hole and round feature gets a centre mark where it shows as a circle and a centre line where it shows from the side. Centre lines run a little past the outline and can serve as extension lines. A view that does not show a hole has no centre line for it.",
    "tools": [
     "add_center_marks",
     "add_symmetry_marks"
    ],
    "checks": [
-    "CENTER_MARK_MISSING"
+    "CENTER_MARK_MISSING",
+    "CENTER_LINE_MISSING",
+    "CENTER_LINE_ON_NOTHING"
    ],
    "sources": [
     {
@@ -2052,7 +2073,8 @@
     "set_tolerance"
    ],
    "checks": [
-    "POSITION_NOT_BASIC"
+    "POSITION_NOT_BASIC",
+    "LOCATION_NOT_TOLERANCED"
    ],
    "sources": [
     {
@@ -2092,7 +2114,10 @@
    "tools": [
     "add_surface_finish"
    ],
-   "checks": [],
+   "checks": [
+    "FINISH_NOT_STATED",
+    "ARROW_ON_OPENING"
+   ],
    "sources": [
     {
      "document": "dimension-manual",
@@ -2186,7 +2211,8 @@
    "checks": [
     "TEXT_OVERLAP",
     "TEXT_ON_LINE",
-    "TEXT_ON_BORDER"
+    "TEXT_ON_BORDER",
+    "TABLES_UNEVEN"
    ],
    "sources": [
     {
@@ -2408,6 +2434,81 @@
    ]
   },
   {
+   "id": "even-spacing",
+   "topic": "sheet",
+   "title": "Views stand evenly on the sheet",
+   "rule": "The space from the border to a view, between views, and from a view to the title block is the same on both sides of each view. Dimensions, labels and leaders count as part of their view. At least 4 mm stays clear around everything that belongs to a view.",
+   "tools": [
+    "space_views",
+    "set_view",
+    "move_view"
+   ],
+   "checks": [
+    "LAYOUT_UNEVEN",
+    "CROWDED"
+   ],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "2.1 Sheet sizes",
+     "page": 3,
+     "figure": {
+      "number": "2-1",
+      "title": "A whole sheet: views with room for their dimensions, general notes together in one place, the title block filled in, and the revision table"
+     }
+    }
+   ]
+  },
+  {
+   "id": "room-around",
+   "topic": "dimensions",
+   "title": "Room around every dimension and note",
+   "rule": "Every dimension, note, symbol and leader keeps clear of its neighbours, so that the eye reads one thing at a time. Lettering stays about one and a half letter heights from other lettering, and two to two and a half where a note at the end of a leader is one of the two. What stands closer moves to a free place, even if its leader gets longer.",
+   "tools": [
+    "tidy_drawing",
+    "move_item"
+   ],
+   "checks": [
+    "TOO_CLOSE"
+   ],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "4.10 Room around every item",
+     "page": 7
+    }
+   ]
+  },
+  {
+   "id": "full-view",
+   "topic": "views",
+   "title": "A view that carries too much is drawn twice",
+   "rule": "When a sheet is cramped, first draw the views at a smaller scale; the size of the sheet is the choice of the person who ordered the drawing. When one view still carries so many dimensions that angles and lengths run across each other, repeat the view at the same scale, on the same sheet if there is room and on another if not, and share the dimensions out. The copy says what it repeats and what it is for.",
+   "tools": [
+    "repeat_view",
+    "set_view",
+    "tidy_drawing",
+    "add_sheet"
+   ],
+   "checks": [
+    "VIEW_OVERLOADED",
+    "REPEATED_VIEW_SCALE"
+   ],
+   "sources": [
+    {
+     "document": "dimension-manual",
+     "title": "Dimension's manual of dimensioning practice",
+     "checked": true,
+     "section": "4.11 A view that is too full",
+     "page": 7
+    }
+   ]
+  },
+  {
    "id": "scale",
    "topic": "sheet",
    "title": "Draw to a standard scale and say so",
@@ -2493,7 +2594,9 @@
     "add_parts_list",
     "add_overlay"
    ],
-   "checks": [],
+   "checks": [
+    "MATING_PART_HIDDEN"
+   ],
    "sources": [
     {
      "document": "dimension-manual",
@@ -2644,7 +2747,9 @@
     "set_standard",
     "set_general_notes"
    ],
-   "checks": [],
+   "checks": [
+    "STANDARD_NOT_STATED"
+   ],
    "sources": [
     {
      "document": "dimension-manual",
@@ -2742,7 +2847,11 @@
     "add_detail_view",
     "add_datum"
    ],
-   "checks": [],
+   "checks": [
+    "VIEW_NOT_NAMED",
+    "VIEW_NAME_ALONE",
+    "NAME_FAR"
+   ],
    "sources": [
     {
      "document": "dimension-manual",
@@ -2834,9 +2943,12 @@
    "title": "One unit, written the right way",
    "rule": "One unit serves the whole drawing and is named once. Metric ASME: 0.5, no zeros at the end. ISO: decimal comma. Inch: .500, no zero in front, as many places as the tolerance.",
    "tools": [
-    "set_standard"
+    "set_standard",
+    "set_general_notes"
    ],
-   "checks": [],
+   "checks": [
+    "UNITS_NOT_STATED"
+   ],
    "sources": [
     {
      "document": "dimension-manual",
@@ -3047,7 +3159,9 @@
    "tools": [
     "add_radius_dimension"
    ],
-   "checks": [],
+   "checks": [
+    "JOG_NOT_NEEDED"
+   ],
    "sources": [
     {
      "document": "dimension-manual",
@@ -3095,7 +3209,9 @@
    "tools": [
     "add_arc_length_dimension"
    ],
-   "checks": [],
+   "checks": [
+    "ARC_SYMBOL_MIXED"
+   ],
    "sources": [
     {
      "document": "dimension-manual",
@@ -3481,7 +3597,10 @@
     "set_title_block",
     "set_general_notes"
    ],
-   "checks": [],
+   "checks": [
+    "GENERAL_TOLERANCE_MISSING",
+    "GENERAL_TOLERANCE_TWICE"
+   ],
    "sources": [
     {
      "document": "dimension-manual",
@@ -3598,7 +3717,11 @@
    "tools": [
     "add_datum"
    ],
-   "checks": [],
+   "checks": [
+    "SYMBOL_ON_NOTHING",
+    "DATUM_ON_ARROW",
+    "SYMBOL_ON_LINE"
+   ],
    "sources": [
     {
      "document": "dimension-manual",

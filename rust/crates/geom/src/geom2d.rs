@@ -1,5 +1,6 @@
 //! Plane geometry used by placement and by the rule checker. Sheet millimetres throughout, angles in degrees.
 
+use std::cell::RefCell;
 use std::ops::ControlFlow;
 
 use indexmap::IndexMap;
@@ -178,6 +179,21 @@ pub fn point_in_poly(p: Pt, poly: &[Pt]) -> bool {
 }
 
 /// True when the segment touches or enters a convex or simple polygon.
+/// How far a point lies from a closed polygon; 0 inside it.
+/// A polygon drawn in towards its middle, to this part of its size.
+pub fn shrunk(poly: &[Pt], part: f64) -> Vec<Pt> {
+    let middle = mul(poly.iter().fold([0.0, 0.0], |sum, p| add(sum, *p)), 1.0 / poly.len().max(1) as f64);
+    poly.iter().map(|p| lerp(middle, *p, part)).collect()
+}
+
+pub fn poly_dist(p: Pt, poly: &[Pt]) -> f64 {
+    if point_in_poly(p, poly) {
+        return 0.0;
+    }
+    let next = poly.iter().cycle().skip(1);
+    poly.iter().zip(next).map(|(a, b)| point_seg_dist(p, *a, *b)).fold(f64::INFINITY, f64::min)
+}
+
 pub fn seg_poly_hit(a: Pt, b: Pt, poly: &[Pt]) -> bool {
     point_in_poly(a, poly) || point_in_poly(b, poly) || sides(poly).any(|(p, q)| seg_intersection(a, b, p, q).is_some())
 }
@@ -288,6 +304,9 @@ pub struct SegGrid<T = ()> {
     segs: Vec<Option<Seg<T>>>,
 }
 
+/// A count of the questions asked, and the last one that met each index.
+type Met = RefCell<(u64, Vec<u64>)>;
+
 impl<T> SegGrid<T> {
     pub fn new(cell: f64) -> Self {
         SegGrid { cell, cells: IndexMap::default(), segs: Vec::new() }
@@ -362,15 +381,32 @@ impl<T> SegGrid<T> {
 
     /// Segments in the grid cells that a box touches, each once.
     pub fn near_box(&self, bx: Box2) -> Vec<&Seg<T>> {
-        let mut seen: FxHashSet<usize> = FxHashSet::default();
         let mut out = Vec::new();
+        self.each_near(bx, |s| out.push(s));
+        out
+    }
+
+    /// Hands over each of those segments once.
+    fn each_near<'a>(&'a self, bx: Box2, mut each: impl FnMut(&'a Seg<T>)) {
+        // Which question last met each index; asked millions of times, so the list is kept.
+        thread_local!(static MET: Met = const { RefCell::new((0, Vec::new())) });
+        let (now, mut met) = MET.with_borrow_mut(|(count, met)| {
+            *count += 1;
+            (*count, std::mem::take(met))
+        });
+        if met.len() < self.segs.len() {
+            met.resize(self.segs.len(), 0);
+        }
         self.visit(bx, |i| {
-            if seen.insert(i) {
-                out.extend(self.segs[i].as_ref());
+            if met[i] != now {
+                met[i] = now;
+                if let Some(seg) = &self.segs[i] {
+                    each(seg);
+                }
             }
             ControlFlow::Continue(())
         });
-        out
+        MET.with_borrow_mut(|kept| kept.1 = met);
     }
 
     pub fn point_near(&self, p: Pt, tol: f64) -> bool {
@@ -384,11 +420,15 @@ impl<T> SegGrid<T> {
 
     /// Segments crossed by a-b. `skip_ends` ignores hits that close to either end.
     pub fn crossings(&self, a: Pt, b: Pt, skip_ends: f64) -> Vec<Crossing<'_, T>> {
-        self.near_box(box_of(&[a, b]))
-            .into_iter()
-            .filter_map(|seg| seg_intersection(a, b, seg.a, seg.b).map(|hit| Crossing { hit, seg }))
-            .filter(|c| skip_ends == 0.0 || !(dist(c.hit, a) < skip_ends || dist(c.hit, b) < skip_ends))
-            .collect()
+        let mut out = Vec::new();
+        self.each_near(box_of(&[a, b]), |seg| {
+            if let Some(hit) = seg_intersection(a, b, seg.a, seg.b)
+                && (skip_ends == 0.0 || !(dist(hit, a) < skip_ends || dist(hit, b) < skip_ends))
+            {
+                out.push(Crossing { hit, seg });
+            }
+        });
+        out
     }
 
     /// Segments crossed by the polyline `pts` (an arc drawn as short chords), each crossing once. `skip_ends`
@@ -415,11 +455,15 @@ impl<T> SegGrid<T> {
     }
 
     pub fn box_hits(&self, bx: Box2) -> Vec<&Seg<T>> {
-        self.near_box(bx).into_iter().filter(|s| seg_box_hit(s.a, s.b, bx)).collect()
+        let mut out = Vec::new();
+        self.each_near(bx, |s| out.extend(seg_box_hit(s.a, s.b, bx).then_some(s)));
+        out
     }
 
     pub fn poly_hits(&self, poly: &[Pt]) -> Vec<&Seg<T>> {
-        self.near_box(box_of(poly)).into_iter().filter(|s| seg_poly_hit(s.a, s.b, poly)).collect()
+        let mut out = Vec::new();
+        self.each_near(box_of(poly), |s| out.extend(seg_poly_hit(s.a, s.b, poly).then_some(s)));
+        out
     }
 
     /// Smallest distance from a-b to any stored segment, looking no further than `reach`.

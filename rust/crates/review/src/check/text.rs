@@ -86,6 +86,16 @@ impl SheetCheck<'_> {
             }
         }
 
+        // The value of a dimension on the lines of that dimension itself.
+        if ["linear", "angular"].contains(&placed.kind.as_str()) {
+            let own = |s: &&&g::Seg<_>| -> bool { let tag: &dimension_place::AnnTag = &s.tag; *tag.item == **id && matches!(tag.role, Role::Ext | Role::Dim) };
+            if let Some(seg) = self.layout.ann.poly_hits(&g::shrunk(poly, 0.8)).iter().find(own) {
+                let line = if seg.tag.role == Role::Ext { "extension" } else { "dimension" };
+                let message = format!("The text of {id} ({}) stands on its own {line} line.", lettered.quoted());
+                self.found.push(Finding::error("TEXT_ON_LINE", message).on(placed).fix(format!("move_item('{id}', auto=True)")).at(center));
+            }
+        }
+
         // Each item that runs through the text is named once, by the first of its lines met.
         let mut crossing: IndexMap<&str, Role> = IndexMap::new();
         for seg in self.layout.ann.poly_hits(poly) {

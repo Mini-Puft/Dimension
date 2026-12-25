@@ -69,6 +69,13 @@ pub fn tools() -> Vec<Tool> {
         .takes([("item", word("")), ("sheet", item_sheet())])
         .needs(&["item"]),
         Tool::new(
+            "tidy_drawing",
+            "Edit",
+            "Put right by itself what check_drawing finds, as far as nothing has to be decided about the part: centre lines, the notes that name unit and standard, even spacing, a smaller scale for the views where a sheet is cramped (the sheet size stays), a second drawing of a view that carries too many dimensions, a better place for every item that crosses or crowds another, and the removal of sizes given twice. Each change is checked with all the rules and kept only when it helps. Use it when everything is on the drawing; 'left' lists what still needs a decision.",
+            "tidy_drawing()",
+            |s, _| Ok(crate::tidy::tidy(&mut s.doc)?.into()),
+        ),
+        Tool::new(
             "undo",
             "Edit",
             "Undo the last change.",

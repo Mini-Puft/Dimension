@@ -14,7 +14,7 @@ use dimension_sheet::value::{int, text};
 use regex::Regex;
 use serde_json::Value;
 
-use crate::values::{frame_rows, group, hole_table_view, is_set, kind, said, word, words};
+use crate::values::{frame_rows, group, hole_table_view, is_set, kind, said, tolerance_is, word, words};
 
 fn pattern(text: &str) -> Regex {
     Regex::new(text).expect("the pattern is fixed")
@@ -23,6 +23,7 @@ fn pattern(text: &str) -> Regex {
 // A size may be written .315, as inch drawings write it.
 static NUMBER: LazyLock<Regex> = LazyLock::new(|| pattern(r"(\d+(?:[.,]\d+)?|[.,]\d+)"));
 static DIAMETER: LazyLock<Regex> = LazyLock::new(|| pattern(r"[⌀Ø] ?(\d+(?:[.,]\d+)?|[.,]\d+)"));
+static METRIC: LazyLock<Regex> = LazyLock::new(|| pattern(r"\bM ?(\d+(?:[.,]\d+)?)(?:\s*[xX×]|\b)"));
 static RADIUS: LazyLock<Regex> = LazyLock::new(|| pattern(r"\bS?R ?(\d+(?:[.,]\d+)?|[.,]\d+)"));
 static FRACTION: LazyLock<Regex> = LazyLock::new(|| pattern(r"^(?:(\d+)[ -])?(\d+)/(\d+)$"));
 
@@ -38,6 +39,8 @@ pub struct Spaced {
 #[derive(Default)]
 pub struct Given {
     pub linear: Vec<f64>,
+    /// Diameters and radii that are not only given for information.
+    pub round: Vec<f64>,
     pub diameters: Vec<f64>,
     pub radii: Vec<f64>,
     pub angles: Vec<f64>,
@@ -92,6 +95,9 @@ impl Reader<'_> {
     fn item(&self, item: &Map, given: &mut Given) {
         let placed = self.layout.find(item_id(item));
         let value = placed.and_then(|p| p.value);
+        if ["diameter", "radius", "hole_callout", "envelope"].contains(&kind(item)) && !tolerance_is(item, "reference") && placed.is_some_and(|p| p.text().contains(|c: char| c.is_ascii_digit())) {
+            given.round.extend(value);
+        }
         match kind(item) {
             "linear" => self.linear(item, value, given),
             "ordinate" => {
@@ -107,13 +113,14 @@ impl Reader<'_> {
             "angular" => {
                 given.angles.extend(value);
                 if value.is_some() && is_set(item, "vertex") {
-                    for hole in ["a", "b"].into_iter().filter_map(|end| self.hole_at(group(item, end)?)) {
+                    for hole in ["a", "b"].into_iter().filter_map(|end| self.hole_at(item, group(item, end)?)) {
                         given.located_in(hole, &["h", "v"]);
                     }
                 }
             }
             "hole_callout" | "thread" => {
-                let hole = text(item.get("ref").unwrap_or(&Value::Null));
+                let named = text(item.get("ref").unwrap_or(&Value::Null));
+                let hole = self.view(item).and_then(|rt| self.uncut(rt, &named)).map_or(named, Into::into);
                 given.hole_refs.insert(hole.clone());
                 if let Ok(count) = item.get("count").filter(|_| is_set(item, "count")).map_or(Ok(1), int) {
                     given.counted.push((hole, count));
@@ -156,7 +163,7 @@ impl Reader<'_> {
         let dir = item.get("dir").map_or("h".into(), text);
         let mut holes = vec![];
         for anchor in anchors {
-            let hole = self.hole_at(anchor);
+            let hole = self.hole_at(item, anchor);
             if let Some(hole) = hole {
                 given.located_in(hole, &[&dir]);
                 if let Some(way) = way {
@@ -188,6 +195,8 @@ impl Reader<'_> {
             // A size written on a leader: '⌀18' is a diameter, 'R3' a radius.
             given.diameters.extend(sizes(&DIAMETER));
             given.radii.extend(sizes(&RADIUS));
+            // A thread gives the outside diameter it is cut on: M20x1.5.
+            given.diameters.extend(sizes(&METRIC));
         }
         given.note_numbers.extend(sizes(&NUMBER));
         let capitals = written.to_uppercase();
@@ -229,11 +238,32 @@ impl Reader<'_> {
         (dot(row, row) > 1e-12).then(|| unit(row))
     }
 
+    /// The hole of the model for a hole or a pattern of the cut body that a section shows, where it has a name of its own.
+    fn uncut(&self, rt: &ViewRT, id: &str) -> Option<&str> {
+        let cut = rt.features();
+        let hole = cut.hole(id).or_else(|| cut.hole(cut.pattern(id)?.holes.first()?)).filter(|_| self.model.features.find(id).is_none())?;
+        self.at_entry(hole.entry)
+    }
+
+    fn at_entry(&self, entry: Vec3) -> Option<&str> {
+        let near = |p: Vec3| (0..3).all(|k| (p[k] - entry[k]).abs() < 1e-3);
+        self.model.features.holes.iter().find(|h| near(h.entry)).map(|h| h.id.as_str())
+    }
+
     /// The hole an end is attached to: the hole itself, or one of its edges.
-    fn hole_at(&self, anchor: &Map) -> Option<&str> {
+    fn hole_at(&self, item: &Map, anchor: &Map) -> Option<&str> {
         let id = word(anchor, "ref");
         if id.is_empty() {
             return None;
+        }
+        // A view that is cut names the features of the cut body.
+        if let Some(rt) = self.view(item).filter(|rt| rt.cut.is_some()) {
+            let (body, features) = (&rt.geom.whole().body, rt.features());
+            let faces: Vec<&str> = body.edges.get(id).map(|e| e.faces.iter().map(String::as_str).collect()).unwrap_or_default();
+            let hole = features.hole(id).or_else(|| features.holes.iter().find(|h| h.faces.iter().any(|f| faces.contains(&f.as_str()))));
+            if let Some(found) = hole.and_then(|h| self.at_entry(h.entry)) {
+                return Some(found);
+            }
         }
         let (features, body) = (&self.model.features, &self.model.body);
         if let Some(Feature::Hole(hole)) = features.find(id) {

@@ -8,10 +8,17 @@ mod content;
 mod holes;
 mod leaders;
 mod lines;
+mod load;
 mod reach;
 mod rules;
+mod sheet;
 mod spacing;
+mod statements;
+mod steps;
+#[cfg(test)]
+mod tests;
 mod text;
+mod twice;
 mod views;
 
 use std::collections::HashMap;
@@ -24,7 +31,10 @@ use dimension_sheet::drawing::{Drawing, Sheet};
 use dimension_sheet::placed::{Placed, Role};
 use dimension_sheet::textblock::PlacedText;
 
+pub use load::{Load, half_of, loads};
 pub use rules::RULES;
+pub use sheet::led_up_to;
+pub use statements::note_for;
 
 use crate::Finding;
 
@@ -55,6 +65,34 @@ pub fn check(document: &mut Document, sheet: Option<&str>) -> Result<Vec<Finding
     for at in sheets {
         found.extend(check_sheet(document, at)?);
     }
+    if sheet.is_none() {
+        for (on, mut finding) in twice::sizes(document)?.into_iter().chain(steps::lengths(document)?) {
+            finding.sheet = on;
+            if !found.iter().any(|f| f.code == finding.code && f.item == finding.item) {
+                found.push(finding);
+            }
+        }
+    }
+    Ok(found)
+}
+
+/// Every rule, and with them whether the part is fully dimensioned: what a finished drawing has to pass.
+pub fn check_finished(document: &mut Document, sheet: Option<&str>) -> Result<Vec<Finding>> {
+    let mut found = check(document, sheet)?;
+    let first = document.drawing.sheets.first().map(|s| s.id.clone());
+    let whole = sheet.is_none() || document.drawing.locate_sheet(sheet)? == 0;
+    if whole && document.model.is_some() && document.drawing.sheets.iter().any(|s| !s.views.is_empty()) {
+        for gap in crate::coverage(document)?.missing {
+            // A hole without a size is found by the rules already.
+            if gap.missing == "size" && found.iter().any(|f| f.code == "HOLE_NOT_CALLED_OUT" && gap.feature.contains(f.message.split(' ').nth(1).unwrap_or("-"))) {
+                continue;
+            }
+            let mut finding = Finding::error("NOT_FULLY_DIMENSIONED", format!("{}: {}.", gap.feature, gap.missing)).fix(gap.fix);
+            finding.sheet = first.clone().unwrap_or_default();
+            found.push(finding);
+        }
+        found.sort_by_key(|f| f.severity);
+    }
     Ok(found)
 }
 
@@ -69,7 +107,7 @@ fn check_sheet(document: &mut Document, at: usize) -> Result<Vec<Finding>> {
     let mut check = SheetCheck::new(drawing, &drawing.sheets[at], document.model.as_deref(), &layout);
     check.problems();
     check.views()?;
-    check.limits();
+    check.limits()?;
     check.text()?;
     check.lines();
     check.leaders();
@@ -78,11 +116,28 @@ fn check_sheet(document: &mut Document, at: usize) -> Result<Vec<Finding>> {
     check.finish_symbols();
     check.half_views();
     check.duplicates();
+    check.needless();
     check.found.extend(uncalled);
     if first && check.model.is_some() {
         check.content();
     }
     check.center_marks();
+    if !check.layout.views.is_empty() {
+        check.standing()?;
+        check.tables();
+        check.hidden_by_others();
+        check.too_close();
+        check.named_views();
+        check.symbol_notes();
+        check.symbols_on_lines();
+        check.wrong_lines();
+        check.shown_features()?;
+        check.overloaded();
+        check.repeated_scale();
+        check.openings();
+        check.datum_arrows();
+        check.arc_symbols();
+    }
     Ok(check.finish())
 }
 

@@ -62,7 +62,7 @@ pub fn apply(ctx: &egui::Context) {
         style.spacing.menu_margin = egui::Margin::same(4);
         style.interaction.tooltip_delay = 0.5;
         // Slim bars with room of their own, so that they cover nothing.
-        style.spacing.scroll = egui::style::ScrollStyle::thin();
+        style.spacing.scroll = egui::style::ScrollStyle::solid();
         style.animation_time = 0.06;
 
         let round = CornerRadius::same(4);

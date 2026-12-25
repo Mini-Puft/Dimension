@@ -41,15 +41,17 @@ struct Shape<'a> {
     /// Turn of the value, and how far it is lifted off the line.
     rot: f64,
     lift: Pt,
-    /// Room the value takes along the line.
+    /// Room the value takes along the line, corners and all, and how much of the line itself it covers.
     along: f64,
+    covers: f64,
     /// Extension lines only: what every way of drawing it starts from.
     bare: Placed,
 }
 
 impl<'a> Shape<'a> {
     /// The dimension line passes through `through`.
-    fn new(prep: &'a Prep, block: &'a TextBlock, style: &'a Style, through: Pt) -> Shape<'a> {
+    fn new(prep: &'a Prep, block: &'a TextBlock, layout: &'a Layout, through: Pt) -> Shape<'a> {
+        let style = layout.style();
         let d = prep.d;
         let normal = g::perp(d);
         let (mut p1, mut p2) = (prep.pts[0], prep.pts[1]);
@@ -60,10 +62,12 @@ impl<'a> Shape<'a> {
         let (a, b) = (foot(p1), foot(p2));
         let mut bare = Placed::new(item_id(&prep.item), "linear", Some(&prep.view));
         bare.value = prep.value;
+        bare.info.insert("points".into(), json!([p1, p2]));
         for (p, foot) in [(p1, a), (p2, b)] {
             if g::dist(p, foot) > style.ext_gap + 0.2 {
                 let u = g::unit(g::sub(foot, p));
-                bare.lines.push((vec![g::add(p, g::mul(u, style.ext_gap)), g::add(foot, g::mul(u, style.ext_over))], Role::Ext));
+                let start = layout.extension_start(&prep.view, p, foot);
+                bare.lines.push((vec![g::add(p, g::mul(u, start)), g::add(foot, g::mul(u, style.ext_over))], Role::Ext));
             }
         }
         // A feature control frame hangs under this dimension. Frames read from the bottom of the sheet, so on an upright or
@@ -80,7 +84,8 @@ impl<'a> Shape<'a> {
             along = block.width;
             lift = g::mul(g::rotate([0.0, 1.0], rot, [0.0, 0.0]), style.text_gap + block.height / 2.0);
         }
-        Shape { prep, style, block, p1, p2, a, b, d, normal, above, rot, lift, along, bare }
+        let covers = if above { along } else { (block.width / d[0].abs().max(1e-9)).min(block.height / d[1].abs().max(1e-9)) };
+        Shape { prep, style, block, p1, p2, a, b, d, normal, above, rot, lift, along, covers, bare }
     }
 
     /// So far along the line from a point.
@@ -98,14 +103,14 @@ impl<'a> Shape<'a> {
 
     /// The dimension with its value at `on_line`, a point on the line.
     fn finish(&self, on_line: Pt, how: Text) -> Placed {
-        let Shape { a, b, d, along, above, .. } = *self;
+        let Shape { a, b, d, along, covers, above, .. } = *self;
         let gap = self.style.text_gap;
         let arrow = self.style.arrow_len;
         let in_chain = self.prep.chain().is_some();
         let mut out = self.bare.clone();
         out.texts.push(self.text_at(on_line));
-        let lo_cut = self.go(on_line, -(along / 2.0 + gap));
-        let hi_cut = self.go(on_line, along / 2.0 + gap);
+        let lo_cut = self.go(on_line, -(covers / 2.0 + gap));
+        let hi_cut = self.go(on_line, covers / 2.0 + gap);
         let mut line = |from: Pt, to: Pt| out.lines.push((vec![from, to], Role::Dim));
         let run_through = |line: &mut dyn FnMut(Pt, Pt)| {
             if above {
@@ -116,7 +121,7 @@ impl<'a> Shape<'a> {
             }
         };
         let back = g::mul(d, -1.0);
-        let fits = above || g::dist(a, b) > along + 2.0 * gap + 0.5;
+        let fits = above || g::dist(a, b) > covers + 2.0 * gap + 0.5;
         // The tail behind an outside arrow stops short of a neighbour's extension line.
         let tail = 2.0 * arrow;
         let (ta, tb) = (g::dot(a, d), g::dot(b, d));
@@ -212,11 +217,12 @@ impl Layout {
     pub(super) fn build_linear(&self, prep: &Prep, through: Pt, avoid: &[&Placed]) -> Result<Placed> {
         let style = self.style();
         let Some(block) = &prep.block else { return Ok(Placed::default()) };
-        let shape = Shape::new(prep, block, style, through);
+        let shape = Shape::new(prep, block, self, through);
         let Shape { a, b, d, along, .. } = shape;
         let (gap, arrow) = (style.text_gap, style.arrow_len);
         let span = g::dist(a, b);
-        let flipped = along + 2.0 * gap + 2.0 * arrow + 1.0 > span;
+        // Lettering over the line takes no room from the arrows.
+        let flipped = if shape.above { 4.0 * arrow > span } else { along + 2.0 * gap + 2.0 * arrow + 1.0 > span };
         let fits = along + 2.0 * gap <= span;
         let shift = number(&prep.item, "text_shift")?.unwrap_or(0.0);
         let reach = 2.0 * arrow + gap + along / 2.0;
@@ -232,7 +238,7 @@ impl Layout {
         let mut shifts = Vec::new();
         if fits {
             shifts.push(shift);
-            let room = (span - along - 2.0 * gap - if flipped { 0.0 } else { 2.0 * arrow }) / 2.0;
+            let room = (span - along - 2.0 * gap - if flipped || shape.above { 0.0 } else { 2.0 * arrow }) / 2.0;
             let step = (along / 3.0).max(1.5);
             let mut k = 1.0;
             while shift == 0.0 && k * step <= room + 1e-6 {

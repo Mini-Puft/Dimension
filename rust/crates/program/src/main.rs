@@ -119,7 +119,7 @@ fn on_drawing(drawing: &str, act: impl FnOnce(&mut Document) -> Result<Outcome, 
 }
 
 fn check(doc: &mut Document) -> Result<Outcome, DraftError> {
-    let report = Summary::of(dimension_review::check(doc, None)?);
+    let report = Summary::of(dimension_review::check_finished(doc, None)?);
     Ok(say(&json::indented(&report)).map(|_| if report.clean { ExitCode::SUCCESS } else { ExitCode::FAILURE }))
 }
 

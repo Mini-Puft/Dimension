@@ -16,7 +16,7 @@ use dimension_sheet::value::g;
 use serde::{Serialize, Serializer};
 
 use crate::values::said;
-use given::Given;
+pub(crate) use given::Given;
 
 /// One thing the drawing does not say.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]

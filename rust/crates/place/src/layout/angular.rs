@@ -22,7 +22,7 @@ use crate::view::ViewRT;
 #[derive(Debug, Clone, Copy)]
 struct Leg {
     u: Pt,
-    /// Where its edge starts and ends, from the vertex.
+    /// Where its edge starts and ends, from the vertex; less than nothing where it lies on the other side of the vertex.
     near: f64,
     far: f64,
     /// Its direction in degrees.
@@ -34,9 +34,10 @@ impl Leg {
         Leg { u, near, far, angle: g::angle_deg(u) }
     }
 
-    /// The same line on the other side of the vertex, where it has no edge.
+    /// The same line on the other side of the vertex, where it has no edge: its extension line comes from the end of the
+    /// edge through the vertex, for otherwise nothing would say what the angle belongs to.
     fn across(self) -> Leg {
-        Leg { u: g::mul(self.u, -1.0), near: 0.0, far: 0.0, angle: modulo(self.angle + 180.0, 360.0) }
+        Leg { u: g::mul(self.u, -1.0), near: 0.0, far: -self.near.max(0.0), angle: modulo(self.angle + 180.0, 360.0) }
     }
 }
 
@@ -102,9 +103,10 @@ impl Angle<'_> {
         for leg in [a, b] {
             let at = |t: f64| g::add(x, g::mul(leg.u, t));
             if radius > leg.far + style.ext_gap + 0.2 {
-                placed.lines.push((vec![at(leg.far + style.ext_gap), at(radius + style.ext_over)], Role::Ext));
+                let start = self.layout.extension_start(&self.rt.id, at(leg.far), at(radius));
+                placed.lines.push((vec![at(leg.far + start), at(radius + style.ext_over)], Role::Ext));
             } else if radius < leg.near - style.ext_gap - 0.2 {
-                placed.lines.push((vec![at((radius - style.ext_over).max(0.0)), at(leg.near - style.ext_gap)], Role::Ext));
+                placed.lines.push((vec![at((radius - style.ext_over).max(0.0)), at(leg.near - self.layout.extension_start(&self.rt.id, at(leg.near), at(radius)))], Role::Ext));
             }
         }
         let arc_len = self.degrees.to_radians() * radius;
@@ -197,6 +199,10 @@ impl Angle<'_> {
         radii.extend((0..8).map(|k| first + style.stack_gap * k as f64));
         // (between those and further out, for a view crowded with other dimensions: tried last)
         radii.extend((0..12).map(|k| first + style.stack_gap * (k as f64 + 0.5)));
+        if !self.about_point && self.rt.clip.is_some() {
+            // In a detail, whose circle nothing should stand on, every radius.
+            radii.extend((0..18).map(|k| 10.0 + 3.0 * f64::from(k)));
+        }
         radii
     }
 
@@ -217,8 +223,8 @@ impl Angle<'_> {
                     continue;
                 }
                 let placed = trial.placed;
-                // (what the checker calls an error weighs far more than what merely reads less well)
-                let mut n = layout.angular_cost(&placed) + if mode == Mode::Mid { 0.0 } else { 0.5 };
+                let limit = best.as_ref().map_or(f64::INFINITY, |(least, _)| *least);
+                let mut n = if mode == Mode::Mid { 0.0 } else { 0.5 };
                 let mut on_face = false;
                 if radius < far && placed.texts.iter().any(|t| on_part(rt, t, 0.2)) {
                     n += 20.0; // the value itself would stand on the part
@@ -249,7 +255,10 @@ impl Angle<'_> {
                     let inside = placed.arrows.first().is_some_and(|(_, d)| g::dot(*d, g::perp(sector[0].u)) < 0.0);
                     n += if inside { 2.0 } else { 2.4 };
                 }
-                if best.as_ref().is_none_or(|(least, _)| n < *least) {
+                // (what the checker calls an error weighs far more than what merely reads less well)
+                let Some(cost) = layout.angular_cost_below(&placed, limit - n) else { continue };
+                n += cost;
+                if n < limit {
                     best = Some((n, placed));
                 }
                 if n < 1.0 {
@@ -269,7 +278,7 @@ fn leg(x: Pt, p0: Pt, p1: Pt, flip: bool) -> Leg {
     if flip {
         let u = g::mul(u, -1.0);
         let past = g::dot(to_near, u);
-        return Leg::new(u, 0.0, if past > 0.0 { past } else { 0.0 });
+        return Leg::new(u, 0.0, past);
     }
     // Where the vertex lies on the edge itself the leg starts there.
     let near = if g::dot(to_near, u) < -1e-6 { 0.0 } else { g::dist(near, x) };
@@ -341,7 +350,7 @@ impl Layout {
                 // Older ASME practice: the arc symbol sits over the value.
                 let under = self.dim_block(item, Measured::Length(length), "")?;
                 let lines: Vec<_> = [text_line("⌒")].into_iter().chain(under.lines).collect();
-                self.pen.block(&lines, under.h, BlockStyle { align: Align::Center, boxed: false, line_gap: 0.0 })
+                self.pen.block(&lines, under.h, BlockStyle { align: Align::Center, boxed: false, line_gap: 0.25 })
             } else {
                 self.dim_block(item, Measured::Length(length), "⌒")?.set(&self.pen, Align::Center)
             };
@@ -372,6 +381,12 @@ impl Layout {
     /// each extension line of another dimension the arc has to cross (a warning: an arc round a vertex cannot always avoid
     /// the extension lines of the linear dimensions beside the view).
     pub(super) fn angular_cost(&self, placed: &Placed) -> f64 {
+        self.angular_cost_below(placed, f64::INFINITY).unwrap_or(f64::INFINITY)
+    }
+
+    /// The same, given up as soon as it is no less than `limit`.
+    fn angular_cost_below(&self, placed: &Placed, limit: f64) -> Option<f64> {
+        let cost = |errors: usize, warnings: usize| Some((20 * errors + 4 * warnings) as f64).filter(|cost| *cost < limit);
         let own = placed.id.as_str();
         let view = placed.view.as_deref();
         let rt = self.view_named(view);
@@ -380,13 +395,11 @@ impl Layout {
             errors += self.text_conflicts(text, own, view).len();
             errors += usize::from(rt.is_some_and(|rt| on_part(rt, text, 0.2)));
         }
+        cost(errors, 0)?;
         for (a, b, role) in placed.segments(None) {
             match role {
                 Role::Dim => {
-                    let against = |roles| self.seg_conflicts(a, b, own, SegCheck::annotations(roles, 0.3));
-                    let lettering = against(&[]);
-                    errors += lettering;
-                    warnings += against(&[Role::Ext]) - lettering;
+                    errors += self.seg_conflicts(a, b, own, SegCheck::annotations(&[], 0.3)); // (the lettering in its way)
                     errors += usize::from(!self.in_sheet(a, 1.0) || !self.in_sheet(b, 1.0));
                 }
                 Role::Ext => {
@@ -395,14 +408,18 @@ impl Layout {
                 }
                 _ => {}
             }
+            cost(errors, warnings)?;
         }
         for (line, _) in placed.lines.iter().filter(|(_, role)| *role == Role::Dim) {
             // The arc as a whole: chord by chord a crossing near a joint of two chords would go unseen.
             errors += self.part.crossings_along(line, 0.3).len();
-            errors += self.ann.crossings_along(line, 0.3).iter().filter(|c| *c.seg.tag.item != *own && USUAL.contains(&c.seg.tag.role)).count();
+            let met = self.ann.crossings_along(line, 0.3);
+            let of = |roles: &[Role]| met.iter().filter(|c| *c.seg.tag.item != *own && roles.contains(&c.seg.tag.role)).count();
+            errors += of(USUAL);
+            warnings += of(&[Role::Ext]);
         }
         errors += placed.arrows.iter().filter(|(tip, _)| !self.in_sheet(*tip, 1.0)).count();
-        (20 * errors + 4 * warnings) as f64
+        Some(cost(errors, warnings)? + 14.0 * self.cramped(&self.too_near(placed)))
     }
 }
 

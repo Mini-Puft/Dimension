@@ -1067,6 +1067,40 @@ pub fn move_view(p: &mut Pad) {
     }
 }
 
+/// Three views with even gaps on a sheet, a dimension across each gap.
+pub fn space_views(p: &mut Pad) {
+    p.part(1.6);
+    p.rect(2.0, 4.0, 28.0, 24.0);
+    p.rect(8.0, 11.0, 5.0, 10.0);
+    p.rect(19.0, 11.0, 5.0, 10.0);
+    p.dim(1.8);
+    for (from, to) in [(2.0, 8.0), (13.0, 19.0), (24.0, 30.0)] {
+        p.line([(from, 16.0), (to, 16.0)]);
+    }
+}
+
+/// A view and its copy beside it, of the same size, with a dimension of its own under each.
+pub fn repeat_view(p: &mut Pad) {
+    p.part(1.8);
+    p.rect(2.0, 6.0, 11.0, 13.0);
+    p.rect(19.0, 6.0, 11.0, 13.0);
+    p.dim(1.6);
+    p.line([(2.0, 25.0), (13.0, 25.0)]);
+    p.line([(19.0, 25.0), (30.0, 25.0)]);
+    p.line([(13.5, 12.5), (18.5, 12.5)]);
+}
+
+/// A broom, and the lines it leaves straight.
+pub fn tidy_drawing(p: &mut Pad) {
+    p.part(1.8);
+    p.line([(27.0, 3.0), (17.0, 14.0)]);
+    p.poly([(13.0, 11.5), (20.0, 18.0), (13.5, 28.0), (3.0, 18.5)]);
+    p.dim(1.6);
+    p.line([(13.6, 18.0), (8.4, 23.4)]);
+    p.line([(20.0, 28.0), (30.0, 28.0)]);
+    p.line([(23.0, 22.5), (30.0, 22.5)]);
+}
+
 /// A part and, over it, a neighbouring part in phantom line.
 pub fn add_overlay(p: &mut Pad) {
     p.part(1.8);
@@ -1474,6 +1508,9 @@ pub const ICONS: &[(&str, Drawing)] = &[
     ("break_view", break_view),
     ("add_auxiliary_view", add_auxiliary_view),
     ("move_view", move_view),
+    ("space_views", space_views),
+    ("repeat_view", repeat_view),
+    ("tidy_drawing", tidy_drawing),
     ("add_overlay", add_overlay),
     ("remove_overlay", remove_overlay),
     ("delete_view", delete_view),

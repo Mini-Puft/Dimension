@@ -103,10 +103,10 @@ pub fn tools() -> Vec<Tool> {
         Tool::new(
             "check_drawing",
             "Look",
-            "Check the drawing against the drafting rules and list every violation with the item id and a suggested fix. Repeat until clean.",
+            "Check the drawing against the drafting rules, whether the part is fully dimensioned among them, and list every violation with the item id and a suggested fix. Repeat until clean.",
             "check_drawing()",
             |s, a| {
-                let mut found = dimension_review::check(&mut s.doc, a.word("sheet"))?;
+                let mut found = dimension_review::check_finished(&mut s.doc, a.word("sheet"))?;
                 let wanted = a.words("items");
                 if !wanted.is_empty() {
                     let named = |id: &Option<String>| id.as_ref().is_some_and(|id| wanted.contains(id));

@@ -6,12 +6,15 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::SystemTime;
 
+use dimension_geom::geom2d as g;
 use dimension_geom::model::Model;
+use dimension_geom::project::{Ent2, EntKind};
 use dimension_library::handoff::{Handoff, Tied};
 use dimension_sheet::drawing::{Drawing, Sheet, dump_drawing, load_drawing_text};
 use dimension_sheet::style::{Style, make_style};
 
 use dimension_place::{Layout, ViewRT};
+use crate::anchors::anchor_at;
 use crate::kit::Kit;
 use crate::sheets::Paper;
 use crate::{DraftError, Map, Result, marks, paths, refuse};
@@ -113,6 +116,99 @@ impl Document {
         }
     }
 
+    /// Where a size that stands for several equal features ("6X .125") could be measured as well: the anchors on each of the
+    /// others that this view shows.
+    pub fn equal_places(&mut self, id: &str, sheet: Option<&str>) -> Result<Vec<[Map; 2]>> {
+        const MANY: usize = 7;
+        let layout = self.layout(sheet)?;
+        let Some(item) = self.drawing.sheet(sheet)?.item(id) else { return Ok(vec![]) };
+        let word = |of: &Map, key: &str| of.get(key).and_then(|v| v.as_str()).unwrap_or("").to_owned();
+        let several = word(item, "prefix").trim_end().strip_suffix(['X', 'x']).is_some_and(|n| n.parse::<u32>().is_ok_and(|n| n > 1));
+        let (Some(rt), true) = (layout.views.get(&word(item, "view")), several) else { return Ok(vec![]) };
+        let end = |key: &str| Some(word(item.get(key)?.as_object()?, "ref"));
+        let line = |id: String| rt.entity(&id).filter(|e| e.kind == EntKind::Line);
+        let (Some(a), Some(b)) = (end("a").and_then(line), end("b").and_then(line)) else { return Ok(vec![]) };
+        let close = |p: g::Pt, q: g::Pt| g::dist(p, q) < 1e-3;
+        // The same two lines, moved by one step.
+        let shifted = |of: &Ent2, like: &Ent2, by: g::Pt| {
+            let (p, q) = (g::add(like.p0, by), g::add(like.p1, by));
+            close(of.p0, p) && close(of.p1, q) || close(of.p0, q) && close(of.p1, p)
+        };
+        let entities = rt.geom.entities();
+        let lines = || entities.by_id.values().filter(|e| e.kind == EntKind::Line && e.visible == a.visible);
+        let mut found: Vec<(f64, [Map; 2])> = vec![];
+        for one in lines().filter(|e| e.id != a.id && e.id != b.id) {
+            let by = g::sub(one.mid(), a.mid());
+            if !shifted(one, &a, by) {
+                continue;
+            }
+            if let Some(two) = lines().find(|e| shifted(e, &b, by)) {
+                found.push((g::dist(by, [0.0, 0.0]), [anchor_at(rt, &one.id, "auto"), anchor_at(rt, &two.id, "auto")]));
+            }
+        }
+        found.sort_by(|a, b| a.0.total_cmp(&b.0));
+        found.truncate(MANY);
+        Ok(found.into_iter().map(|f| f.1).collect())
+    }
+
+    /// The other outline line of the round face an item points at: what is said of a cylinder or a cone may point at either.
+    pub fn other_flank(&mut self, id: &str, sheet: Option<&str>) -> Result<Option<Map>> {
+        /// A place given by its coordinates this near to a line stands on it, in mm.
+        const ON_LINE: f64 = 0.05;
+        let layout = self.layout(sheet)?;
+        let Some(item) = self.drawing.sheet(sheet)?.item(id) else { return Ok(None) };
+        let word = |of: &Map, key: &str| of.get(key).and_then(|v| v.as_str()).unwrap_or("").to_owned();
+        let (Some(rt), Some(target)) = (layout.views.get(&word(item, "view")), item.get("target").and_then(|t| t.as_object())) else { return Ok(None) };
+        let mut named = word(target, "ref");
+        if named.is_empty() {
+            let tip = layout.find(id).and_then(|p| p.arrows.first()).map(|(tip, _)| rt.from_sheet(*tip));
+            let lines = rt.geom.entities().by_id.values().filter(|e| e.kind == EntKind::Line && e.id.contains(".s"));
+            named = tip.and_then(|p| lines.min_by(|a, b| g::point_seg_dist(p, a.p0, a.p1).total_cmp(&g::point_seg_dist(p, b.p0, b.p1))).filter(|e| g::point_seg_dist(p, e.p0, e.p1) < ON_LINE)).map_or(String::new(), |e| e.id.clone());
+        }
+        let twin = named.strip_suffix(".s1").map(|f| format!("{f}.s2")).or_else(|| named.strip_suffix(".s2").map(|f| format!("{f}.s1")));
+        let shown = |id: &String| rt.entity(id).is_some_and(|e| e.kind == EntKind::Line && e.visible == dimension_geom::project::Seen::Visible);
+        Ok(twin.filter(shown).map(|id| anchor_at(rt, &id, "auto")))
+    }
+
+    /// Points the leader of an item at another place, from where the program chooses.
+    pub fn point_at(&mut self, id: &str, sheet: Option<&str>, target: Map) -> Result<()> {
+        self.snapshot();
+        if let Some(item) = self.drawing.sheet_mut(sheet)?.items.iter_mut().find(|i| i.get("id").is_some_and(|v| *v == id)) {
+            for key in ["angle", "length", "variant", "along"] {
+                item.shift_remove(key);
+            }
+            item.insert("target".into(), target.into());
+        }
+        self.changed();
+        Ok(())
+    }
+
+    /// Measures a dimension between other anchors; what else it says stays.
+    pub fn measure_between(&mut self, id: &str, sheet: Option<&str>, [a, b]: [Map; 2]) -> Result<()> {
+        self.snapshot();
+        if let Some(item) = self.drawing.sheet_mut(sheet)?.items.iter_mut().find(|i| i.get("id").is_some_and(|v| *v == id)) {
+            item.insert("a".into(), a.into());
+            item.insert("b".into(), b.into());
+        }
+        self.changed();
+        Ok(())
+    }
+
+    /// A copy to try something on, without the steps back.
+    pub fn scratch(&self) -> Document {
+        Document {
+            drawing: self.drawing.clone(),
+            model: self.model.clone(),
+            path: self.path.clone(),
+            handoff: self.handoff.clone(),
+            handoff_tied: self.handoff_tied.clone(),
+            layouts: self.layouts.clone(),
+            changes: self.changes,
+            one_step: true,
+            ..Document::new(self.kit.clone())
+        }
+    }
+
     pub fn kit(&self) -> &Arc<Kit> {
         &self.kit
     }
@@ -129,6 +225,21 @@ impl Document {
             self.undo.remove(0);
         }
         self.redo.clear();
+    }
+
+    /// Carries out several changes as one undo step.
+    pub fn as_one_step<T>(&mut self, work: impl FnOnce(&mut Self) -> Result<T>) -> Result<T> {
+        self.snapshot();
+        let quiet = std::mem::replace(&mut self.one_step, true);
+        let done = work(self);
+        self.one_step = quiet;
+        done
+    }
+
+    /// Puts back a drawing that was kept before something was tried.
+    pub fn put_back(&mut self, drawing: Drawing) {
+        self.drawing = drawing;
+        self.changed();
     }
 
     fn step(&self) -> Step {

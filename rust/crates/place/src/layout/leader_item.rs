@@ -2,7 +2,7 @@
 
 use dimension_geom::features::Hole;
 use dimension_geom::geom2d::{self as g, Pt};
-use dimension_geom::num::{min_by, order};
+use dimension_geom::num::{min_by, order, round_nd};
 use dimension_geom::project::{Ent2, EntKind, Seen};
 use dimension_geom::vec::dot;
 use dimension_sheet::drawing::item_id;
@@ -13,11 +13,12 @@ use dimension_sheet::{Map, Result, Value};
 
 use super::anchor::place_word;
 use super::fixed::parallel;
-use super::leader::{NO_WAY, Round, Target};
+
+use super::leader::{NO_WAY, Round, Target, UNCLEAR, Ways};
 use super::surface::{round_of, sweep_of};
 use super::value_text::Measured;
 use super::{Attempt, Layout, give_way, unresolved, whole_feature};
-use crate::callout::{count_of, hole_callout_lines};
+use crate::callout::{count_of, hole_callout_lines, house_words};
 use crate::envelope::{RingPart, envelope_radius};
 use crate::gdt::gdt_frame_lines;
 use crate::item::{given, group, kind, number, on, said, word};
@@ -75,16 +76,64 @@ fn nearest_line(rt: &ViewRT, q: Pt) -> Option<(&Ent2, f64)> {
 }
 
 impl Layout {
-    pub(super) fn place_leader_item(&self, item: &Map) -> Attempt<Placed> {
-        let rt = self.view_of(item)?;
-        let callout = match kind(item) {
+    /// Other ways for the leader of an item, as angle and length, the best first.
+    pub fn leader_ways(&self, item: &Map) -> Vec<Way> {
+        const MANY: usize = 21;
+        let Some(rt) = self.view_of(item).ok().filter(|_| super::goes_on_leader(item) || kind(item) == "finish") else { return vec![] };
+        // Seen without the place it has now.
+        let mut free = item.clone();
+        ["angle", "length", "variant", "along"].iter().for_each(|key| drop(free.shift_remove(*key)));
+        let Ok(callout) = self.callout(rt, &free) else { return vec![] };
+        let way = |along: Option<f64>| move |(score, angle, length)| (score, Way { angle, length, along });
+        let mut all: Vec<(f64, Way)> = self.ways(item, rt, callout.target, &callout.block).into_iter().map(way(None)).collect();
+        let line = group(item, "target").and_then(|t| said(t, "ref")).and_then(|id| rt.entity(&id)).filter(|e| e.kind == EntKind::Line);
+        if let (Others::Along(more), Some(line)) = (&callout.others, line) {
+            let (a, b) = (rt.to_sheet(line.p0), rt.to_sheet(line.p1));
+            for target in more {
+                let Target::Point { p, .. } = target else { continue };
+                let along = Some(round_nd(g::seg_param(*p, a, b), 3));
+                all.extend(self.ways(item, rt, *target, &callout.block).into_iter().take(5).map(way(along)));
+            }
+        }
+        all.sort_by(|a, b| a.0.total_cmp(&b.0));
+        all.into_iter().take(MANY).map(|(_, way)| way).collect()
+    }
+
+    /// The lettering of an item on a leader, and everything its arrow may point at.
+    pub(super) fn aims(&self, rt: &ViewRT, item: &Map) -> Option<(TextBlock, Vec<Target>)> {
+        let callout = self.callout(rt, item).ok()?;
+        let mut targets = vec![callout.target];
+        match callout.others {
+            Others::Mates(more) | Others::Along(more) => targets.extend(more),
+            Others::Opposite(other) => targets.push(other),
+            Others::None => {}
+        }
+        Some((callout.block, targets))
+    }
+
+    fn callout<'a>(&'a self, rt: &ViewRT, item: &'a Map) -> Attempt<Callout<'a>> {
+        Ok(match kind(item) {
             "diameter" | "radius" => self.size_callout(rt, item)?,
             "envelope" => self.envelope_callout(rt, item)?,
             "hole_callout" | "thread" => self.hole_callout(rt, item)?,
             _ => self.other_callout(rt, item)?,
-        };
+        })
+    }
+
+    pub(super) fn place_leader_item(&self, item: &Map) -> Attempt<Placed> {
+        // A datum needs no leader where it can stand on its surface.
+        if kind(item) == "datum"
+            && given(item, "angle").is_none()
+            && let Ok(standing) = self.place_datum(item, self.pen.height(item)?)
+            && self.conflicts(&standing) == 0
+        {
+            return Ok(standing);
+        }
+        let rt = self.view_of(item)?;
+        let callout = self.callout(rt, item)?;
         let Callout { block, target, value, decor, others } = callout;
         let of_pattern = matches!(others, Others::Mates(_));
+        let mut aimed = target;
         let mut placed = match others {
             Others::Mates(mates) => {
                 // Any hole of the pattern may carry the callout: use the one with the cleanest leader.
@@ -95,12 +144,18 @@ impl Layout {
                     }
                     let candidate = self.leader(item, rt, mate, &block)?;
                     if score(&candidate) < score(&best) {
+                        aimed = mate;
                         best = candidate;
                     }
                 }
                 best
             }
             Others::Along(points) => {
+                // In a section, of an edge that a hole interrupts, only where the material is.
+                let solid = |t: &Target| matches!(t, Target::Point { p, .. } if super::surface::beside_cut(rt, *p));
+                let (cut, open): (Vec<Target>, Vec<Target>) = [target].into_iter().chain(points).partition(solid);
+                let mut points = if cut.is_empty() { open } else { cut };
+                let target = points.remove(0);
                 // The callout belongs to the whole edge, not to its middle: where the middle can only be reached across other
                 // lettering or through the part, the arrow touches the edge further along.
                 let mut best = self.leader(item, rt, target, &block)?;
@@ -113,7 +168,11 @@ impl Layout {
                         best = again;
                     }
                 }
-                self.off_the_part(item, rt, &block, best, [target].into_iter().chain(points))?
+                let best = self.off_the_part(item, rt, &block, best, [target].into_iter().chain(points))?;
+                if let (Target::Point { dot, .. }, Some(p)) = (target, give_way::tip(&best)) {
+                    aimed = Target::Point { p, dot };
+                }
+                best
             }
             Others::Opposite(other) => {
                 // The outline line on the other side of the axis serves as well: use it when this one can only be reached
@@ -123,6 +182,7 @@ impl Layout {
                 if first > 0 {
                     let again = self.leader(item, rt, other, &block)?;
                     if self.trouble(rt, &again) < first {
+                        aimed = other;
                         best = again;
                     }
                 }
@@ -130,6 +190,13 @@ impl Layout {
             }
             Others::None => self.leader(item, rt, target, &block)?,
         };
+        // Nothing clear among the usual directions and lengths: all of them are looked through.
+        if self.thorough && score(&placed) > UNCLEAR && given(item, "angle").is_none() {
+            let again = self.leader_kept(item, rt, aimed, &block, Ways::All)?;
+            if score(&again) < score(&placed) {
+                placed = again;
+            }
+        }
         placed.kind = kind(item).into();
         placed.value = value;
         if on(item, "foreshortened") && kind(item) == "radius" {
@@ -162,7 +229,7 @@ impl Layout {
         }
         let mut outside: Option<Placed> = None;
         for target in targets {
-            let again = self.leader_kept(item, rt, target, block, true)?;
+            let again = self.leader_kept(item, rt, target, block, Ways::Outside)?;
             if score(&again) < NO_WAY && score(&again) <= outside.as_ref().map_or(score(&best) + WORSE, |o| score(o) - 1e-9) {
                 outside = Some(again);
             }
@@ -208,7 +275,8 @@ impl Layout {
                     }
                     None => self.size_block(item, value, sign)?,
                 };
-                let (mut here, there) = (rt.to_sheet(ent.mid()), rt.to_sheet(twin.mid()));
+                let middle = |line: &Ent2| rt.to_sheet(g::lerp(line.p0, line.p1, rt.drawn_part(line.p0, line.p1, 0.5)));
+                let (mut here, there) = (middle(ent), middle(&twin));
                 let angle = number(item, "angle")?;
                 if let Some(angle) = angle.filter(|_| g::dist(here, there) > 1e-6) {
                     // Turned to the other side of a solid part, the leader goes to the outline line it comes from and
@@ -228,8 +296,12 @@ impl Layout {
         if let (false, Some(ent), Some(value)) = (diameter, ent.as_ref().filter(|e| e.kind == EntKind::Curve), number(item, "true_value")?) {
             // An arc the view shows foreshortened: TRUE R with the radius from the model, on a leader to the curve.
             let block = self.size_block(item, value, "TRUE R")?;
-            let mid = ent.pts.get(ent.pts.len() / 2).copied().unwrap_or_else(|| ent.mid());
-            return Ok(Callout::of_size(value, block, Target::edge(rt.to_sheet(mid))));
+            // Where it is drawn, as near to its middle as can be.
+            let half = ent.pts.len() / 2;
+            let drawn = (0..ent.pts.len()).filter(|n| self.part.point_near(rt.to_sheet(ent.pts[*n]), 0.1)).min_by_key(|n| n.abs_diff(half));
+            let mid = drawn.or(Some(half)).and_then(|n| ent.pts.get(n)).copied().unwrap_or_else(|| ent.mid());
+            let (p, dot) = self.landed(rt, rt.to_sheet(mid), true);
+            return Ok(Callout::of_size(value, block, Target::Point { p, dot }));
         }
         let Some((ent, (center, radius))) = ent.as_ref().and_then(|e| Some((e, round_of(e)?))) else {
             return unresolved(format!("{} is not a circle or arc in view {}", id.unwrap_or("None".into()), rt.id));
@@ -246,7 +318,25 @@ impl Layout {
             }
         };
         let round = on_sheet(rt, center, radius, (ent.a0, ent.a1), ent.kind == EntKind::Circle, !diameter);
-        Ok(Callout::of_size(value, self.size_block(item, value, symbol)?, Target::Round(round)))
+        let mut callout = Callout::of_size(value, self.size_block(item, value, symbol)?, Target::Round(round));
+        // One callout for several equal arcs points at whichever is reached best, those near the outline first.
+        let several = count_of(item)?.unwrap_or(1) > 1 || word(item, "prefix", "").trim_end().to_uppercase().ends_with('X');
+        if several && ent.kind == EntKind::Arc && !diameter && given(item, "angle").is_none() {
+            let b = rt.bbox();
+            let depth = |p: Pt| (p[0] - b[0]).min(b[2] - p[0]).min(p[1] - b[1]).min(b[3] - p[1]);
+            let same = rt.geom.entities().by_id.values().filter(|e| e.kind == EntKind::Arc && e.id != ent.id && e.visible == ent.visible);
+            let mut mates: Vec<(f64, Target)> = same
+                .filter_map(|e| Some((e, round_of(e)?)))
+                .filter(|(_, (_, r))| (r - radius).abs() < 1e-4)
+                .map(|(e, (c, r))| (depth(rt.to_sheet(c)), Target::Round(on_sheet(rt, c, r, (e.a0, e.a1), false, true))))
+                .collect();
+            mates.sort_by(|a, b| order(&a.0, &b.0));
+            mates.truncate(6);
+            if !mates.is_empty() {
+                callout.others = Others::Mates(std::iter::once(callout.target).chain(mates.into_iter().map(|m| m.1)).collect());
+            }
+        }
+        Ok(callout)
     }
 
     /// The circle that just encloses (tip) or just fits inside (root) a ring of features: fins, teeth, splines.
@@ -312,7 +402,7 @@ impl Layout {
                 for mark in &marks {
                     let text = &placed.texts[0];
                     let row = &text.block.rows[mark.line];
-                    let tip = text.at([row.x + row.width - mark.width + 1.4 * mark.h * lean() + 0.3, row.mid - h / 2.0]);
+                    let tip = text.at([row.x + row.width - mark.width + 0.6 * h + 1.4 * mark.h * lean() + 0.3, row.mid - h / 2.0]);
                     finish_shapes(&mark.symbol, mark.h, tip, 0.0, &self.pen).add_to(placed);
                 }
             }));
@@ -327,14 +417,14 @@ impl Layout {
             let Some(symbol) = symbol.as_object() else { continue };
             let number: usize = key.trim().parse().map_err(|_| Fault::NotANumber(quoted(key)))?;
             let Some(Line::Text(line)) = number.checked_sub(1).and_then(|n| lines.get_mut(n)) else { continue };
-            let hs = 0.75 * h;
+            let hs = h;
             let k = lean();
             let parts = Parts::new(symbol, hs, &self.pen);
             let mut width = 1.4 * hs * k + (parts.tall * k + parts.line).max(parts.x0 + parts.rows.as_ref().map_or(0.0, |b| b.width)) + 1.0;
             // The symbol stands on the line's base and is taller than the lettering: the line spacing opens so its long
             // leg, its shelf and a process note over the shelf clear the line above.
             let top = parts.tall + parts.process.as_ref().map_or(0.0, |p| 0.5 + p.height);
-            width += 1.2;
+            width += 1.2 + 0.6 * h; // (clear of the line it ends)
             line.push(Fragment::Space { width, above: (top + 0.4 * h - 1.6 * h).max(0.0) });
             marks.push(FinishMark { line: number - 1, symbol: symbol.clone(), h: hs, width });
         }
@@ -356,8 +446,8 @@ impl Layout {
             "balloon" => with_decor(balloon_block(item, pen)?),
             "finish" => with_decor(finish_block(item, pen)?),
             // Datum feature symbol on a leader to the surface (ASME Y14.5, 6.3.2.1 c): the triangle sits on the surface.
-            "datum" => (pen.boxed_line(word(item, "letter", "A"), h), Some(Box::new(move |placed| datum_triangle(placed, h)))),
-            _ => (pen.block(&plain_lines(&word(item, "text", "")), h, BlockStyle { boxed: on(item, "box"), ..Default::default() }), None),
+            "datum" => (pen.boxed_line(word(item, "letter", "A"), h), Some(Box::new(move |placed| self.datum_triangle(placed, h)))),
+            _ => (pen.block(&plain_lines(&house_words(&word(item, "text", ""), self.style())), h, BlockStyle { boxed: on(item, "box"), ..Default::default() }), None),
         };
         let Some(anchor) = group(item, "target") else { return unresolved("an anchor is missing") };
         let ent = anchor.get("ref").and_then(Value::as_str).and_then(|id| rt.entity(id));
@@ -369,21 +459,103 @@ impl Layout {
                 // leader comes from inside the circle, not through the material around it.
                 round.open_inside = round.r >= 8.0 && is_bore(rt, ent, &round);
             }
-            Callout::new(block, Target::Round(round))
+            // An arc that lies behind something all the way: the arrow goes to the nearest line that can be seen.
+            let mid = round.a0 + sweep_of(round.a0, round.a1) / 2.0;
+            let seen = round.full || (0..=20).any(|n| self.drawn_at(g::polar(round.center, round.r, round.a0 + sweep_of(round.a0, round.a1) * f64::from(n) / 20.0)));
+            if seen {
+                Callout::new(block, Target::Round(round))
+            } else {
+                let (p, dot) = self.landed(rt, g::polar(round.center, round.r, mid), false);
+                Callout::new(block, Target::Point { p, dot })
+            }
         } else {
             let mut at = anchor.clone();
             if whole {
                 at.insert("at".into(), "mid".into());
             }
-            let p = self.anchor(rt, &at, None)?;
+            let mut p = self.anchor(rt, &at, None)?;
+            // Moved along the edge it points at.
+            if let (Some(along), Some(line)) = (number(item, "along")?, ent.as_ref().filter(|e| e.kind == EntKind::Line)) {
+                p = g::lerp(rt.to_sheet(line.p0), rt.to_sheet(line.p1), rt.drawn_part(line.p0, line.p1, along.clamp(0.0, 1.0)));
+            } else if let Some(line) = ent.as_ref().filter(|e| e.kind == EntKind::Line && ["mid", "auto"].contains(&place_word(&at))) {
+                p = g::lerp(rt.to_sheet(line.p0), rt.to_sheet(line.p1), rt.drawn_part(line.p0, line.p1, 0.5));
+            }
             let dot = item.get("end").is_some_and(|end| end == "dot");
+            // A place given by its coordinates: the arrow has to touch something all the same.
+            let free = anchor.contains_key("xy") && !anchor.contains_key("ref") && kind(item) != "datum_target";
+            // An edge that something in front of it hides here: the arrow goes to the nearest line that can be seen.
+            let bare = !free && !dot && anchor.contains_key("ref") && ent.is_some() && !["weld", "datum_target", "finish"].contains(&kind(item)) && !self.drawn_at(p);
+            let (p, dot) = if bare { self.landed(rt, p, false) } else if free && !dot { self.landed(rt, p, ["leader_note", "gdt"].contains(&kind(item))) } else { (p, dot) };
             let mut callout = Callout::new(block, Target::Point { p, dot });
-            callout.others = Others::Along(slide_targets(rt, item, anchor, ent.as_deref(), p));
+            // A direction chosen by hand keeps the place too, unless a datum hangs there.
+            let fixed = given(item, "angle").is_some() && !self.on_datum(p, item_id(item));
+            let mut along = if fixed { Vec::new() } else { slide_targets(rt, item, anchor, ent.as_deref(), p, self.thorough) };
+            along.retain(|t| matches!(t, Target::Point { p, dot: false } if self.drawn_at(*p)));
+            callout.others = Others::Along(along);
             callout
         };
         callout.decor = decor;
         Ok(callout)
     }
+
+    /// The triangle of a datum lies flat on its surface; the leader goes on from its point.
+    fn datum_triangle(&self, placed: &mut Placed, h: f64) {
+        let (tip, next) = (placed.lines[0].0[0], placed.lines[0].0[1]);
+        let toward = g::unit(g::sub(next, tip));
+        let near = self.part.near_box(g::box_grow([tip[0], tip[1], tip[0], tip[1]], 0.5));
+        let edge = near.into_iter().filter(|s| g::dist(s.a, s.b) > 1e-6).min_by(|a, b| g::point_seg_dist(tip, a.a, a.b).total_cmp(&g::point_seg_dist(tip, b.a, b.b)));
+        let up = edge.map(|s| g::perp(g::unit(g::sub(s.b, s.a)))).map(|n| if g::dot(n, toward) < 0.0 { g::mul(n, -1.0) } else { n });
+        let up = up.filter(|n| g::dot(*n, toward) > 0.2).unwrap_or(toward);
+        let along = g::perp(up);
+        let point = g::add(tip, g::mul(up, h));
+        placed.arrows.clear();
+        placed.lines[0].0[0] = point;
+        // The line from the triangle runs level or at a clear slope: a nearly level one looks like a mistake, so the letter
+        // moves up or down by the little that is missing.
+        const SLIGHT: f64 = 0.36;
+        if let [first, elbow, end] = placed.lines[0].0[..]
+            && (elbow[1] - end[1]).abs() < 0.05
+            && (elbow[1] - first[1]).abs() < SLIGHT * (elbow[0] - first[0]).abs()
+        {
+            let by = first[1] - elbow[1];
+            placed.lines[0].0[1..].iter_mut().for_each(|p| p[1] += by);
+            placed.lines[1..].iter_mut().flat_map(|(line, _)| line).for_each(|p| p[1] += by);
+            placed.texts.iter_mut().for_each(|t| t.origin[1] += by);
+        }
+        placed.fills.push(vec![g::add(tip, g::mul(along, 0.58 * h)), g::add(tip, g::mul(along, -0.58 * h)), point]);
+    }
+
+    /// Is there a part line at this point of the sheet?
+    pub(super) fn drawn_at(&self, p: Pt) -> bool {
+        self.part.near_box(g::box_grow([p[0], p[1], p[0], p[1]], 0.3)).into_iter().any(|s| g::point_seg_dist(p, s.a, s.b) < 0.3)
+    }
+
+    /// Where an arrow aimed at a free point ends: on the line that is there or close by; inside the outline, away from any
+    /// line, as a dot on the surface; else on the nearest line, so that it never points at nothing.
+    fn landed(&self, rt: &ViewRT, p: Pt, may_dot: bool) -> (Pt, bool) {
+        const NEAR: f64 = 1.5;
+        const FAR: f64 = 15.0;
+        let own = |far: f64| {
+            let lines = self.part.near_box(g::box_grow([p[0], p[1], p[0], p[1]], far)).into_iter().filter(|s| *s.tag.view == rt.id);
+            let on = |s: &g::Seg<super::PartTag>| g::lerp(s.a, s.b, g::seg_param(p, s.a, s.b).clamp(0.0, 1.0));
+            min_by(lines.map(on), |q| g::dist(*q, p)).filter(|q| g::dist(*q, p) <= far)
+        };
+        if let Some(q) = own(NEAR) {
+            return (q, false);
+        }
+        if may_dot && rt.on_material(p) {
+            return (p, true);
+        }
+        own(FAR).map_or((p, false), |q| (q, false))
+    }
+}
+
+/// A way the leader of an item can run: `along` is where on its edge the arrow stands, from 0 to 1.
+#[derive(Clone, Copy, Debug)]
+pub struct Way {
+    pub angle: f64,
+    pub length: f64,
+    pub along: Option<f64>,
 }
 
 fn with_decor<'a>((block, decor): (TextBlock, Decor<'a>)) -> (TextBlock, Option<Decor<'a>>) {
@@ -407,14 +579,6 @@ pub(super) fn is_bore(rt: &ViewRT, ent: &Ent2, round: &Round) -> bool {
     rt.on_material(g::add(on, g::mul(radial, 0.8))) && !rt.on_material(g::add(on, g::mul(radial, -0.8)))
 }
 
-fn datum_triangle(placed: &mut Placed, h: f64) {
-    let line = &placed.lines[0].0;
-    let (tip, next) = (line[0], line[1]);
-    let u = g::unit(g::sub(next, tip));
-    let n = g::perp(u);
-    placed.arrows.clear();
-    placed.fills.push(vec![g::add(tip, g::mul(n, 0.58 * h)), g::add(tip, g::mul(n, -0.58 * h)), g::add(tip, g::mul(u, h))]);
-}
 
 /// The true centre of a radius is off the sheet or in the way: the leader jogs on its way to a false centre.
 fn jog(placed: &mut Placed) {
@@ -437,17 +601,22 @@ fn jog(placed: &mut Placed) {
 
 /// Other points of the edge a callout points at, for a callout that names the edge as a whole (an edge id without an end or
 /// 'mid', or a taper or slope symbol): tried when the middle of the edge is taken.
-fn slide_targets(rt: &ViewRT, item: &Map, anchor: &Map, ent: Option<&Ent2>, p: Pt) -> Vec<Target> {
+fn slide_targets(rt: &ViewRT, item: &Map, anchor: &Map, ent: Option<&Ent2>, p: Pt, fine: bool) -> Vec<Target> {
     const ON_LINE: f64 = 0.05;
-    if given(item, "angle").is_some() || item.get("end").is_some_and(|end| end == "dot") || anchor.is_empty() {
+    if item.get("end").is_some_and(|end| end == "dot") || anchor.is_empty() {
         return Vec::new();
     }
     let along = |line: &Ent2| {
         let (a, b) = (rt.to_sheet(line.p0), rt.to_sheet(line.p1));
-        if g::dist(a, b) < 8.0 { Vec::new() } else { [0.3, 0.7, 0.15, 0.85, 0.07, 0.93].map(|f| Target::edge(g::lerp(a, b, f))).into() }
+        if g::dist(a, b) < 8.0 {
+            Vec::new()
+        } else {
+            let more: &[f64] = if fine { &[0.22, 0.78, 0.38, 0.62, 0.11, 0.89] } else { &[] };
+            [0.3, 0.7, 0.15, 0.85, 0.07, 0.93].iter().chain(more).map(|f| Target::edge(g::lerp(a, b, *f))).collect()
+        }
     };
     let named = anchor.contains_key("ref");
-    if let Some(line) = ent.filter(|e| e.kind == EntKind::Line && named && place_word(anchor) == "auto") {
+    if let Some(line) = ent.filter(|e| e.kind == EntKind::Line && named && whole_feature(item).is_some()) {
         return along(line);
     }
     let near = || nearest_line(rt, rt.from_sheet(p));

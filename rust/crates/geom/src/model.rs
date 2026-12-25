@@ -574,6 +574,24 @@ pub fn overlay_model(path: &Path, placement: Option<&Placement>) -> Result<Arc<M
     Ok(locked(&LOADED).entry(key).or_insert(Arc::new(model)).clone())
 }
 
+/// The model together with others that stand in it, as one body: each hides what lies behind it. Kept like the others.
+pub fn together(model: &Model, others: &[Arc<Model>]) -> Result<Arc<Model>> {
+    static MADE: LazyLock<Mutex<HashMap<Vec<usize>, Arc<Model>>>> = LazyLock::new(Mutex::default);
+    // (a body in use keeps its address, and what is kept here holds on to its own shape)
+    let key: Vec<usize> = [&model.body].into_iter().chain(others.iter().map(|o| &o.body)).map(|b| Arc::as_ptr(b) as usize).collect();
+    if let Some(made) = locked(&MADE).get(&key) {
+        return Ok(made.clone());
+    }
+    let shapes: Vec<Shape> = [&model.body].into_iter().chain(others.iter().map(|o| &o.body)).map(|b| b.shape.clone()).collect();
+    let options = LoadOptions { features: Recognise::Off, ..model.options.clone() };
+    let made = Arc::new(Model::new(Shape::compound(&shapes)?, None, model.file_kind, options)?);
+    let mut kept = locked(&MADE);
+    if kept.len() >= 8 {
+        kept.clear();
+    }
+    Ok(kept.entry(key).or_insert(made).clone())
+}
+
 /// For tests; the program itself writes no models.
 #[cfg(feature = "occt")]
 pub fn write_step(shape: &Shape, path: &Path) -> Result<()> {

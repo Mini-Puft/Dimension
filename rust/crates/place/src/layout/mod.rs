@@ -7,6 +7,8 @@
 
 mod anchor;
 mod angular;
+mod apart;
+mod clear_start;
 mod conflicts;
 mod fixed;
 mod give_way;
@@ -19,8 +21,10 @@ mod ordinate;
 mod surface;
 mod symbol;
 mod table;
+mod threads;
 mod value_text;
 
+use std::collections::HashMap;
 use std::sync::Arc;
 
 use dimension_geom::geom2d::{self as g, Box2, Pt, SegGrid};
@@ -33,9 +37,13 @@ use dimension_sheet::value::{Fault, text, truthy};
 use dimension_sheet::{Error, Map, Result};
 use indexmap::IndexMap;
 
+pub use apart::{Near, Pair, stands_on};
 pub use conflicts::SegCheck;
 pub use fixed::Axis;
+pub use give_way::longest_leader;
+pub use leader_item::Way;
 pub use surface::EdgeFrame;
+pub use threads::{Shows, Tapped, shows_thread};
 
 use crate::arrange::drawable_area;
 use crate::item::{given, group, kind, on, said};
@@ -121,6 +129,7 @@ pub struct Problem {
 #[derive(Debug, Clone, PartialEq)]
 pub struct PartTag {
     pub view: Arc<str>,
+    /// Not a visible edge of the part: a hidden line, or a line of another part drawn over the view.
     pub hidden: bool,
 }
 
@@ -134,7 +143,10 @@ pub struct AnnTag {
 /// The room a placed text takes.
 struct TextZone {
     item: Arc<str>,
+    kind: String,
     outline: [Pt; 4],
+    /// The lettering itself, with nothing round it.
+    bare: [Pt; 4],
     bounds: Box2,
 }
 
@@ -154,6 +166,12 @@ pub struct Layout {
     texts: Vec<TextZone>,
     /// Each dimension the program stacked beside a view.
     stacked: IndexMap<String, Stacked>,
+    /// The holes that a callout says are tapped.
+    pub tapped: Vec<Tapped>,
+    /// What stands under the name of a view that is repeated, or repeats another: where the rest of its dimensions are.
+    referred: HashMap<String, String>,
+    /// Leaders look through every direction and length, not only the usual ones.
+    thorough: bool,
     pen: Pen,
 }
 
@@ -167,10 +185,13 @@ impl Layout {
             views: IndexMap::new(),
             placed: Vec::new(),
             problems: Vec::new(),
+            thorough: false,
             part: SegGrid::new(6.0),
             ann: SegGrid::new(6.0),
             texts: Vec::new(),
             stacked: IndexMap::new(),
+            tapped: model.map_or_else(Vec::new, |model| threads::tapped_holes(drawing, model)),
+            referred: marks::referred(drawing, sheet),
             pen: Pen::new(&drawing.style, resources),
         };
         if let Some(model) = model {
@@ -194,6 +215,9 @@ impl Layout {
                 self.part.add_polyline(line, PartTag { view: name.clone(), hidden });
             }
         }
+        for line in rt.overlay_lines().iter().flat_map(|o| &o.lines) {
+            self.part.add_polyline(line, PartTag { view: name.clone(), hidden: true });
+        }
         self.views.insert(rt.id.clone(), rt);
     }
 
@@ -214,10 +238,17 @@ impl Layout {
     fn run(&mut self) -> Result<()> {
         let sheet = self.sheet.clone();
         let items = &sheet.items;
+        if let Some(model) = self.views.values().next().map(|rt| rt.model().clone()) {
+            self.tapped.extend(self.threads_in_notes(&model));
+        }
         self.view_marks()?;
         for kinds in [&["note", "table"][..], &FIXED_TYPES] {
-            for item in items.iter().filter(|i| kinds.contains(&kind(i))) {
-                self.safely(item, Layout::place_fixed)?;
+            // Centre marks first, then lines of symmetry, then centre lines: each leaves out what is covered already.
+            let turn = |item: &Map| ["centermark", "symmetry"].iter().position(|k| *k == kind(item)).unwrap_or(2);
+            for now in 0..3 {
+                for item in items.iter().filter(|i| kinds.contains(&kind(i)) && turn(i) == now) {
+                    self.safely(item, Layout::place_fixed)?;
+                }
             }
         }
         self.place_linear_all(items.iter().filter(|i| LINEAR_TYPES.contains(&kind(i))))?;
@@ -245,7 +276,9 @@ impl Layout {
             }
         }
         self.settle_angles()?;
-        self.settle_detail_letters();
+        self.settle_notes()?;
+        self.settle_letters();
+        self.names();
         // As the items stand in the file; what belongs to the views comes first.
         self.placed.sort_by_cached_key(|p| items.iter().rposition(|i| item_id(i) == p.id).map_or(0, |n| n + 1));
         Ok(())
@@ -299,7 +332,7 @@ impl Layout {
         }
         for t in &placed.texts {
             let outline = t.polygon(0.6);
-            self.texts.push(TextZone { item: name.clone(), outline, bounds: g::box_of(&outline) });
+            self.texts.push(TextZone { item: name.clone(), kind: placed.kind.clone(), outline, bare: t.polygon(0.0), bounds: g::box_of(&outline) });
         }
         self.placed.push(placed);
     }
@@ -358,7 +391,9 @@ fn stands_on_its_own(item: &Map) -> bool {
     }
 }
 
-/// The target of an item, when it names a feature and leaves the place on it to the program.
+/// The target of an item, when it names a feature and leaves the place on it to the program. A tolerance frame or a texture
+/// symbol is for a surface: at the end of its line, a corner, it would not say which of two surfaces it means.
 fn whole_feature(item: &Map) -> Option<&Map> {
-    group(item, "target").filter(|target| target.contains_key("ref") && anchor::place_word(target) == "auto")
+    let corner = |at: &str| matches!(kind(item), "gdt" | "finish") && ["start", "end"].contains(&at);
+    group(item, "target").filter(|target| target.contains_key("ref") && (anchor::place_word(target) == "auto" || corner(anchor::place_word(target))))
 }

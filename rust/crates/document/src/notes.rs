@@ -23,7 +23,7 @@ pub struct NoteLook<'a> {
 const ANCHORS: [&str; 7] = ["top_left", "bottom_left", "center", "left", "right", "top", "bottom"];
 
 /// The id the general notes have on every sheet.
-const GENERAL: &str = "notes";
+pub(crate) const GENERAL: &str = "notes";
 
 /// The sheet in squares of 1 mm, as a summed-area table: how many squares of any box are taken is four look-ups.
 struct Taken {
@@ -118,12 +118,23 @@ impl Document {
         let (border, title) = drawable_area(&self.drawing, sheet)?;
         // Where the person put the notes they stay, however long they get.
         let kept = sheet.item(GENERAL).filter(|old| at.is_none() && !is_set(old, "auto"));
-        let at = kept.map_or(Ok(at), |old| Ok::<_, crate::DraftError>(Some([number(old, "x")?, number(old, "y")?])))?;
+        let was_kept = kept.is_some();
+        let mut at = kept.map_or(Ok(at), |old| Ok::<_, crate::DraftError>(Some([number(old, "x")?, number(old, "y")?])))?;
+        let given = max_width.filter(|w| *w != 0.0);
+        // Long notes wrap before they reach the title block or the border: as wide as they may be without standing on it.
+        let clear = |[x, y]: Pt, width: f64| {
+            let block = self.notes_block(&note, width);
+            let own = [x, y - block.height, x + block.width, y];
+            g::box_inside(own, border, 0.0) && !g::box_overlap(own, title, 1.0)
+        };
+        let widths = |x: f64| [border[2] - x - 6.0, title[0] - x - 6.0].map(|w| given.unwrap_or(w.max(40.0)));
+        let mut width = at.and_then(|at| widths(at[0]).into_iter().find(|w| clear(at, *w)));
+        if was_kept && width.is_none() {
+            at = None; // they have grown too long for the place they had
+        }
         let x = at.map_or(border[0] + 8.0, |at| at[0]);
-        // Long notes wrap before they reach the title block or the border.
         let beside_title = x < title[0] && at.is_none_or(|at| at[1] < title[3] + 60.0);
-        let room = (if beside_title { title[0] } else { border[2] }) - x - 6.0;
-        let width = max_width.filter(|w| *w != 0.0).unwrap_or(room.max(40.0));
+        let width = *width.get_or_insert(given.unwrap_or(((if beside_title { title[0] } else { border[2] }) - x - 6.0).max(40.0)));
         let spot = match at {
             Some([x, y]) => Spot { x, y, width },
             None => match self.notes_spot(&id, &note, width)? {
@@ -131,11 +142,13 @@ impl Document {
                 None => {
                     let block = self.notes_block(&note, width);
                     if block.height > border[3] - border[1] - 16.0 {
-                        refuse!("These notes are too long to fit on the sheet. Shorten them, use fewer, or put them on a larger sheet.");
+                        refuse!("These notes are too long to fit on the sheet. Shorten them, use fewer, or put them on a sheet of their own (add_sheet).");
                     }
-                    // No free place: at the left, above the title block where that reaches this far (never on it).
-                    let floor = if title[0] < x + block.width && title[2] > x { title[3] } else { border[1] };
-                    Spot { x, y: (floor + 8.0 + block.height).min(border[3] - 4.0), width }
+                    // No free place: at the left, clear of the title block, above it or, where it stands at the top, under it.
+                    let under = title[1] + title[3] > border[1] + border[3];
+                    let beside = title[0] >= x + block.width || title[2] <= x;
+                    let y = if beside { border[1] + 8.0 + block.height } else if under { title[1] - 8.0 } else { title[3] + 8.0 + block.height };
+                    Spot { x, y: y.min(border[3] - 4.0), width }
                 }
             },
         };
@@ -154,6 +167,10 @@ impl Document {
             item.insert("auto".into(), json!(true));
         }
         Ok(made)
+    }
+
+    pub(crate) fn notes_height(&self, note: &str, width: f64) -> f64 {
+        self.notes_block(note, width).height
     }
 
     fn notes_block(&self, note: &str, width: f64) -> TextBlock {
@@ -183,7 +200,7 @@ impl Document {
                 continue;
             }
             for text in &placed.texts {
-                grid.fill(g::box_of(&text.polygon(0.0)), 2.0);
+                grid.fill(g::box_of(&text.polygon(0.0)), (2.0 * self.drawing.style.text_h - 2.0).max(2.0)); // (2 mm are in the size of the notes)
             }
             let dot = |[x, y]: Pt| [x, y, x, y];
             for (a, b, _) in placed.segments(None) {
@@ -239,6 +256,37 @@ impl Document {
             return Ok(best.map(|(_, [x, y])| Spot { x: x + 2.0, y: y + 2.0 + block.height, width }));
         }
         Ok(None)
+    }
+
+    /// Where general notes of this text find room: left, top and the width they wrap at.
+    pub(crate) fn notes_place(&mut self, sheet: &str, note: &str) -> Result<Option<[f64; 3]>> {
+        let (border, title) = drawable_area(&self.drawing, self.drawing.sheet(Some(sheet))?)?;
+        let x = border[0] + 8.0;
+        let room = (if x < title[0] { title[0] } else { border[2] }) - x - 6.0;
+        Ok(self.notes_spot(sheet, note, room.max(40.0))?.map(|spot| [spot.x, spot.y, spot.width]))
+    }
+
+    /// Places in the corners of the sheet and beside the title block where general notes could stand if the views made room
+    /// for them: left, top and the width they wrap at.
+    pub(crate) fn notes_corners(&self, sheet: &str, note: &str) -> Result<Vec<[f64; 3]>> {
+        let on = self.drawing.sheet(Some(sheet))?;
+        let ((border, title), revisions) = (drawable_area(&self.drawing, on)?, revision_box(&self.drawing, on)?);
+        let mut found: Vec<[f64; 3]> = vec![];
+        for width in [border[2] - border[0] - 16.0, 160.0, 120.0, 90.0, 70.0] {
+            let block = self.notes_block(note, width.min(border[2] - border[0] - 16.0));
+            let (w, h) = (block.width, block.height);
+            let lefts = [border[0] + 8.0, title[2] + 8.0, title[0] - 8.0 - w, title[0] + 2.0, border[2] - 8.0 - w];
+            let under = revisions.map_or(border[3], |r| r[1]) - 8.0;
+            let tops = [title[1] - 8.0, title[3] + 8.0 + h, border[3] - 8.0, under, border[1] + 8.0 + h];
+            for (x, y) in lefts.iter().flat_map(|x| tops.iter().map(move |y| (*x, *y))) {
+                let own = [x, y - h, x + w, y];
+                let new = !found.iter().any(|f| (f[0] - x).abs() < 1.0 && (f[1] - y).abs() < 1.0);
+                if new && g::box_inside(own, border, 2.0) && ![Some(title), revisions].into_iter().flatten().any(|b| g::box_overlap(own, b, 2.0)) {
+                    found.push([x, y, width]);
+                }
+            }
+        }
+        Ok(found)
     }
 
     /// After a table, a parts list or a revision line was added: general notes the program placed itself (not the

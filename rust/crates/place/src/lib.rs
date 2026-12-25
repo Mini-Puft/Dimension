@@ -22,6 +22,7 @@ mod gdt;
 mod item;
 mod layout;
 mod pen;
+mod spacing;
 mod symbols;
 mod view;
 
@@ -31,8 +32,9 @@ pub use clip::{Polyline, clip_circle, clip_half};
 pub use compose::{TextLook, compose, emit_text, simple_text, title_values};
 pub use envelope::{RingPart, envelope_radius};
 pub use gdt::{GDT_SYMBOLS, MODIFIERS, NEEDS_DATUM, NO_DATUM, gdt_cells, gdt_frame_lines, gdt_symbol};
-pub use layout::{AnnTag, Axis, EdgeFrame, Layout, PartTag, PlaceError, Problem, SegCheck};
+pub use layout::{AnnTag, Axis, EdgeFrame, Layout, Near, Pair, stands_on, PartTag, PlaceError, Problem, SegCheck, Shows, Tapped, Way, longest_leader, shows_thread};
 pub use pen::{Pen, Resources};
+pub use spacing::{CLEAR, TO_BORDER, note_on, Body, Even, Room, Standing, free_places, standings};
 pub use symbols::finish::{finish_rows, finish_text};
 pub use symbols::weld::{WELD_EXTRAS, WELDS};
 pub use view::{CutRecord, DrawnLines, HalfPlane, Overlay, Ring, SCALES, ViewRT, camera_for};

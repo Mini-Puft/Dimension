@@ -84,6 +84,8 @@ fn draw_field(scene: &mut Scene, field: &FieldDef, value: &str, block: &BlockPla
     let probe = text_block(value, size, Align::from_word(&field.align), lettering);
     // Several lines shrink until they sit inside the box with air above and below, never on its lines.
     let air = if plain_lines(value).len() > 1 { 0.86 } else { 1.0 };
+    // A name in the middle of its box keeps clear of both sides.
+    let room_w = if left { room_w } else { room_w - 2.6 * k };
     let fit = (room_w / probe.width.max(1e-6)).min(1.0).min(room_h * air / probe.height.max(1e-6));
     let mid = y + 0.8 * k + room_h / 2.0;
     let (at, anchor) = if left { ([x + 1.2 * k, mid], BlockAnchor::Left) } else { ([x + w / 2.0, mid], BlockAnchor::Center) };

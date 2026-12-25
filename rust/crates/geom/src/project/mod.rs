@@ -33,7 +33,8 @@ use crate::error::{Error, Result};
 use crate::geom2d::{self as g, Box2, Pt, SegGrid};
 use crate::num::{self, general, key_nd, modulo};
 use crate::vec::{Vec3, add, cross, dot, mul, sub, unit};
-use raster::{DepthMap, Facet, MANY_TRIANGLES};
+use raster::{DepthMap, Facet, MANY_TRIANGLES, Tone};
+use rustc_hash::FxHashMap;
 
 pub const STANDARD_VIEWS: [&str; 6] = ["front", "back", "top", "bottom", "right", "left"];
 pub const ISO_VIEWS: [&str; 4] = ["iso", "iso_left", "iso_back", "iso_bottom"];
@@ -118,6 +119,8 @@ pub struct Break {
 /// A triangle of the shaded view with its grey tone, 0 to 250.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Shade {
+    /// Reaches a little under a nearer face, so it is painted first.
+    pub under: bool,
     pub points: [Pt; 3],
     pub depth: f64,
     pub tone: u8,
@@ -475,7 +478,10 @@ impl ViewGeom {
         self.shades.get_or_init(|| {
             let cam = &self.camera;
             let light = unit(add(add(mul(cam.right, -0.35), mul(cam.up, 0.75)), mul(cam.eye, 0.55)));
-            let facets = tessellate(&self.body).iter().filter_map(|&t| {
+            let tris = tessellate(&self.body);
+            let smooth = smooth_normals(tris);
+            let bright = |normal: Vec3| 120.0 + 125.0 * dot(normal, light).max(0.0);
+            let facets = tris.iter().enumerate().filter_map(|(k, &t)| {
                 let normal = cross(sub(t[1], t[0]), sub(t[2], t[0]));
                 let n = dot(normal, normal).sqrt();
                 if n < 1e-12 {
@@ -485,12 +491,14 @@ impl ViewGeom {
                 if dot(normal, cam.eye) < 0.02 {
                     return None;
                 }
-                let tone = ((120.0 + 125.0 * dot(normal, light).max(0.0)) as i64).min(250) as u8;
                 let dz = t.map(|q| self.depth(q));
-                Some(Facet { p: t.map(|q| self.project(q)), dz, depth: (dz[0] + dz[1] + dz[2]) / 3.0, tone })
+                let p = t.map(|q| self.project(q));
+                let tone = smooth.get(k).map_or_else(|| Tone::even(bright(normal)), |corners| Tone::across(p, corners.map(bright)));
+                Some(Facet { p, dz, under: false, depth: (dz[0] + dz[1] + dz[2]) / 3.0, tone })
             });
-            let mut out: Vec<Shade> = raster::seen(facets.collect()).iter().map(Facet::shade).collect();
-            out.sort_by(|a, b| num::order(&a.depth, &b.depth));
+            let mut out: Vec<Shade> = vec![];
+            raster::seen(facets.collect()).iter().for_each(|facet| facet.shades(&mut out));
+            out.sort_by(|a, b| b.under.cmp(&a.under).then(num::order(&a.depth, &b.depth)));
             out
         })
     }
@@ -672,6 +680,34 @@ fn cut_out(polys: &[Polyline], breaks: &[Break]) -> Vec<Polyline> {
         *p = squash(breaks, *p);
     }
     out
+}
+
+/// The direction the surface faces at the corners of each triangle: between triangles that belong to one curved face the
+/// mean of theirs, at a real edge the triangle's own. Empty for a model with very many triangles.
+fn smooth_normals(tris: &[[Vec3; 3]]) -> Vec<[Vec3; 3]> {
+    /// The cosine of the largest turn between two triangles of one curved face; they are meshed at half of it.
+    const ONE_FACE: f64 = 0.92;
+    if tris.len() > MANY_TRIANGLES {
+        return vec![];
+    }
+    let key = |p: Vec3| p.map(|c| (c * 1e4).round() as i64);
+    let large: Vec<Vec3> = tris.iter().map(|t| cross(sub(t[1], t[0]), sub(t[2], t[0]))).collect();
+    let mut at: FxHashMap<[i64; 3], Vec<usize>> = FxHashMap::default();
+    for (k, t) in tris.iter().enumerate() {
+        for &p in t {
+            at.entry(key(p)).or_default().push(k);
+        }
+    }
+    let size = |v: Vec3| dot(v, v).sqrt();
+    let corner = |k: usize, p: Vec3| {
+        let own = large[k];
+        let near = at[&key(p)].iter().map(|&j| large[j]).filter(|&n| dot(own, n) > ONE_FACE * size(own) * size(n));
+        // The larger triangle weighs more.
+        let all = near.fold([0.0; 3], add);
+        let n = size(all);
+        if n < 1e-15 { own } else { mul(all, 1.0 / n) }
+    };
+    tris.iter().enumerate().map(|(k, t)| t.map(|p| corner(k, p))).collect()
 }
 
 #[cfg(test)]

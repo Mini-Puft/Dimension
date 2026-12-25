@@ -429,7 +429,7 @@ impl App {
     fn items_ui(&mut self, ui: &mut egui::Ui) {
         ui.add(egui::Label::new(RichText::new("Items on this sheet. Drag them in the drawing to move them.").color(FAINT_TEXT)).wrap());
         let list = card();
-        let room = ui.available_height() - 60.0;
+        let room = ui.available_height() - 84.0;
         list.show(ui, |ui| {
             rows(ui);
             let sheet = self.sheet();
@@ -445,9 +445,13 @@ impl App {
         if ui.add_sized([ui.available_width(), 26.0], egui::Button::new("Check drawing")).clicked() {
             self.check();
         }
+        ui.label(RichText::new("Result of the check").font(bold(13.0)));
         list.show(ui, |ui| {
             rows(ui);
             egui::ScrollArea::vertical().id_salt("findings").auto_shrink(false).show(ui, |ui| {
+                if self.found.is_empty() {
+                    ui.add(egui::Label::new(RichText::new("Not checked yet. Press Check drawing: every rule that is broken is listed here.").color(FAINT_TEXT)).wrap());
+                }
                 for (i, found) in self.found.iter().enumerate() {
                     let mut response = found_row(ui, &found.text, self.chosen_finding == Some(i));
                     if !found.fix.is_empty() {
@@ -719,7 +723,9 @@ fn heading(ui: &mut egui::Ui, text: &str, width: f32) {
 /// An item of the sheet: what it is and what it reads, and at the right its name, by which the AI knows it.
 fn item_row(ui: &mut egui::Ui, item: &Item, chosen: bool) -> egui::Response {
     let (rect, response) = ui.allocate_exact_size(vec2(ui.available_width(), ROW), Sense::click());
-    let (kind, reads) = (item.kind(), item.text.replace('\n', " / "));
+    let (kind, text) = (item.kind(), item.text.replace('\n', " / "));
+    // Centre lines and marks have no text of their own: the feature and the view tell them apart.
+    let reads = [text.as_str(), item.whereabouts.as_str()].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join("  ·  ");
     response.widget_info(|| egui::WidgetInfo::selected(egui::Role::ListItem, true, chosen, format!("{kind} {reads} {}", item.id)));
     look::row_ground(ui, rect, chosen, &response);
     let font = egui::TextStyle::Body.resolve(ui.style());

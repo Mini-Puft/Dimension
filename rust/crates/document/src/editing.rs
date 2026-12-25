@@ -202,7 +202,7 @@ impl Document {
         let mut changes = Map::new();
         let mut put = |key: &str, value: Value| changes.insert(key.into(), value);
         if to.auto {
-            for key in ["side", "offset", "text_shift", "angle", "length"].into_iter().filter(|k| item.contains_key(*k)) {
+            for key in ["side", "offset", "text_shift", "angle", "length", "along"].into_iter().filter(|k| item.contains_key(*k)) {
                 put(key, Value::Null);
             }
             if changes.is_empty() {

@@ -956,8 +956,8 @@ fn the_check_is_listed_and_a_finding_selects_its_item() {
     assert!(texts.iter().all(known), "{texts:?}");
     let id = w.dims().remove(1);
     let item = w.sheet().item(&id).unwrap().clone();
-    let row = format!("{} {} {}", item.kind(), item.text, item.id);
-    assert!(w.sees(&row), "{row}");
+    let row = format!("{} {}  ·  {} {}", item.kind(), item.text, item.whereabouts, item.id);
+    assert!(!item.whereabouts.is_empty() && w.sees(&row), "{row}");
     w.push(&row);
     assert_eq!(w.app().canvas.selection, Some(id));
 }

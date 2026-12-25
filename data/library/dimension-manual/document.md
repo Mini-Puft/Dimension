@@ -81,6 +81,8 @@ In Dimension: `check_drawing` tests the drafting rules, `check_coverage` lists f
 
 Choose the smallest sheet that holds the views at a readable scale with room for their dimensions. Views, notes and tables stay inside the border and clear of the title block.
 
+Space the views evenly. The distance from the border to a view, between two views, and from a view to the title block should look the same, counting the dimensions and labels as part of each view. In Dimension: `space_views` does this. If the sheet is cramped, use a smaller scale before a larger sheet (section 4.11).
+
 ![Figure 2-1. A whole sheet: views with room for their dimensions, general notes together in one place, the title block filled in, and the revision table](figures/notes.png)
 
 ### 2.2 Scale
@@ -261,6 +263,8 @@ A **dimension line** with an arrow at each end carries the value. Thin **extensi
 | First dimension line from the outline | at least 10 mm | far enough to read easily; 10 mm serves |
 | Between parallel dimension lines | at least 6 mm | all alike; 7 mm serves |
 
+Farther out than needed is no better: a dimension line stands at the first free place, and its extension lines go to the nearer side of the view.
+
 Dimension spaces the lines for you. Leave `side` and `offset` out unless there is a reason.
 
 ![Figure 4-1. Dimensions from one corner: all outside the outline, the shortest nearest the part, evenly spaced](figures/chain-baseline.png)
@@ -286,7 +290,9 @@ A leader runs at a slant, between about 30° and 60°, and ends in a short level
 
 - It ends in an **arrow on a line**, or in a **dot inside an outline** when it points at a face.
 - A leader to a circle or an arc points **at the centre**, whether or not it reaches it.
-- Keep it short, and give each leader one job.
+- Keep it short, but long enough that a line is seen behind the arrowhead. Give each leader one job.
+- The arrow touches the edge it speaks of. It does not end in the air, in the corner between two faces, or at the open mouth of a hole in a section.
+- It does not run along the line it points at.
 
 ### 4.5 Values and units
 
@@ -310,7 +316,9 @@ Give each size and position **once**. The same size in two views will one day be
 
 Leave out what follows from the rest. If a length is made of three steps, give two steps and the whole, or three steps and the whole as a **reference** in brackets: (158). A reference dimension carries no tolerance and is not inspected.
 
-Lines drawn square are 90° and take the general tolerance on angles. Features drawn on one centre line are meant to be in line, but nothing limits the error: give runout or position if it matters. State equal spacing, with EQL SP or an angle.
+Brackets say that the size is given somewhere else. If it is not, it is a requirement and stands without them. A row of positions already gives the distance from hole to hole.
+
+Lines drawn square are 90° and take the general tolerance on angles; 90° is not dimensioned. Features drawn on one centre line are meant to be in line, but nothing limits the error: give runout or position if it matters. State equal spacing, with EQL SP or an angle.
 
 ![Figure 4-2. Steps along a shaft, with the overall length outside them as a reference in brackets](figures/reference-dim.png)
 
@@ -346,6 +354,33 @@ Features that repeat, in a row, a grid or a circle, get their size once with a c
 | R25 TRUE | a true radius: one given in a view that does not show its real shape |
 
 In a half view of a symmetrical part, the dimension line runs a little past the axis and has no second arrow.
+
+### 4.10 Room around every item
+
+A drawing is easy to read when nothing crowds its neighbour. "Note" here means whatever stands at the end of a leader. Distances are in letter heights, so they grow with the lettering.
+
+| Between | Letter heights |
+| --- | --- |
+| Lettering of two dimensions | 1.5 |
+| A note and other lettering | 2 |
+| Two notes | 2.5 |
+| The name of a view and other lettering | 2.5 |
+| A leader and a dimension line beside it | 2 |
+
+What stands closer moves to a free place, even when its leader gets longer. In Dimension: `check_drawing` measures the distances and `tidy_drawing` finds the free places.
+
+### 4.11 A view that is too full
+
+When a sheet looks cramped, first draw the views at a **smaller scale**. The sheet size is the choice of the person who ordered the drawing; Dimension never changes it by itself.
+
+If one view still carries too much, draw it **twice**, so that one carries the angles or diameters and the other the lengths. Dimension calls a view too full in two cases:
+
+- Dimension lines of angles and lengths cross each other at three places or more.
+- The view carries more than eight items and has less than 12 mm of outline for each.
+
+The copy keeps the **same scale** as the first view. It stands on the same sheet if there is room, otherwise on another, and its name says which view it repeats and what for. No dimension stands in both. In Dimension: `repeat_view`; `tidy_drawing` does it when it is needed.
+
+Ordinate dimensions or a hole table can save the second view when most of the lines are hole positions.
 
 ## 5 Dimensioning each feature
 

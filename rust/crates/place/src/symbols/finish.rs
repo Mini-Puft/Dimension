@@ -171,13 +171,13 @@ pub(crate) fn finish_block<'a>(item: &'a Map, pen: &'a Pen) -> Result<(TextBlock
     let k = lean();
     let parts = Parts::new(item, h, pen);
     let noted = |p: &Parts| p.process.as_ref().map_or(0.0, |b| b.height + 0.5);
-    let own_h = parts.tall + noted(&parts) + 0.5;
+    let own_h = parts.tall + noted(&parts) + if groups(item, "operations").next().is_some() { 1.8 } else { 0.5 };
     // Earlier operations with the room each takes along the leader and its width. The last operation is nearest the
     // surface, the first one farthest along the leader.
     let mut steps: Vec<(&Map, f64, f64)> = groups(item, "operations")
         .map(|op| {
             let p = Parts::new(op, h, pen);
-            (op, p.tall + noted(&p) + 1.2, p.width(h))
+            (op, p.tall + noted(&p) + 2.0, p.width(h))
         })
         .collect();
     steps.reverse();

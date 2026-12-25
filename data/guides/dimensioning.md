@@ -36,8 +36,11 @@ the part from the sheet alone, and could do it only one way. That means:
    mating diameters, `add_gdt_frame` and `add_datum` where form or position matters.
 9. Surface finish where it matters: `add_surface_finish`. General notes: material,
    deburr, finish, general tolerance: `set_general_notes`. Title block: `set_title_block`.
-10. `check_drawing` until there are no errors, `check_coverage` until every feature has a
-    size and a position, and look at `render_preview` yourself.
+10. `tidy_drawing`, when everything is on the sheets. It spaces the views evenly, moves what is
+    too close to a freer place, makes the views smaller where a sheet is cramped, and draws a
+    view twice when it carries too much. `left` lists what it could not decide by itself.
+11. `check_drawing` until it is clean. It tests the drafting rules and whether every feature
+    has a size and a position. Then look at `render_preview` yourself.
 
 ## Rules of placement
 

@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use dimension_document::{OverlayLook, Section, ViewChange, ViewLook};
+use dimension_document::{Map, OverlayLook, Section, ViewChange, ViewLook};
 use dimension_geom::num::round_nd;
 use indexmap::IndexMap;
 use serde_json::{Value, json};
@@ -195,6 +195,24 @@ pub fn tools() -> Vec<Tool> {
         ])
         .needs(&["view", "edge"]),
         Tool::new(
+            "repeat_view",
+            "Views",
+            "Draw a view once more and hand some of its dimensions over to it, when one view carries so many that their lines run across each other. Without 'items' the angles go and the lengths stay. The new view stands on the same sheet, or on the one named; its name says that it is a repeated view and what for. It always keeps the scale of the first.",
+            "repeat_view(view='V1')",
+            |s, a| {
+                let items = Some(a.words("items")).filter(|ids| !ids.is_empty());
+                let id = s.doc.repeat_view(a.must("view"), a.word("what"), items.as_deref(), a.word("sheet"))?;
+                Ok(s.with_view_warnings(map! {"id": id}, std::slice::from_ref(&id)))
+            },
+        )
+        .takes([
+            ("view", view()),
+            ("items", list(json!({"type": "string"}), "Ids of the dimensions that go to the new view. Leave out for all angles.")),
+            ("what", word("What the new view is for, as lettered under it. Default ANGLES.")),
+            ("sheet", word("Sheet the new view goes on. Leave out for the same sheet.")),
+        ])
+        .needs(&["view"]),
+        Tool::new(
             "move_view",
             "Views",
             "Move a view. Moving the front view takes the views projected from it along, so they stay lined up.",
@@ -212,6 +230,25 @@ pub fn tools() -> Vec<Tool> {
             ("dy", number("Shift up by this many mm.")),
         ])
         .needs(&["view"]),
+        Tool::new(
+            "space_views",
+            "Views",
+            "Space the views evenly: equal distances to the border, the title block and each other, dimensions and labels counted. Views in projection stay lined up. Use it when the dimensions are on and after every move.",
+            "space_views()",
+            |s, a| {
+                let sheet = s.doc.drawing.sheet(a.word("sheet"))?.id.clone();
+                let moved = s.doc.space_views(Some(&sheet))?;
+                let room = s.doc.standings(Some(&sheet))?.into_iter().map(|(view, stands)| {
+                    let [left, right] = stands.sideways.map(|mm| round_nd(mm, 1));
+                    let [below, above] = stands.upright.map(|mm| round_nd(mm, 1));
+                    (view, json!({"left": left, "right": right, "below": below, "above": above}))
+                });
+                let room: Map = room.collect();
+                let views: Vec<String> = room.keys().cloned().collect();
+                Ok(s.with_view_warnings(map! {"sheet": sheet, "moved": moved, "room_mm": room}, &views))
+            },
+        )
+        .takes([("sheet", sheet())]),
         Tool::new(
             "set_view",
             "Views",

@@ -189,12 +189,77 @@ pub(super) struct Facet {
     pub p: [Pt; 3],
     pub dz: [f64; 3],
     pub depth: f64,
-    pub tone: u8,
+    pub tone: Tone,
+    /// A piece that reaches a little under a nearer face: painted before all that is seen whole. (By its middle alone it
+    /// could come after a long face in front of it.)
+    pub under: bool,
+}
+
+/// The grey of a triangle, even or changing across it: what it is at the view's origin and how much it changes per mm.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(super) struct Tone {
+    at: f64,
+    slope: Pt,
+}
+
+impl Tone {
+    pub(super) fn even(tone: f64) -> Tone {
+        Tone { at: tone, slope: [0.0, 0.0] }
+    }
+
+    /// With these greys at the corners of a triangle; a sliver gets one grey all over.
+    pub(super) fn across(p: [Pt; 3], tones: [f64; 3]) -> Tone {
+        let (u, v) = (g::sub(p[1], p[0]), g::sub(p[2], p[0]));
+        let area = g::cross(u, v);
+        let long = longest_side(p);
+        if area.abs() < 1e-3 * long * long {
+            return Tone::even(num::sum(tones) / 3.0);
+        }
+        let (a, b) = (tones[1] - tones[0], tones[2] - tones[0]);
+        let slope = [(a * v[1] - b * u[1]) / area, (b * u[0] - a * v[0]) / area];
+        Tone { at: tones[0] - g::dot(slope, p[0]), slope }
+    }
+
+    fn of(self, q: Pt) -> f64 {
+        self.at + g::dot(self.slope, q)
+    }
+}
+
+/// The part of a polygon where the grey is at least `limit`, or at most when `below`.
+fn toned(polygon: &[Pt], tone: Tone, limit: f64, below: bool) -> Vec<Pt> {
+    let over = |q: Pt| if below { limit - tone.of(q) } else { tone.of(q) - limit };
+    let mut out = Vec::with_capacity(polygon.len() + 1);
+    for (i, &p) in polygon.iter().enumerate() {
+        let q = polygon[(i + 1) % polygon.len()];
+        let (dp, dq) = (over(p), over(q));
+        if dp >= 0.0 {
+            out.push(p);
+        }
+        if (dp > 0.0 && dq < 0.0) || (dp < 0.0 && dq > 0.0) {
+            out.push(g::lerp(p, q, dp / (dp - dq)));
+        }
+    }
+    out
 }
 
 impl Facet {
-    pub(super) fn shade(&self) -> Shade {
-        Shade { points: self.p, depth: self.depth, tone: self.tone }
+    /// The facet in pieces of one grey each, so fine that a curved surface shows no bands.
+    pub(super) fn shades(&self, out: &mut Vec<Shade>) {
+        const STEP: f64 = 4.0;
+        let tones = self.p.map(|q| self.tone.of(q));
+        let (lo, hi) = (tones[0].min(tones[1]).min(tones[2]), tones[0].max(tones[1]).max(tones[2]));
+        let grey = |tone: f64| (tone as i64).clamp(0, 250) as u8;
+        if hi - lo <= STEP {
+            out.push(Shade { points: self.p, under: self.under, depth: self.depth, tone: grey(num::sum(tones) / 3.0) });
+            return;
+        }
+        for k in (lo / STEP).floor() as i64..=(hi / STEP).floor() as i64 {
+            let from = k as f64 * STEP;
+            let band = toned(&toned(&self.p, self.tone, from, false), self.tone, from + STEP, true);
+            for i in 1..band.len().saturating_sub(1) {
+                out.push(Shade { points: [band[0], band[i], band[i + 1]], under: self.under, depth: self.depth, tone: grey(from + STEP / 2.0) });
+            }
+        }
     }
 }
 
@@ -252,19 +317,19 @@ impl Front {
     }
 
     /// A triangle partly behind something, cut into four again and again; the pieces seen are kept.
-    fn pieces(&self, p: [Pt; 3], dz: [f64; 3], level: u32, out: &mut Vec<([Pt; 3], [f64; 3])>) {
+    fn pieces(&self, p: [Pt; 3], dz: [f64; 3], level: u32, out: &mut Vec<([Pt; 3], [f64; 3], bool)>) {
         let front = self.probes(p, dz);
         let every = front.iter().all(|&f| f);
         if level == 0 || longest_side(p) * self.res < 3.0 {
             // Kept when any of it may be seen: a piece on the edge of what hides it is then painted a little too far,
             // under the nearer face, rather than leaving a gap.
             if front[..4].contains(&true) {
-                out.push((p, dz));
+                out.push((p, dz, !every));
             }
             return;
         }
         if level <= 2 && every {
-            out.push((p, dz)); // a small piece seen at every point tried: no need to cut it further
+            out.push((p, dz, false)); // a small piece seen at every point tried: no need to cut it further
             return;
         }
         if level <= 2 && !front.contains(&true) {
@@ -323,7 +388,7 @@ pub(super) fn seen(tris: Vec<Facet>) -> Vec<Facet> {
         } else if some {
             let mut parts = Vec::new();
             front.pieces(tri.p, tri.dz, 4, &mut parts);
-            kept.extend(parts.into_iter().map(|(p, dz)| Facet { p, dz, depth: num::sum(dz) / 3.0, tone: tri.tone }));
+            kept.extend(parts.into_iter().map(|(p, dz, under)| Facet { p, dz, under, depth: num::sum(dz) / 3.0, tone: tri.tone }));
         }
     }
     kept
@@ -367,8 +432,22 @@ mod tests {
     }
 
     #[test]
+    fn a_face_that_gets_darker_is_cut_into_even_greys() {
+        let p = [[0.0, 0.0], [10.0, 0.0], [0.0, 10.0]];
+        let mut out = vec![];
+        Facet { p, under: false, dz: [0.0; 3], depth: 0.0, tone: Tone::across(p, [100.0, 120.0, 100.0]) }.shades(&mut out);
+        let area = |s: &Shade| g::cross(g::sub(s.points[1], s.points[0]), g::sub(s.points[2], s.points[0])).abs() / 2.0;
+        assert!((num::sum(out.iter().map(area)) - 50.0).abs() < 1e-9, "nothing is lost");
+        assert_eq!(out.iter().map(|s| s.tone).collect::<std::collections::BTreeSet<_>>().into_iter().collect::<Vec<_>>(), [102, 106, 110, 114, 118]);
+        // Where it is even, it stays whole.
+        out.clear();
+        Facet { p, under: false, dz: [0.0; 3], depth: 0.0, tone: Tone::even(200.0) }.shades(&mut out);
+        assert_eq!((out.len(), out[0].tone), (1, 200));
+    }
+
+    #[test]
     fn the_nearer_triangle_wins_and_the_hidden_one_goes() {
-        let facet = |size: f64, z: f64| Facet { p: [[0.0, 0.0], [size, 0.0], [0.0, size]], dz: [z; 3], depth: z, tone: 200 };
+        let facet = |size: f64, z: f64| Facet { under: false, p: [[0.0, 0.0], [size, 0.0], [0.0, size]], dz: [z; 3], depth: z, tone: Tone::even(200.0) };
         let kept = seen(vec![facet(20.0, 5.0), facet(5.0, 1.0)]);
         assert_eq!(kept.len(), 1);
         assert_eq!(kept[0].depth, 5.0);

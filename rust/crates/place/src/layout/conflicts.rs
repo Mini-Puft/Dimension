@@ -65,6 +65,18 @@ impl Layout {
         out
     }
 
+    /// Does the line a-b run on top of a part line, or so near that the two read as one?
+    pub fn runs_along_part(&self, a: Pt, b: Pt) -> bool {
+        const BESIDE: f64 = 0.8;
+        let (u, long) = (g::unit(g::sub(b, a)), g::dist(a, b));
+        let along = |p: Pt| g::dot(g::sub(p, a), u);
+        long > 1e-6
+            && self.part.near_box(g::box_grow(g::box_of(&[a, b]), BESIDE)).into_iter().any(|s| {
+                let shared = along(s.a).max(along(s.b)).min(long) - along(s.a).min(along(s.b)).max(0.0);
+                shared > 1.0 && g::cross(u, g::unit(g::sub(s.b, s.a))).abs() < 0.05 && g::cross(u, g::sub(s.a, a)).abs() < BESIDE
+            })
+    }
+
     /// How many things the line a-b crosses.
     pub fn seg_conflicts(&self, a: Pt, b: Pt, own: &str, check: SegCheck) -> usize {
         let SegCheck { part, roles, skip_ends, shared } = check;
@@ -113,7 +125,7 @@ impl Layout {
                 _ => {}
             }
         }
-        n + placed.arrows.iter().filter(|(tip, _)| !self.in_sheet(*tip, 1.0)).count()
+        n + self.too_near(placed).len() + placed.arrows.iter().filter(|(tip, _)| !self.in_sheet(*tip, 1.0)).count()
     }
 }
 

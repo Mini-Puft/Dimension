@@ -6,7 +6,7 @@ use dimension_geom::num::{order, round_nd, sum};
 use dimension_geom::project::EntKind;
 use dimension_geom::vec::dot;
 use dimension_place::{ViewRT, drawable_area, hole_callout_lines};
-use dimension_sheet::style::{Units, fmt_length};
+use dimension_sheet::style::{Style, Units, fmt_length};
 use dimension_sheet::textblock::{BlockStyle, Fragment, Line, TextBlock, wrap_text};
 use dimension_sheet::value::{Fault, int, text, truthy};
 use indexmap::IndexMap;
@@ -308,10 +308,15 @@ impl Document {
         let view = self.view(view_id)?;
         let style = self.drawing.style.clone();
         let pen = self.kit.pen(&style);
+        // (a size in a column of decimals is a decimal too: ⌀1.000, not ⌀1)
+        let decimal = self.kit.pen(&Style { fraction: 0, ..style.clone() });
+        // (and in inches with as many places as the positions beside it, unless it has more: ⌀.5156)
+        let level = self.kit.pen(&Style { fraction: 0, decimals: decimals.map(|d| d as u32).filter(|_| style.units == Units::Inch).or(style.decimals), ..style.clone() });
+        let round = |hole: &Hole| decimals.is_some_and(|d| (hole.diameter / 25.4 - round_nd(hole.diameter / 25.4, d as i32)).abs() < 1e-6);
         let from = self.origin(&view, origin)?;
         let mut groups: IndexMap<String, Vec<&Hole>> = IndexMap::new();
         for hole in view.features().holes.iter().filter(|h| (dot(h.direction, view.camera.eye).abs() - 1.0).abs() < 1e-6) {
-            groups.entry(size_text(hole, &view, &pen)?).or_default().push(hole);
+            groups.entry(size_text(hole, &view, if round(hole) { &level } else { &decimal })?).or_default().push(hole);
         }
         if groups.is_empty() {
             refuse!("View {view_id} shows no holes as circles. Use the view that looks along the holes.");

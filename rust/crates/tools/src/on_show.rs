@@ -34,7 +34,7 @@ impl Session {
         let listed = self.doc.list_items(Some(id), None)?;
         let rows = listed.get("items").and_then(Value::as_array).map_or(&[][..], Vec::as_slice);
         let layout = self.doc.layout(Some(id))?;
-        let items = rows.iter().zip(&layout.sheet.items).map(|(row, item)| item_row(row, item)).collect();
+        let items = rows.iter().zip(&layout.sheet.items).map(|(row, item)| item_row(row, item, &layout)).collect();
         Ok(SheetOnShow {
             id: id.into(),
             scene: self.doc.scene(Some(id), false)?,
@@ -59,14 +59,39 @@ impl Session {
     }
 }
 
-fn item_row(row: &Value, item: &Map) -> Value {
+/// Where an item belongs, in words: the features it stands on and the view, `H1, Section A-A`.
+fn whereabouts(item: &Map, layout: &Layout) -> String {
+    let mut words: Vec<String> = vec![];
+    let ends = ["target", "a", "b"].into_iter().filter_map(|key| item.get(key)?.get("ref")).chain(item.get("ref")).filter_map(Value::as_str);
+    for name in ends.chain(item.get("refs").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str)) {
+        if !name.is_empty() && !words.iter().any(|w| w == name) {
+            words.push(name.to_owned());
+        }
+    }
+    if let Some(view) = item.get("view").and_then(Value::as_str).and_then(|id| layout.views.get(id)) {
+        let named = |kind: &str| format!("{kind} {}", view.rec.label).trim_end().to_owned();
+        words.push(match view.rec.kind.as_str() {
+            "section" => named("Section"),
+            "detail" => named("Detail"),
+            "auxiliary" => named("View"),
+            "isometric" => "3D view".into(),
+            _ => {
+                let direction = &view.rec.direction;
+                format!("{}{} view", direction[..1.min(direction.len())].to_uppercase(), direction.get(1..).unwrap_or(""))
+            }
+        });
+    }
+    words.join(", ")
+}
+
+fn item_row(row: &Value, item: &Map, layout: &Layout) -> Value {
     let own = |key: &str| item.get(key).cloned().unwrap_or(Value::Null);
     // Letters and texts typed as numbers in a drawing file are still words here.
     let word = |key: &str| item.get(key).filter(|v| !v.is_null()).map(text);
     json!({
         "id": row["id"], "type": row.get("type").cloned().unwrap_or(json!("")), "text": row.get("text").map(text).unwrap_or_default(),
         "at": [place(item, "x"), place(item, "y")],
-        "own_text": word("text"), "prefix": word("prefix"), "suffix": word("suffix"), "letter": word("letter"), "number": own("number"),
+        "own_text": word("text"), "prefix": word("prefix"), "suffix": word("suffix"), "letter": word("letter"), "number": own("number"), "whereabouts": whereabouts(item, layout),
     })
 }
 

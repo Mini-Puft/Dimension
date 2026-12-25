@@ -1,6 +1,9 @@
 //! Sheets, revisions, and the drawing's standard and units.
 
-use dimension_sheet::drawing::Sheet;
+use dimension_place::SCALES;
+use dimension_geom::geom2d as g;
+use dimension_geom::num::round_nd;
+use dimension_sheet::drawing::{Sheet, View};
 use dimension_sheet::sheets::{ANSI_PORTRAIT, ISO_PORTRAIT, SheetSpec};
 use dimension_sheet::style::{convert_tolerance, make_style};
 use dimension_sheet::value::{float, quoted, text, truthy};
@@ -86,6 +89,16 @@ impl Document {
         Ok(id)
     }
 
+    /// One more sheet on the same paper as this one.
+    pub fn add_sheet_like(&mut self, sheet: &str) -> Result<String> {
+        let spec = self.drawing.sheet(Some(sheet))?.spec.clone();
+        self.snapshot();
+        let id = self.drawing.next_id("S");
+        self.drawing.sheets.push(Sheet::new(&id, spec));
+        self.changed();
+        Ok(id)
+    }
+
     /// Another paper for a sheet. What is on it stays where it is.
     pub fn set_sheet(&mut self, sheet: Option<&str>, paper: &Paper) -> Result<()> {
         let id = self.drawing.sheet(sheet)?.id.clone();
@@ -93,6 +106,151 @@ impl Document {
         self.snapshot();
         self.drawing.sheet_mut(Some(&id))?.spec = spec;
         self.changed();
+        Ok(())
+    }
+
+    /// Draws the views of a sheet at the next smaller standard scale; details keep theirs. Gives the new scale, or none when
+    /// there is no smaller one. The paper is the person's choice and stays.
+    pub fn smaller_scale(&mut self, sheet: &str) -> Result<Option<f64>> {
+        let views = &self.drawing.sheet(Some(sheet))?.views;
+        let main = views.iter().filter(|v| v.kind == "standard").map(|v| v.scale).fold(0.0, f64::max);
+        // Views drawn larger than the main one come down to its scale first.
+        let first = views.iter().find(|v| v.kind == "standard" || v.kind == "section").map_or(main, |v| v.scale);
+        if views.iter().any(|v| v.kind != "detail" && v.scale > first + 1e-9) {
+            self.snapshot();
+            for linked in self.linked(sheet)? {
+                self.scale_views(&linked, first)?;
+            }
+            self.changed();
+            self.seat_again(sheet)?;
+            self.refresh_tables()?;
+            self.settle_notes()?;
+            return Ok(Some(first));
+        }
+        let main = if main > 0.0 { main } else { views.iter().filter(|v| v.kind != "detail").map(|v| v.scale).fold(0.0, f64::max) };
+        let Some(next) = SCALES.into_iter().find(|s| *s < main - 1e-9) else { return Ok(None) };
+        self.snapshot();
+        // Views drawn smaller than the main one already keep their scale until it has come down to them.
+        for linked in self.linked(sheet)? {
+            self.scale_views(&linked, next)?;
+        }
+        self.changed();
+        self.seat_again(sheet)?;
+        self.refresh_tables()?;
+        self.settle_notes()?;
+        Ok(Some(next))
+    }
+
+    /// A repeated view that found no room at the larger scale and stands on another view: at the smaller one it is put
+    /// where it belongs.
+    fn seat_again(&mut self, sheet: &str) -> Result<()> {
+        let layout = self.layout(Some(sheet))?;
+        let box_of = |id: &str| layout.views.get(id).map(dimension_place::ViewRT::bbox);
+        let stands_on = |id: &str| layout.views.values().filter(|o| o.id != id).any(|o| box_of(id).is_some_and(|b| g::box_overlap(b, o.bbox(), 4.0) || !g::box_inside(b, layout.border, 8.0)));
+        let badly: Vec<String> = self.drawing.sheet(Some(sheet))?.views.iter().filter(|v| v.repeats.is_some() && stands_on(&v.id)).map(|v| v.id.clone()).collect();
+        for id in badly {
+            self.seat_repeated(&id)?;
+            self.changed();
+        }
+        Ok(())
+    }
+
+    /// This sheet, and those that share a view with it: one of them repeats a view of the other. They are scaled together.
+    pub fn linked(&self, sheet: &str) -> Result<Vec<String>> {
+        let mut found = vec![self.drawing.sheet(Some(sheet))?.id.clone()];
+        let mut at = 0;
+        while at < found.len() {
+            for view in &self.drawing.sheet(Some(&found[at]))?.views {
+                for twin in self.twins(&view.id) {
+                    let on = &self.drawing.find_view(&twin)?.0.id;
+                    if !found.contains(on) {
+                        found.push(on.clone());
+                    }
+                }
+            }
+            at += 1;
+        }
+        Ok(found)
+    }
+
+    /// The other views that show the same as this one: what it repeats, and what repeats it.
+    fn twins(&self, id: &str) -> Vec<String> {
+        let views = || self.drawing.sheets.iter().flat_map(|s| &s.views);
+        fn first(v: &View) -> &str {
+            v.repeated().map_or(&v.id, |(of, _)| of)
+        }
+        let Some(own) = views().find(|v| v.id == id).map(first) else { return vec![] };
+        views().filter(|v| v.id != id && first(v) == own).map(|v| v.id.clone()).collect()
+    }
+
+    /// Every view of the sheet that is drawn larger, at this scale.
+    fn scale_views(&mut self, sheet: &str, scale: f64) -> Result<()> {
+        let larger: Vec<String> = self.drawing.sheet(Some(sheet))?.views.iter().filter(|v| v.kind != "detail" && v.scale > scale + 1e-9).map(|v| v.id.clone()).collect();
+        let named = self.named_places(sheet)?;
+        for id in larger {
+            self.scale_with(&id, scale, &named)?;
+        }
+        Ok(())
+    }
+
+    /// The loose notes that stand on a view: each with its view and the place on the part nearest to it.
+    fn named_places(&mut self, sheet: &str) -> Result<Vec<(String, String, g::Pt)>> {
+        if !self.drawing.sheet(Some(sheet))?.items.iter().any(|i| kind(i) == "note") {
+            return Ok(vec![]);
+        }
+        let riders = self.riders(sheet)?;
+        let layout = self.layout(Some(sheet))?;
+        let place = |(note, view): (String, String)| {
+            let [x0, y0, x1, y1] = layout.find(&note)?.bounds()?;
+            let middle = [(x0 + x1) / 2.0, (y0 + y1) / 2.0];
+            let lines = layout.views.get(&view)?.lines();
+            let on = |w: &[g::Pt]| g::lerp(w[0], w[1], g::seg_param(middle, w[0], w[1]).clamp(0.0, 1.0));
+            let near = lines.visible.iter().flat_map(|line| line.windows(2)).map(on).min_by(|a, b| g::dist(*a, middle).total_cmp(&g::dist(*b, middle)))?;
+            Some((note, view, near))
+        };
+        Ok(riders.into_iter().filter_map(place).collect())
+    }
+
+    /// Another scale for a view.
+    pub(crate) fn scale_view(&mut self, id: &str, scale: f64) -> Result<()> {
+        let sheet = self.drawing.find_view(id)?.0.id.clone();
+        let named = self.named_places(&sheet)?;
+        self.scale_with(id, scale, &named)
+    }
+
+    /// A repeated view is the same view: both always have the same scale, on whichever sheet they stand.
+    fn scale_with(&mut self, id: &str, scale: f64, named: &[(String, String, g::Pt)]) -> Result<()> {
+        let home = self.drawing.find_view(id)?.0.id.clone();
+        for twin in self.twins(id) {
+            let (on, now) = self.drawing.find_view(&twin).map(|(s, v)| (s.id.clone(), v.scale))?;
+            if (now - scale).abs() > 1e-9 {
+                let other = if on == home { named.to_vec() } else { self.named_places(&on)? };
+                self.scale_one(&twin, scale, &other)?;
+            }
+        }
+        self.scale_one(id, scale, named)
+    }
+
+    /// A section revolved in place stays on the spot of its view that it was cut at, and a letter set beside a corner stays
+    /// beside that corner.
+    fn scale_one(&mut self, id: &str, scale: f64, named: &[(String, String, g::Pt)]) -> Result<()> {
+        let view = self.view_mut(id)?;
+        let (center, was) = (view.center, std::mem::replace(&mut view.scale, scale));
+        let sheet = self.drawing.find_view(id)?.0.id.clone();
+        let revolved = |v: &View| v.parent.as_deref() == Some(id) && v.cut.as_ref().and_then(|c| c.get("revolved")).is_some_and(truthy);
+        for child in self.drawing.sheet_mut(Some(&sheet))?.views.iter_mut().filter(|v| revolved(v)) {
+            child.center = g::add(center, g::mul(g::sub(child.center, center), scale / was));
+            child.scale *= scale / was;
+        }
+        for (note, _, near) in named.iter().filter(|(_, view, _)| view == id) {
+            let by = g::mul(g::sub(*near, center), scale / was - 1.0);
+            let Some(item) = self.drawing.sheet_mut(Some(&sheet))?.items.iter_mut().find(|i| word(i, "id") == *note) else { continue };
+            for (key, by) in ["x", "y"].into_iter().zip(by) {
+                if let Some(at) = item.get(key).and_then(Value::as_f64) {
+                    item.insert(key.into(), json!(round_nd(at + by, 4)));
+                }
+            }
+        }
         Ok(())
     }
 

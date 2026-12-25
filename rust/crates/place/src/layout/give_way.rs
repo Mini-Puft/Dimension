@@ -7,7 +7,8 @@ use dimension_sheet::drawing::item_id;
 use dimension_sheet::placed::Placed;
 use dimension_sheet::{Map, Result, Value};
 
-use super::{Layout, placed_by_hand, resolved, whole_feature};
+use super::leader::UNCLEAR;
+use super::{Layout, goes_on_leader, placed_by_hand, resolved, stands_on_its_own, whole_feature};
 use crate::item::{kind, on, word};
 use crate::view::ViewRT;
 
@@ -23,11 +24,16 @@ pub(super) fn tip(placed: &Placed) -> Option<Pt> {
 }
 
 /// What the checker calls LEADER_LONG: the leader runs much further than the way out of the part asks.
-pub(super) fn leader_is_long(placed: &Placed, rt: &ViewRT) -> bool {
+pub(super) fn leader_is_long(placed: &Placed, rt: &ViewRT, h: f64) -> bool {
     let (Some(tip), Some([a, b, ..])) = (tip(placed), placed.lines.first().map(|(line, _)| &line[..])) else { return false };
     let bx = rt.bbox();
     let out = (tip[0] - bx[0]).min(bx[2] - tip[0]).min(tip[1] - bx[1]).min(bx[3] - tip[1]).max(0.0);
-    g::dist(*a, *b) > (out * 1.2 + 25.0).max(40.0)
+    g::dist(*a, *b) > longest_leader(out, h)
+}
+
+/// The longest a leader should be whose feature lies so deep in its view, with lettering of this height.
+pub fn longest_leader(out: f64, h: f64) -> f64 {
+    (out * 1.2 + 25.0).max(12.5 * h).max(40.0)
 }
 
 impl Layout {
@@ -79,6 +85,94 @@ impl Layout {
             }
             self.unregister(id);
             other.into_iter().chain(mine).for_each(|p| self.register(p));
+        }
+        Ok(())
+    }
+
+    /// Everything on a leader was placed seeing only what stood there before it. Now that all is there, whatever stands
+    /// too near something is placed again, and stays at the new place when that is a clearer one.
+    pub(super) fn settle_notes(&mut self) -> Result<()> {
+        const ROUNDS: usize = 2;
+        let sheet = self.sheet.clone();
+        let trouble = |layout: &Layout, p: &Placed| (layout.conflicts(p), layout.cramped(&layout.too_near(p)));
+        self.thorough = true;
+        for _ in 0..ROUNDS {
+            let mut moved = false;
+            for item in sheet.items.iter().filter(|i| (goes_on_leader(i) || stands_on_its_own(i)) && !placed_by_hand(i) && !on(i, "lost")) {
+                let Some(before) = self.find(item_id(item)).map(|old| trouble(self, old)).filter(|t| t.0 > 0) else { continue };
+                let old = self.unregister(item_id(item));
+                let better = |new: &Placed| {
+                    let now = trouble(self, new);
+                    now.0 < before.0 || now.0 == before.0 && now.1 < before.1 - 0.05
+                };
+                let new = resolved(self.place_attached(item))?.filter(better);
+                moved |= new.is_some();
+                if let Some(kept) = new.or(old) {
+                    self.register(kept);
+                }
+            }
+            if !moved {
+                break;
+            }
+        }
+        self.thorough = false;
+        let views: Vec<String> = self.views.keys().cloned().collect();
+        for view in views {
+            self.settle_view(&view)?;
+        }
+        // A leader that is long now may be short when the dimensions in its way stand further out.
+        for item in sheet.items.iter().filter(|i| goes_on_leader(i) && !placed_by_hand(i) && !on(i, "lost")) {
+            self.dimension_gives_way(item)?;
+        }
+        // A datum that hung on a callout goes where the callout is now.
+        for item in sheet.items.iter().filter(|i| kind(i) == "datum" && !on(i, "lost")) {
+            if self.find(item_id(item)).is_some_and(|datum| !self.stands_on_something(datum)) {
+                let old = self.unregister(item_id(item));
+                if let Some(placed) = resolved(self.place_attached(item))?.or(old) {
+                    self.register(placed);
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// Round a crowded view one note cannot move without the others: all that the program placed itself are lifted off, the
+    /// one that stood worst goes down first and the others round it. That is kept when the view is the clearer for it.
+    fn settle_view(&mut self, view: &str) -> Result<()> {
+        const TRIES: usize = 3;
+        let sheet = self.sheet.clone();
+        let mut order: Vec<&Map> = sheet.items.iter().filter(|i| word(i, "view", "") == view && goes_on_leader(i) && !placed_by_hand(i) && !on(i, "lost") && self.find(item_id(i)).is_some()).collect();
+        let cost = |layout: &Layout, item: &Map| {
+            layout.find(item_id(item)).map_or(1000.0, |p| {
+                let long = p.lines.first().filter(|(line, _)| line.len() > 1).map_or(0.0, |(line, _)| g::dist(line[0], line[1]));
+                60.0 * layout.conflicts(p) as f64 + score(p).unwrap_or(0.0).min(200.0) + 2.0 * (long - 40.0).max(0.0)
+            })
+        };
+        let costs = |layout: &Layout, order: &[&Map]| -> Vec<f64> { order.iter().map(|i| cost(layout, i)).collect() };
+        let mut now = costs(self, &order);
+        let mut tried: Vec<String> = vec![];
+        for _ in 0..TRIES {
+            let worst = (0..order.len()).filter(|&n| now[n] > UNCLEAR && !tried.iter().any(|t| t == item_id(order[n]))).max_by(|&a, &b| now[a].total_cmp(&now[b]));
+            let Some(worst) = worst else { return Ok(()) };
+            tried.push(item_id(order[worst]).into());
+            let old: Vec<Placed> = order.iter().filter_map(|i| self.unregister(item_id(i))).collect();
+            let mut other = order.clone();
+            let first = other.remove(worst);
+            other.insert(0, first);
+            for item in &other {
+                if let Some(placed) = resolved(self.place_attached(item))? {
+                    self.register(placed);
+                }
+            }
+            let then = costs(self, &other);
+            if then.iter().sum::<f64>() < now.iter().sum::<f64>() - 1.0 {
+                (order, now) = (other, then);
+            } else {
+                for item in &order {
+                    self.unregister(item_id(item));
+                }
+                old.into_iter().for_each(|p| self.register(p));
+            }
         }
         Ok(())
     }

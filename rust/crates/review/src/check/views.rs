@@ -67,8 +67,8 @@ impl SheetCheck<'_> {
     fn alignment(&mut self) {
         const APART: f64 = 0.05;
         let sheet = self.sheet;
-        let front = sheet.views.iter().find(|v| v.kind == "standard" && v.direction == "front");
-        for view in &sheet.views {
+        let front = sheet.views.iter().find(|v| v.kind == "standard" && v.direction == "front" && v.repeats.is_none());
+        for view in sheet.views.iter().filter(|v| v.repeats.is_none()) {
             let id = &view.id;
             if let Some(front) = front.filter(|front| view.kind == "standard" && front.id != *id) {
                 let direction = view.direction.as_str();
@@ -90,15 +90,18 @@ impl SheetCheck<'_> {
             let (parent_id, label) = (view.parent.as_deref().unwrap_or(""), &view.label);
             // A removed or revolved section shows only the cut face and may stand anywhere on the sheet.
             let (Some(parent), Some(child)) = (self.view(parent_id), self.view(id).filter(|rt| !rt.is_slice())) else { continue };
+            // One that stands somewhere else altogether is a removed section: its letters name it.
+            let (here, there) = (child.bbox(), parent.bbox());
+            let beside = |k: usize| here[k] < there[k + 2] && here[k + 2] > there[k];
             let across = dot(child.camera.eye, parent.camera.right).abs();
             let up = dot(child.camera.eye, parent.camera.up).abs();
             let off = |axis: usize| (view.center[axis] - parent.center[axis]).abs() > APART;
-            if across > up && off(1) {
+            if across > up && off(1) && beside(1) {
                 let message = format!("Section {label}-{label} is not level with its parent view {parent_id}.");
                 let fix = format!("move_view('{id}', y={:.2})", parent.center[1]);
                 self.found.push(Finding::warning("VIEW_MISALIGNED", message).view(Some(id)).fix(fix));
             }
-            if up > across && off(0) {
+            if up > across && off(0) && beside(0) {
                 let message = format!("Section {label}-{label} is not in line with its parent view {parent_id}.");
                 let fix = format!("move_view('{id}', x={:.2})", parent.center[0]);
                 self.found.push(Finding::warning("VIEW_MISALIGNED", message).view(Some(id)).fix(fix));
@@ -107,20 +110,25 @@ impl SheetCheck<'_> {
     }
 
     /// Everything drawn stays inside the border and off the title block.
-    pub(super) fn limits(&mut self) {
+    pub(super) fn limits(&mut self) -> Result<()> {
         let (border, title) = (self.layout.border, self.layout.title);
-        let on_title = |placed: &Placed| {
-            placed.texts.iter().any(|t| g::box_overlap(g::box_of(&t.polygon(0.0)), title, 0.0)) || placed.segments(None).any(|(a, b, _)| g::seg_box_hit(a, b, title))
+        let revisions = revision_box(self.drawing, self.sheet)?;
+        let on = |placed: &Placed, table: Box2| {
+            placed.texts.iter().any(|t| g::box_overlap(g::box_of(&t.polygon(0.0)), table, 0.0)) || placed.segments(None).any(|(a, b, _)| g::seg_box_hit(a, b, table))
         };
         for placed in &self.layout.placed {
             let Some(bounds) = placed.bounds() else { continue };
             if !g::box_inside(bounds, border, SLACK) {
                 let message = format!("{} extends outside the border.", placed.id);
                 self.found.push(Finding::error("OFF_SHEET", message).on(placed).fix(move_it(placed)));
-            } else if g::box_overlap(bounds, title, 0.0) && on_title(placed) {
+            } else if g::box_overlap(bounds, title, 0.0) && on(placed, title) {
                 let message = format!("{} overlaps the title block.", placed.id);
+                self.found.push(Finding::error("TITLE_OVERLAP", message).on(placed).fix(move_it(placed)));
+            } else if revisions.is_some_and(|r| g::box_overlap(bounds, r, 0.0) && on(placed, r)) {
+                let message = format!("{} lies on the revision table.", placed.id);
                 self.found.push(Finding::error("TITLE_OVERLAP", message).on(placed).fix(move_it(placed)));
             }
         }
+        Ok(())
     }
 }

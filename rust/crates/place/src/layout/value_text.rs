@@ -9,7 +9,7 @@ use dimension_sheet::{Map, Result};
 use serde_json::json;
 
 use super::{Attempt, Layout};
-use crate::callout::count_of;
+use crate::callout::{count_of, counted};
 use crate::gdt::gdt_frame_lines;
 use crate::item::{given, group, kind, list, on, said, word};
 use crate::pen::{Pen, text_line};
@@ -49,7 +49,7 @@ impl Layout {
         let style = self.style();
         let h = self.pen().height(item)?;
         let own_prefix = said(item, "prefix").unwrap_or_default();
-        let count = count_of(item)?.filter(|&n| n > 1).map(|n| format!("{n}X ")).unwrap_or_default();
+        let count = count_of(item)?.filter(|&n| n > 1).map(|n| counted(n, style)).unwrap_or_default();
         let lead = format!("{count}{own_prefix}{prefix}");
         let suffix = said(item, "suffix").unwrap_or_default();
         let tol = group(item, "tolerance").filter(|t| !t.is_empty());
@@ -64,6 +64,12 @@ impl Layout {
                 vec![text_line(format!("{own_prefix}{body}{suffix}"))]
             }
             // A full radius is indicated, not dimensioned: the lead already ends in R.
+            // The width of the slots it closes may stand over it: "6X .125 WIDE".
+            (Measured::Length(mm), _) if on(item, "full_radius") && filled(item, "slots").is_some() => {
+                let slots = filled(item, "slots").map(int).transpose()?.unwrap_or(1);
+                let many = if slots > 1 { counted(slots, style) } else { String::new() };
+                vec![text_line(format!("{many}{} WIDE", fmt_length(2.0 * mm, style, places, None))), text_line(lead + &suffix)]
+            }
             _ if on(item, "full_radius") => vec![text_line(lead + &suffix)],
             _ if on(item, "text") => {
                 let mm = if let Measured::Length(mm) = measured { mm } else { 0.0 };
@@ -71,12 +77,24 @@ impl Layout {
             }
             (Measured::Angle(degrees), _) => vec![Line::Text(angle_fragments(degrees, tol, &lead, &suffix, places, style)?)],
             (Measured::Length(mm), _) => {
-                let mut line = tolerance_fragments(mm, style, tol, ToleranceText { prefix: &lead, suffix: &suffix, decimals: places }, &self.pen().fits)?;
                 let refused = item.get("dual").is_some_and(|d| d == false);
-                if (style.dual || on(item, "dual")) && !refused {
-                    line.push(Fragment::text(" ["));
-                    line.extend(self.other_unit(mm, tol)?);
-                    line.push(Fragment::text("]"));
+                let dual = (style.dual || on(item, "dual")) && !refused;
+                // For information in both units: one pair of parentheses round the two.
+                let both = dual && tol.is_some_and(|t| word(t, "type", "") == "reference");
+                let (tol, lead) = if both { (None, format!("({lead}")) } else { (tol, lead) };
+                let mut line = tolerance_fragments(mm, style, tol, ToleranceText { prefix: &lead, suffix: &suffix, decimals: places }, &self.pen().fits)?;
+                if dual {
+                    let mut other = self.other_unit(mm, tol)?;
+                    let limits = tol.is_some_and(|t| word(t, "type", "") == "limits");
+                    if let (true, Some(Fragment::Stack { upper, lower, .. }), [Fragment::Stack { upper: high, lower: low, .. }]) = (limits, line.last_mut(), &mut other[..]) {
+                        // Two sizes one over the other, each with its own brackets.
+                        upper.push_str(&format!(" [{high}]"));
+                        lower.push_str(&format!(" [{low}]"));
+                    } else {
+                        line.push(Fragment::text(" ["));
+                        line.append(&mut other);
+                        line.push(Fragment::text(if both { "])" } else { "]" }));
+                    }
                 }
                 vec![Line::Text(line)]
             }

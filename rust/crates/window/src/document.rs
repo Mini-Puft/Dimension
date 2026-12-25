@@ -81,6 +81,8 @@ pub struct Item {
     pub r#type: String,
     /// What it reads on the sheet.
     pub text: String,
+    /// The feature and the view it belongs to, in words.
+    pub whereabouts: String,
     /// The text it was given in place of the measured value, and what stands before and after the value.
     pub own_text: Option<String>,
     pub prefix: Option<String>,

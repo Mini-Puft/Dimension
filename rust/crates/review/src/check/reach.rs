@@ -29,10 +29,15 @@ impl SheetCheck<'_> {
                 (tip[0] - b[0]).min(b[2] - tip[0]).min(tip[1] - b[1]).min(b[3] - tip[1]).max(0.0)
             });
             let reach = g::polyline_length(&line[..2]);
-            if reach <= (need * 1.2 + 25.0).max(40.0) {
+            let longest = dimension_place::longest_leader(need, self.drawing.style.text_h);
+            if reach <= longest {
                 continue;
             }
             let id = &placed.id;
+            // One that goes round what stands nearer is as long as it has to be.
+            if reach <= 1.5 * longest && self.sheet.item(id).is_some_and(|item| !self.layout.clear_way_within(item, longest)) {
+                continue;
+            }
             let view = placed.view.as_deref().filter(|v| !v.is_empty()).map(|v| self.drawing.find_view(v)).transpose()?.map(|(_, view)| view);
             let parent = view.filter(|v| v.kind == "detail").and_then(|v| v.parent.as_deref()).filter(|p| !p.is_empty());
             let better = parent.map_or(String::new(), |p| format!(" The same feature may read better in view {p}, where it is not cut off by the detail circle."));
@@ -40,10 +45,10 @@ impl SheetCheck<'_> {
             let mut fix = format!("move_item(item='{id}', angle=<toward the nearest clear space>, length=<shorter>), or put this callout on a view where the feature lies nearer the edge");
             if let Some(Tight { side, upright, free, wanted }) = rt.and_then(|rt| self.no_room_beside(placed, rt, *tip)) {
                 let edge = if free < 0.0 { "title block" } else { "border" };
-                room = format!(" There is no room for it between the view and the {edge} on the {side} side, nearest its feature: {:.0} mm are free beyond what already stands there and the callout needs about {wanted:.0} mm. Move the view away from that edge with move_view, or use a larger sheet.", free.max(0.0));
+                room = format!(" There is no room for it between the view and the {edge} on the {side} side, nearest its feature: {:.0} mm are free beyond what already stands there and the callout needs about {wanted:.0} mm. Move the view away from that edge with move_view, or draw the views at a smaller scale.", free.max(0.0));
                 let (axis, sign) = (if upright { "dy" } else { "dx" }, if ["bottom", "left"].contains(&side) { '+' } else { '-' });
                 let by = (wanted - free.max(0.0)).max(5.0);
-                fix = format!("move_view(view='{}', {axis}=<{sign}{by:.0} or more>) to make room on the {side} side, or set_sheet_size to a larger sheet; then the callout is placed again by itself", placed.view.as_deref().unwrap_or("None"));
+                fix = format!("move_view(view='{}', {axis}=<{sign}{by:.0} or more>) to make room on the {side} side, or set_view with a smaller scale; then the callout is placed again by itself", placed.view.as_deref().unwrap_or("None"));
             }
             let message = format!("The leader of {id} ({}) runs {reach:.0} mm to its text.{better}{room}", first_line(placed));
             self.found.push(Finding::warning("LEADER_LONG", message).on(placed).fix(fix));

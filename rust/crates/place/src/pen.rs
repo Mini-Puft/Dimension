@@ -58,7 +58,7 @@ impl Pen {
     /// Room for a drawn symbol. `mid` is the height at which a leader meets it.
     pub(crate) fn room(&self, width: f64, height: f64, mid: f64, text_h: f64, label: &str) -> TextBlock {
         let mut spacer = TextBlock::spacer(width, height, text_h, label, &self.lettering);
-        spacer.rows[0].mid = mid;
+        std::sync::Arc::make_mut(&mut spacer.rows)[0].mid = mid;
         spacer
     }
 }

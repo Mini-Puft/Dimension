@@ -8,10 +8,10 @@ use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 
 use dimension_geom::features::FeatureSet;
 use dimension_geom::geom2d::{self as g, Box2, Pt};
-use dimension_geom::model::{Model, Placement, Section, SectionSpec, overlay_model};
+use dimension_geom::model::{Model, Placement, Section, SectionSpec, overlay_model, together};
 use dimension_geom::num::{self, hypot, key_nd, round0};
-use dimension_geom::project::{AlignedGeom, Break, Camera, Cut, Ent2, EntKind, Geom, Seen, SliceGeom, Swing, ViewGeom, Window, make_camera, standard_camera};
-use dimension_geom::vec::{Vec3, dot};
+use dimension_geom::project::{AlignedGeom, Break, Camera, Cut, Ent2, EntKind, Geom, Seen, Shade, SliceGeom, Swing, ViewGeom, Window, make_camera, standard_camera};
+use dimension_geom::vec::{Vec3, add, cross, dot, mul, sub};
 use dimension_sheet::drawing::{Drawing, Sheet, View};
 use dimension_sheet::value::{Fault, filled, float, text, truthy};
 use dimension_sheet::{Error, Map, Result, Value};
@@ -127,6 +127,9 @@ pub struct ViewRT {
     cos: f64,
     sin: f64,
     lines: OnceLock<DrawnLines>,
+    others: OnceLock<Vec<Overlay>>,
+    /// The part with the mating parts drawn in solid line, when there are any.
+    joined: OnceLock<Option<Arc<ViewGeom>>>,
     corners: OnceLock<[Pt; 4]>,
     /// Envelope circles found so far, by centre and limit (see `envelope_radius`).
     rings: Mutex<HashMap<RingKey, Ring>>,
@@ -212,6 +215,8 @@ impl ViewRT {
             cos: turn.cos(),
             sin: turn.sin(),
             lines: OnceLock::new(),
+            others: OnceLock::new(),
+            joined: OnceLock::new(),
             corners: OnceLock::new(),
             rings: Mutex::default(),
         })
@@ -282,8 +287,10 @@ impl ViewRT {
     }
 
     fn draw(&self) -> DrawnLines {
-        let mut visible = self.geom.visible().to_vec();
-        let mut hidden = self.geom.hidden().to_vec();
+        let (mut visible, mut hidden) = match self.joined() {
+            Some(joined) => (joined.visible.clone(), joined.hidden.clone()),
+            None => (self.geom.visible().to_vec(), self.geom.hidden().to_vec()),
+        };
         if let Some(CutRecord { cut, .. }) = &self.cut {
             if let (Some(along), Some((_, inner))) = (cut.along, cut.steps.split_last()) {
                 // Offset section (ASME Y14.3, 3.7.1): the offsets are not shown in the section view, so the edges the
@@ -384,14 +391,38 @@ impl ViewRT {
     }
 
     /// Other models drawn over this view. One that cannot be read is left out.
-    pub fn overlay_lines(&self) -> Vec<Overlay> {
-        let Some(Value::Array(specs)) = &self.base.overlays else { return Vec::new() };
-        specs.iter().filter_map(Value::as_object).filter_map(|spec| self.overlay(spec)).collect()
+    pub fn overlay_lines(&self) -> &[Overlay] {
+        self.others.get_or_init(|| {
+            let Some(Value::Array(specs)) = &self.base.overlays else { return Vec::new() };
+            let apart = |spec: &&Map| self.joined().is_none() || !in_solid(spec);
+            specs.iter().filter_map(Value::as_object).filter(apart).filter_map(|spec| self.overlay(spec)).collect()
+        })
+    }
+
+    /// Mating parts drawn in solid line stand in the view like the part itself: what is behind is hidden, and a shaded view
+    /// shades them too. None when there are none, or in a cut or broken view, where they are only drawn over it.
+    fn joined(&self) -> Option<&ViewGeom> {
+        let made = self.joined.get_or_init(|| {
+            let Some(Value::Array(specs)) = &self.base.overlays else { return None };
+            if self.cut.is_some() || !self.whole().breaks.is_empty() {
+                return None;
+            }
+            let others: Vec<Arc<Model>> = specs.iter().filter_map(Value::as_object).filter(|spec| in_solid(spec)).filter_map(mating).collect();
+            if others.is_empty() {
+                return None;
+            }
+            together(&self.model, &others).ok()?.view(self.camera, self.base.tangent_edges, Some(self.whole().center3), &[]).ok()
+        });
+        made.as_deref()
+    }
+
+    /// The facets of a shaded view.
+    pub(crate) fn shades(&self) -> &[Shade] {
+        self.joined().unwrap_or_else(|| self.whole()).triangles()
     }
 
     fn overlay(&self, spec: &Map) -> Option<Overlay> {
-        let placement: Option<Placement> = filled(spec, "placement").map(|p| from_value(p.clone())).transpose().ok()?;
-        let other = overlay_model(Path::new(spec.get("path")?.as_str()?), placement.as_ref()).ok()?;
+        let other = mating(spec)?;
         let geom = other.view(self.camera, false, Some(self.whole().center3), &[]).ok()?;
         let drawn = if spec.get("lines").and_then(Value::as_str) == Some("outline") { geom.outline() } else { &geom.visible };
         let lines = match self.clip {
@@ -399,6 +430,13 @@ impl ViewRT {
             None => self.on_sheet(drawn),
         };
         Some(Overlay { lines, line: spec.get("line").map_or("phantom".into(), text), weight: spec.get("weight").and_then(|w| float(w).ok()) })
+    }
+
+    /// The same with the other parts drawn over it.
+    pub fn extent(&self) -> Box2 {
+        let joined = self.joined().map(|_| &self.lines().visible);
+        let points: Vec<Pt> = self.overlay_lines().iter().map(|o| &o.lines).chain(joined).flatten().flatten().copied().collect();
+        if points.is_empty() { self.bbox() } else { g::box_union(self.bbox(), g::box_of(&points)) }
     }
 
     /// Sheet box around everything this view draws.
@@ -456,6 +494,20 @@ impl ViewRT {
         self.in_view(p) && !cut_off && !in_gap() && !off_face()
     }
 
+    /// The place on the line a-b (drawn view coordinates) nearest to the fraction `f` of it where the line is drawn: a view
+    /// that is broken off shows nothing in the gap, and right beside the break line there is no room for an arrow.
+    pub fn drawn_part(&self, a: Pt, b: Pt, f: f64) -> f64 {
+        let whole = self.whole();
+        let run = g::dist(a, b);
+        if whole.breaks.is_empty() || run < 1e-9 {
+            return f;
+        }
+        let beside = 2.5 / self.scale / run;
+        let drawn = |f: f64| (0.0..=1.0).contains(&f) && [-beside, 0.0, beside].iter().all(|by| !whole.in_gap(g::lerp(a, b, f + by)));
+        let steps = (0..=100).flat_map(|n| [f - 0.01 * f64::from(n), f + 0.01 * f64::from(n)]);
+        steps.into_iter().find(|f| drawn(*f)).unwrap_or(f)
+    }
+
     /// The pieces of the line a-b (drawn view coordinates) that lie inside what this view draws: within the detail
     /// circle, on the half shown, across the cut face of a removed section. Empty when the view shows none of it.
     pub fn shown_stretch(&self, a: Pt, b: Pt) -> Vec<(Pt, Pt)> {
@@ -480,6 +532,52 @@ impl ViewRT {
             Geom::Slice(face) => face.opening_radius(p), // only an opening of the cut face itself is a circle here
             _ => Some(radius),
         }
+    }
+
+    /// Where an aligned section draws a hole of the part, as its entry and direction: what lies on the arm is swung into
+    /// the plane with it. Every other view draws it where it is.
+    pub fn swung(&self, entry: Vec3, way: Vec3) -> (Vec3, Vec3) {
+        let Some(CutRecord { cut, aligned: Some(Swing { axis, keep, angle, arm: Some(arm) }), .. }) = &self.cut else { return (entry, way) };
+        let rel = sub(entry, cut.point);
+        if dot(rel, *arm) <= dot(rel, *keep) {
+            return (entry, way);
+        }
+        let (sin, cos) = angle.to_radians().sin_cos();
+        let turned = |v: Vec3| add(add(mul(v, cos), mul(cross(*axis, v), sin)), mul(*axis, dot(*axis, v) * (1.0 - cos)));
+        (add(cut.point, turned(rel)), turned(way))
+    }
+
+    /// Does this view draw the two sides of something round whose axis runs from `a` to `b` (view mm), `radius` its largest?
+    /// They are straight lines along the axis, as far to one side of it as to the other. A hole behind solid material has
+    /// none unless hidden lines are shown, and then its centre line would stand for nothing that can be seen.
+    pub fn draws_sides(&self, a: Pt, b: Pt, radius: f64, hidden_too: bool) -> bool {
+        let u = g::unit(g::sub(b, a));
+        let length = g::dist(a, b);
+        let drawn = self.lines();
+        let mut sides: [Vec<f64>; 2] = [vec![], vec![]];
+        for line in drawn.visible.iter().chain(drawn.hidden.iter().filter(|_| hidden_too)) {
+            for w in line.windows(2) {
+                let (p, q) = (self.from_sheet(w[0]), self.from_sheet(w[1]));
+                if g::cross(u, g::unit(g::sub(q, p))).abs() > 0.01 {
+                    continue;
+                }
+                let (tp, tq) = (g::dot(g::sub(p, a), u), g::dot(g::sub(q, a), u));
+                let along = tp.max(tq).min(length) - tp.min(tq).max(0.0);
+                let off = g::cross(u, g::sub(p, a));
+                if along > (0.1 * length).min(0.5) && off.abs() > 0.05 * radius && off.abs() < radius + 0.05 {
+                    sides[usize::from(off > 0.0)].push(off.abs());
+                }
+            }
+        }
+        // A view cut short (a detail, one half) may leave only one of them, when the other lies beyond the cut.
+        let across = g::mul(g::perp(u), radius);
+        let ends = [g::add(g::lerp(a, b, 0.5), across), g::sub(g::lerp(a, b, 0.5), across)];
+        let beyond = |p: Pt| self.half_plane().is_some_and(|h| p[h.axis] * h.sign < 0.0) || !self.in_view(p);
+        let parted = self.half_divide().is_some_and(|(at, n)| ends.iter().any(|p| g::dot(g::sub(*p, at), n) < 0.0) && ends.iter().any(|p| g::dot(g::sub(*p, at), n) > 0.0));
+        if parted || ends.into_iter().any(beyond) {
+            return sides.iter().any(|s| !s.is_empty());
+        }
+        sides[0].iter().any(|one| sides[1].iter().any(|other| (one - other).abs() < 0.05))
     }
 
     /// Tip and root radius in view mm of a ring of teeth or fins that stands on a larger body, inside `limit`.
@@ -576,6 +674,17 @@ impl ViewRT {
         let mut rings = self.rings.lock().unwrap_or_else(PoisonError::into_inner);
         *rings.entry(key).or_insert_with(work_out)
     }
+}
+
+/// A mating part drawn like the part itself, all its visible edges in solid line.
+fn in_solid(spec: &Map) -> bool {
+    spec.get("line").and_then(Value::as_str) == Some("solid") && spec.get("lines").and_then(Value::as_str) != Some("outline")
+}
+
+/// The model of a mating part where it stands; None when it cannot be read.
+fn mating(spec: &Map) -> Option<Arc<Model>> {
+    let placement: Option<Placement> = filled(spec, "placement").map(|p| from_value(p.clone())).transpose().ok()?;
+    overlay_model(Path::new(spec.get("path")?.as_str()?), placement.as_ref()).ok()
 }
 
 /// A ring of points with its first point again at the end.

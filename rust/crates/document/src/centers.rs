@@ -21,6 +21,23 @@ fn along_one_line(a: Vec3, b: Vec3) -> bool {
     (dot(a, b).abs() - 1.0).abs() < 1e-6
 }
 
+/// Centre lines of a view, each with the stretch it covers.
+#[derive(Default)]
+struct Covered(Vec<([i64; 3], f64, f64)>);
+
+impl Covered {
+    /// Adds a line; false when one that is there runs along all of it. Holes in line with a gap between them, in two flanges,
+    /// need a line each.
+    fn insert(&mut self, a: Pt, b: Pt) -> bool {
+        let key = line_key(a, b);
+        let way = [key[0] as f64, key[1] as f64].map(|c| c / 1e4);
+        let (from, to) = (g::dot(a, way).min(g::dot(b, way)), g::dot(a, way).max(g::dot(b, way)));
+        let there = self.0.iter().any(|(k, lo, hi)| *k == key && *lo < from + 0.5 && *hi > to - 0.5);
+        self.0.push((key, from, to));
+        !there
+    }
+}
+
 /// What a centre line shares with every other that runs along it.
 fn line_key(a: Pt, b: Pt) -> [i64; 3] {
     let mut way = g::unit(g::sub(b, a));
@@ -46,6 +63,11 @@ impl Document {
         let features = view.features();
         let of_view: Vec<Map> = self.drawing.sheet(Some(&sheet))?.items.iter().filter(|i| word(i, "view") == view_id).cloned().collect();
         let mut refs: Vec<String> = vec![];
+        // A hole laid open by the cut may be named like any other.
+        let mut open = self.cut_open_holes(&view)?;
+        if !targets.is_empty() {
+            open.retain(|id, _| targets.iter().any(|t| t.to_uppercase() == *id));
+        }
         if targets.is_empty() {
             refs.extend(features.holes.iter().map(|h| h.id.clone()));
             for od in &features.diameters {
@@ -60,22 +82,34 @@ impl Document {
             }
         } else {
             for target in targets {
-                refs.push(if target.to_lowercase() == "axis" { "axis".into() } else { self.canonical(&view, target)? });
+                if !open.contains_key(&target.to_uppercase()) {
+                    // A hole of the part that the cut left as something else (a half of it) still has its axis.
+                    let named = if target.to_lowercase() == "axis" { Ok("axis".into()) } else { self.canonical(&view, target) };
+                    match (named, self.model.as_ref().and_then(|m| m.features.hole(&target.to_uppercase()))) {
+                        (Ok(id), _) => refs.push(id),
+                        (Err(_), Some(hole)) if !view.is_slice() => {
+                            let (entry, way) = view.swung(hole.entry, unit(hole.direction));
+                            open.insert(hole.id.clone(), Axis { start: entry, end: add(entry, mul(way, hole.length)), radius: hole.diameter / 2.0 });
+                        }
+                        (Err(why), _) => return Err(why),
+                    }
+                }
             }
         }
         self.snapshot();
         let whole = view.geom.whole().clone();
         let on_view = |axis: &Axis| (whole.project(axis.start), whole.project(axis.end));
         let mut marks = HashSet::new();
-        let mut lines = HashSet::new();
+        let mut lines = Covered::default();
         // Lines this view already has are not drawn a second time under another feature's name.
         for old in of_view.iter().filter(|i| kind(i) == "centerline" && word(i, "ref") != "axis" && !is_set(i, "lost")) {
             if let Some((a, b)) = view.layout().axis_of(&view, old)?.map(|axis| on_view(&axis)).filter(|(a, b)| g::dist(*a, *b) > 1e-9) {
-                lines.insert(line_key(a, b));
+                lines.insert(a, b);
             }
         }
-        let opened = if targets.is_empty() { self.cut_open_holes(&view)? } else { IndexMap::new() };
+        let opened = open;
         let mut ids = vec![];
+        let mut hidden = vec![];
         for id in refs.iter().chain(opened.keys()) {
             let axis = match opened.get(id) {
                 Some(axis) => Some(*axis),
@@ -95,7 +129,14 @@ impl Document {
                 if view.shown_stretch(a, b).is_empty() {
                     continue; // the axis does not pass through what this view draws
                 }
-                if !lines.insert(line_key(a, b)) && id != "axis" {
+                if id != "axis" && features.hole(id).is_some() && !view.draws_sides(a, b, axis.radius, true) {
+                    // A centre line for a hole that this view does not draw would run through solid material.
+                    if !targets.is_empty() {
+                        hidden.push(id.clone());
+                    }
+                    continue;
+                }
+                if !lines.insert(a, b) && id != "axis" {
                     continue;
                 }
                 "centerline"
@@ -116,6 +157,9 @@ impl Document {
             }
             ids.push(self.put(&sheet, "m", item)?);
         }
+        if ids.is_empty() && !hidden.is_empty() {
+            refuse!("{} cannot be seen in view {view_id}: it is not cut there and hidden lines are off, so a centre line would run through solid material. Show hidden lines with set_view, or mark it in a view that shows it.", hidden.join(", "));
+        }
         // A whole-part axis line replaces the shorter coaxial centrelines.
         self.changed();
         let layout = self.layout(Some(&sheet))?;
@@ -132,7 +176,7 @@ impl Document {
         let mut found: IndexMap<String, Axis> = IndexMap::new();
         let cut = view.base.cut.as_ref().and_then(Value::as_object).filter(|c| !c.is_empty());
         let (Some(cut), Some(model)) = (cut, &self.model) else { return Ok(found) };
-        if view.is_slice() || is_set(cut, "aligned") {
+        if view.is_slice() {
             return Ok(found);
         }
         let need = |of: &Map, key: &str| of.get(key).cloned().ok_or(Fault::Missing(key.into()));
@@ -154,32 +198,32 @@ impl Document {
             None => None,
         };
         for hole in &model.features.holes {
-            let way = unit(hole.direction);
+            let (entry, way) = view.swung(hole.entry, unit(hole.direction));
             if dot(way, normal).abs() > 1e-6 || dot(way, view.camera.eye).abs() > 1e-6 {
                 continue; // not lying in the plane, or seen end-on
             }
             let mouths = [hole.cbore.as_ref().map(|c| c.diameter), hole.csk.as_ref().map(|c| c.diameter)];
             let radius = mouths.into_iter().flatten().map(|d| d / 2.0).fold(hole.diameter / 2.0, f64::max);
-            if !planes.iter().any(|p| dot(sub(hole.entry, *p), normal).abs() < hole.diameter / 2.0 - 1e-6) {
+            if !planes.iter().any(|p| dot(sub(entry, *p), normal).abs() < hole.diameter / 2.0 - 1e-6) {
                 continue; // the plane passes beside it
             }
-            let end = far_end(hole, way);
-            if window.is_some_and(|w| !g::seg_box_hit(whole.project(hole.entry), whole.project(end), w)) {
+            let end = add(entry, mul(way, norm(sub(far_end(hole, unit(hole.direction)), hole.entry))));
+            if window.is_some_and(|w| !g::seg_box_hit(whole.project(entry), whole.project(end), w)) {
                 continue;
             }
             if self.cut_twin(view, &hole.id)?.is_some() {
                 continue; // still a hole of the cut body
             }
             // Holes on one axis (a bore from each side) share one line, as long as both together.
-            let same = found.values_mut().find(|axis| along_one_line(unit(sub(axis.end, axis.start)), way) && norm(cross(sub(hole.entry, axis.start), way)) < 1e-4);
+            let same = found.values_mut().find(|axis| along_one_line(unit(sub(axis.end, axis.start)), way) && norm(cross(sub(entry, axis.start), way)) < 1e-4);
             match same {
                 None => {
-                    found.insert(hole.id.clone(), Axis { start: hole.entry, end, radius });
+                    found.insert(hole.id.clone(), Axis { start: entry, end, radius });
                 }
                 Some(axis) => {
                     let a = axis.start;
                     let along = unit(sub(axis.end, a));
-                    let mut reach = [a, axis.end, hole.entry, end].map(|q| dot(sub(q, a), along));
+                    let mut reach = [a, axis.end, entry, end].map(|q| dot(sub(q, a), along));
                     reach.sort_by(order);
                     *axis = Axis { start: add(a, mul(along, reach[0])), end: add(a, mul(along, reach[3])), radius: axis.radius.max(radius) };
                 }

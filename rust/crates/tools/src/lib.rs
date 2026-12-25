@@ -11,6 +11,7 @@ mod schema;
 mod sense;
 mod session;
 mod sets;
+pub mod tidy;
 mod tool;
 mod tools;
 
