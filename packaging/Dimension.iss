@@ -92,7 +92,7 @@ Source: "..\rust\THIRD_PARTY_NOTICES.md"; DestDir: "{app}\docs"; Flags: ignoreve
 [Icons]
 Name: "{group}\{#AppName}"; Filename: "{app}\Dimension.exe"; Comment: "Dimensioned drawings from STEP parts"
 Name: "{group}\Dimension user guide"; Filename: "{app}\docs\USER_GUIDE.md"
-Name: "{group}\Uninstall {#AppName}"; Filename: "{uninstallexe}"; Parameters: "/VERYSILENT /ASK"; Comment: "Removes {#AppName} from this computer"
+Name: "{group}\Uninstall {#AppName}"; Filename: "{app}\Uninstaller.exe"; Parameters: "/VERYSILENT /ASK"; Comment: "Removes {#AppName} from this computer"
 Name: "{autodesktop}\{#AppName}"; Filename: "{app}\Dimension.exe"
 
 [Run]
@@ -120,11 +120,12 @@ const
   SplashAnswer = $8003;
   SplashDone = $8004;
   PageOpen = 1;
-  PageRemove = 2;
   PageRemoved = 3;
   AnswerYes = 1;
   AnswerNo = 2;
-  AnswerYesAndFiles = 3;
+  { With a yes: what goes too. }
+  AlsoStandards = 4;
+  AlsoProjects = 8;
   ExtendedStyle = -20;
   Layered = $80000;
   ByAlpha = 2;
@@ -308,17 +309,53 @@ begin
     PostMessage(WizardForm.NextButton.Handle, ClickButton, 0, 0);
 end;
 
+{ Setup calls its uninstaller unins000.exe and only knows it by that name. It finds its list of what was installed by its
+  own name, so the two are renamed together: to Uninstaller.exe when Setup is done, and back before an update. }
+function RenameUninstaller(const Before, After: String): Boolean;
+var
+  Name: String;
+begin
+  Name := ExpandConstant('{app}\');
+  Result := FileExists(Name + Before + '.exe') and FileExists(Name + Before + '.dat');
+  if Result then begin
+    DeleteFile(Name + After + '.exe');
+    DeleteFile(Name + After + '.dat');
+    Result := RenameFile(Name + Before + '.dat', Name + After + '.dat');
+    if Result and not RenameFile(Name + Before + '.exe', Name + After + '.exe') then begin
+      RenameFile(Name + After + '.dat', Name + Before + '.dat');
+      Result := False;
+    end;
+  end;
+end;
+
+var
+  { An update has given the uninstaller its first name back, and it is not renamed yet. }
+  NamedBack: Boolean;
+
 procedure CurStepChanged(CurStep: TSetupStep);
 var
-  Key: String;
+  Key, Uninstaller: String;
 begin
-  if (CurStep = ssInstall) and (Splash <> 0) then
-    WizardForm.Hide;
+  if CurStep = ssInstall then begin
+    if Splash <> 0 then
+      WizardForm.Hide;
+    if not FileExists(ExpandConstant('{app}\unins000.exe')) then
+      NamedBack := RenameUninstaller('Uninstaller', 'unins000');
+  end;
   if CurStep = ssPostInstall then begin
+    Uninstaller := ExpandConstant('{uninstallexe}');
+    if RenameUninstaller(ChangeFileExt(ExtractFileName(Uninstaller), ''), 'Uninstaller') then
+      Uninstaller := ExpandConstant('{app}\Uninstaller.exe')
+    else
+      { The entry in the Start menu needs a file to start. }
+      CreateShellLink(ExpandConstant('{group}\Uninstall {#AppName}.lnk'), 'Removes {#AppName} from this computer', Uninstaller, '/VERYSILENT /ASK', '', '', 0, SW_SHOWNORMAL);
+    NamedBack := False;
     { Windows starts the uninstaller with this: it asks on the start screen too. }
     Key := 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{#Id}_is1';
-    if RegKeyExists(HKA, Key) then
-      RegWriteStringValue(HKA, Key, 'UninstallString', '"' + ExpandConstant('{uninstallexe}') + '" /VERYSILENT /ASK');
+    if RegKeyExists(HKA, Key) then begin
+      RegWriteStringValue(HKA, Key, 'UninstallString', '"' + Uninstaller + '" /VERYSILENT /ASK');
+      RegWriteStringValue(HKA, Key, 'QuietUninstallString', '"' + Uninstaller + '" /SILENT');
+    end;
   end;
 end;
 
@@ -330,6 +367,9 @@ end;
 
 procedure DeinitializeSetup;
 begin
+  { The update was broken off: the version before keeps an uninstaller Windows can find. }
+  if NamedBack then
+    RenameUninstaller('unins000', 'Uninstaller');
   if Splash <> 0 then
     PostMessage(Splash, SplashDone, 0, 0);
   WaitForSplash;
@@ -357,24 +397,6 @@ begin
   Result := ExpandConstant('{%USERPROFILE}\Documents\Dimension');
 end;
 
-function CountFiles(const Folder: String): Integer;
-var
-  Found: TFindRec;
-begin
-  Result := 0;
-  if FindFirst(Folder + '\*', Found) then
-    try
-      repeat
-        if Found.Attributes and FILE_ATTRIBUTE_DIRECTORY = 0 then
-          Result := Result + 1
-        else if (Found.Name <> '.') and (Found.Name <> '..') then
-          Result := Result + CountFiles(Folder + '\' + Found.Name);
-      until not FindNext(Found);
-    finally
-      FindClose(Found);
-    end;
-end;
-
 function Told(const Name: String): Boolean;
 var
   I: Integer;
@@ -386,12 +408,12 @@ begin
 end;
 
 var
-  FilesToo: Boolean;
+  StandardsToo, ProjectsToo: Boolean;
 
 { Asks on the start screen: False when Dimension stays. }
 function AskToRemove: Boolean;
 var
-  Files, Answer: Integer;
+  Answer: Integer;
 begin
   Result := False;
   if not CopyFile(ExpandConstant('{app}\Dimension-splash.exe'), ExpandConstant('{tmp}\Dimension-splash.exe'), False)
@@ -399,14 +421,12 @@ begin
     Result := MsgBox('Do you want to remove {#AppName}? Your own files stay.', mbConfirmation, MB_YESNO) = IDYES;
     Exit;
   end;
-  Files := 0;
-  if DirExists(UserFolder) then
-    Files := CountFiles(UserFolder);
-  OpenSplash('remove ' + IntToStr(Files));
+  OpenSplash('remove "' + UserFolder + '"');
   if Splash = 0 then
     Exit;
   Answer := Answered;
-  FilesToo := Answer = AnswerYesAndFiles;
+  StandardsToo := Answer and AlsoStandards <> 0;
+  ProjectsToo := Answer and AlsoProjects <> 0;
   if (Answer = AnswerNo) or not ClosedOrNot(ExpandConstant('{app}')) then begin
     WaitForSplash;
     Exit;
@@ -472,8 +492,10 @@ begin
   if CurUninstallStep = usUninstall then begin
     { Only a clear choice removes files. The program itself knows best what else it left where. }
     What := 'forget';
-    if FilesToo then
-      What := What + ' --files';
+    if StandardsToo then
+      What := What + ' --standards';
+    if ProjectsToo then
+      What := What + ' --projects';
     if not Exec(ExpandConstant('{app}\Dimension-mcp.exe'), What, '', SW_HIDE, ewWaitUntilTerminated, Stays) then
       Stays := 0;
     if Splash <> 0 then
@@ -490,8 +512,6 @@ procedure DeinitializeUninstall;
 begin
   if (Splash <> 0) and IsWindow(Splash) then begin
     Sleep(700);
-    if not FilesToo and DirExists(UserFolder) and (CountFiles(UserFolder) > 0) then
-      Stays := Stays or 4;
     SendMessage(Splash, SplashPage, PageRemoved, Stays);
     { The person closes it. }
     while IsWindow(Splash) do

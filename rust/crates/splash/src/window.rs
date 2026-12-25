@@ -7,6 +7,7 @@ use std::time::{Duration, Instant};
 
 use tiny_skia::Pixmap;
 use windows_sys::Win32::Foundation::{CloseHandle, HANDLE, HWND, LPARAM, LRESULT, POINT, RECT, SIZE, WAIT_TIMEOUT, WPARAM};
+use windows_sys::Win32::Graphics::Dwm::{DWMWA_CLOAK, DwmSetWindowAttribute};
 use windows_sys::Win32::Graphics::Gdi::{
     AC_SRC_ALPHA, AC_SRC_OVER, BI_RGB, BITMAPINFO, BITMAPINFOHEADER, BLENDFUNCTION, CreateCompatibleDC, CreateDIBSection, DIB_RGB_COLORS, DeleteDC, DeleteObject, GetMonitorInfoW, HBITMAP, HDC,
     MONITOR_DEFAULTTOPRIMARY, MONITORINFO, MonitorFromPoint, SelectObject,
@@ -57,6 +58,20 @@ thread_local! {
 pub fn know_the_screen() {
     // SAFETY: takes a constant. It fails when the program has said so before, which is as good.
     unsafe { SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2) };
+}
+
+/// A cloaked window does everything a window does, but it is not on the screen.
+pub fn cloak(window: isize, on: bool) {
+    let on = i32::from(on);
+    // SAFETY: the value is a local of the size given. A window that is gone by now is no fault.
+    unsafe { DwmSetWindowAttribute(std::ptr::with_exposed_provenance_mut(window as usize), DWMWA_CLOAK as u32, (&raw const on).cast(), size_of::<i32>() as u32) };
+}
+
+/// A window that was cloaked can have lost its place in front. Windows itself refuses this when the person has gone on to
+/// work in another program.
+pub fn to_front(window: isize) {
+    // SAFETY: takes any number for a window.
+    unsafe { SetForegroundWindow(std::ptr::with_exposed_provenance_mut(window as usize)) };
 }
 
 unsafe extern "system" fn answer(window: HWND, message: u32, w: WPARAM, l: LPARAM) -> LRESULT {
@@ -233,6 +248,8 @@ struct Screen<'a> {
     answer: Option<&'a PathBuf>,
     /// What the button went down on.
     held: Option<Part>,
+    /// Whether standards and project files were kept.
+    kept: (bool, bool),
     /// It goes as soon as it can.
     done: bool,
     /// It goes now.
@@ -288,8 +305,7 @@ impl Screen<'_> {
             News::Page(which, more) => {
                 self.turn(match which {
                     1 => Page::Open,
-                    2 => Page::Remove { files: usize::try_from(more).unwrap_or(0), keep: true },
-                    3 => Page::Removed { kept: more & 4 != 0, link_stays: more & 1 != 0, files_stay: more & 2 != 0 },
+                    3 => Page::Removed { standards: self.kept.0, projects: self.kept.1, link_stays: more & 1 != 0, files_stay: more & 2 != 0 },
                     _ => Page::Progress,
                 });
             }
@@ -332,7 +348,8 @@ impl Screen<'_> {
 
     fn press(&mut self, part: Part) {
         match (part, &mut self.view.page) {
-            (Part::Keep, Page::Remove { keep, .. }) => *keep = !*keep,
+            (Part::Standards, Page::Remove { standards, .. }) => *standards = !*standards,
+            (Part::Projects, Page::Remove { projects, .. }) => *projects = !*projects,
             (Part::Change, Page::Install { folder, .. }) => {
                 let from = PathBuf::from(&*folder);
                 let from = from.ancestors().find(|p| p.is_dir()).map(PathBuf::from).unwrap_or_default();
@@ -362,7 +379,12 @@ impl Screen<'_> {
                 {
                     return; // the installer would not know where to
                 }
-                ANSWERED.set(if matches!(page, Page::Remove { files: 1.., keep: false }) { 3 } else { 1 });
+                let mut answer = 1;
+                if let Page::Remove { own, standards, projects } = page {
+                    self.kept = (own.standards > 0 && *standards, own.projects > 0 && *projects);
+                    answer += if *standards { 0 } else { 4 } + if *projects { 0 } else { 8 };
+                }
+                ANSWERED.set(answer);
                 self.turn(Page::Progress);
             }
             _ => {}
@@ -404,7 +426,7 @@ pub fn show(splash: &Splash, version: &str, manner: &Manner) {
     }
 
     let start = Instant::now();
-    let mut screen = Screen { window, scale, view, answer, held: None, done: false, now: false, opening: owner.is_none() };
+    let mut screen = Screen { window, scale, view, answer, held: None, kept: (false, false), done: false, now: false, opening: owner.is_none() };
     let mut drawn = screen.view.clone();
     let mut last = (start, splash.heard());
     let mut leaving: Option<Instant> = None;
@@ -422,7 +444,8 @@ pub fn show(splash: &Splash, version: &str, manner: &Manner) {
         let (status, share, closed) = heard;
         screen.done |= closed;
         let alone = owner.as_ref().map_or(now - last.0 > PATIENCE, |owner| !owner.at_work());
-        if screen.now || alone || (screen.done && now - start >= SEEN) {
+        // It goes with a full bar: the program is there.
+        if screen.now || alone || (screen.done && screen.view.share >= 0.99 && now - start >= SEEN) {
             leaving.get_or_insert(now);
         }
         // The bar runs after the progress, so it moves evenly however unevenly the news comes.

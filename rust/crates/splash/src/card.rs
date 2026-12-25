@@ -8,6 +8,8 @@ use skrifa::outline::{DrawSettings, OutlinePen};
 use skrifa::{FontRef, MetadataProvider};
 use tiny_skia::{Color, FillRule, FilterQuality, Paint, PathBuilder, Pixmap, PixmapPaint, Rect, Shader, Stroke, Transform};
 
+use crate::own::Own;
+
 /// The picture in points of a screen that enlarges nothing.
 pub const SIZE: [u32; 2] = [980, 500];
 /// The left, top, right and bottom of the card in it.
@@ -35,9 +37,10 @@ pub enum Page {
     Install { folder: String, open: bool },
     /// It cannot be removed while it is running.
     Open,
-    /// May Dimension be removed? `files`: how many files of the person's own there are.
-    Remove { files: usize, keep: bool },
-    Removed { kept: bool, link_stays: bool, files_stay: bool },
+    /// May Dimension be removed, and what of the person's own is kept?
+    Remove { own: Own, standards: bool, projects: bool },
+    /// It is gone; `standards` and `projects` are still there.
+    Removed { standards: bool, projects: bool, link_stays: bool, files_stay: bool },
 }
 
 /// What can be pressed.
@@ -46,7 +49,8 @@ pub enum Part {
     Yes,
     No,
     Change,
-    Keep,
+    Standards,
+    Projects,
 }
 
 /// All there is to see on the card.
@@ -71,6 +75,10 @@ impl View {
 const HALF: f32 = (RIGHT - LEFT - 12.0) / 2.0;
 const YES: [f32; 4] = [LEFT, 316.0, LEFT + HALF, 350.0];
 const NO: [f32; 4] = [RIGHT - HALF, 316.0, RIGHT, 350.0];
+/// The boxes to tick, one above the other; a single one stands in the middle.
+const UPPER: [f32; 4] = [LEFT, 225.0, RIGHT, 263.0];
+const LOWER: [f32; 4] = [LEFT, 264.0, RIGHT, 302.0];
+const SINGLE: [f32; 4] = [LEFT, 246.0, RIGHT, 284.0];
 
 impl Page {
     /// What can be pressed on it, in the order of the Tab key: left, top, right and bottom, and what is written there.
@@ -79,8 +87,17 @@ impl Page {
             Page::Progress => vec![],
             Page::Install { .. } => vec![(Part::Yes, YES, "Install"), (Part::No, NO, "Cancel"), (Part::Change, [RIGHT - 48.0, 240.0, RIGHT, 260.0], "Change")],
             Page::Open => vec![(Part::Yes, YES, "Try again"), (Part::No, NO, "Cancel")],
-            Page::Remove { files: 0, .. } => vec![(Part::Yes, YES, "Remove"), (Part::No, NO, "Cancel")],
-            Page::Remove { .. } => vec![(Part::Yes, YES, "Remove"), (Part::No, NO, "Cancel"), (Part::Keep, [LEFT, 262.0, RIGHT, 302.0], "Keep my own files")],
+            Page::Remove { own, .. } => {
+                let mut parts = vec![(Part::Yes, YES, "Remove"), (Part::No, NO, "Cancel")];
+                let both = own.standards > 0 && own.projects > 0;
+                if own.standards > 0 {
+                    parts.push((Part::Standards, if both { UPPER } else { SINGLE }, "Keep my standards"));
+                }
+                if own.projects > 0 {
+                    parts.push((Part::Projects, if both { LOWER } else { SINGLE }, "Keep my project files"));
+                }
+                parts
+            }
             Page::Removed { .. } => vec![(Part::Yes, YES, "Close")],
         }
     }
@@ -108,8 +125,8 @@ fn rounded([l, t, r, b]: [f32; 4], radius: f32) -> PathBuilder {
     path
 }
 
-fn files(count: usize) -> String {
-    if count == 1 { "1 file".into() } else { format!("{count} files") }
+fn several(count: usize, what: &str) -> String {
+    format!("{count} {what}{}", if count == 1 { "" } else { "s" })
 }
 
 fn paint([r, g, b]: [u8; 3]) -> Paint<'static> {
@@ -237,15 +254,22 @@ impl Card {
                 write(plain, "It may be asking whether to save a drawing.", LEFT, 242.0, 13.0, SOFT);
                 write(plain, "Close it, then try again.", LEFT, 260.0, 13.0, SOFT);
             }
-            Page::Remove { files: count, keep } => {
-                write(plain, "This removes the program and its settings.", LEFT, 241.0, 13.0, SOFT);
-                if *count > 0 {
-                    write(plain, "Keep my own files", LEFT + 28.0, 278.0, 14.0, INK);
-                    let where_to = if *keep { "in Documents\\Dimension" } else { "will go to the Recycle Bin" };
-                    write(plain, &format!("{} {where_to}", files(*count)), LEFT + 28.0, 296.0, 12.0, SOFT);
+            Page::Remove { own, standards, projects } => {
+                let parts = view.page.parts();
+                if parts.len() == 2 {
+                    write(plain, "This removes the program and its settings.", LEFT, 241.0, 13.0, SOFT);
+                }
+                for (part, [left, top, ..], label) in parts {
+                    let (said, keep) = match part {
+                        Part::Standards => (several(own.standards, "document"), *standards),
+                        Part::Projects => (several(own.projects, "file"), *projects),
+                        _ => continue,
+                    };
+                    write(plain, label, left + 28.0, top + 16.0, 14.0, INK);
+                    write(plain, if keep { &said } else { "To the Recycle Bin" }, left + 28.0, top + 33.0, 12.0, SOFT);
                 }
             }
-            Page::Removed { kept, link_stays, files_stay } => {
+            Page::Removed { standards, projects, link_stays, files_stay } => {
                 let mut y = 242.0;
                 let mut say = |lines: &[&str]| {
                     for line in lines {
@@ -256,8 +280,9 @@ impl Card {
                 };
                 if *files_stay {
                     say(&["Some of your files could not be moved. They", "are still in Documents\\Dimension."]);
-                } else if *kept {
-                    say(&["Your files are still in Documents\\Dimension."]);
+                } else if *standards || *projects {
+                    let what = if !*projects { "standards" } else if !*standards { "project files" } else { "standards and project files" };
+                    say(&[&format!("Your {what} are still in"), "Documents\\Dimension."]);
                 }
                 if *link_stays {
                     say(&["The entry for Dimension in the settings of", "Claude is still there. Please remove it."]);
@@ -319,14 +344,18 @@ impl Card {
                 let color = if hot { [0, 72, 141] } else { BLUE };
                 self.plain.write(picture, label, [(r - self.plain.width(label, 12.0)) * k, 254.0 * k], 12.0 * k, f32::MAX, color);
             }
-            Part::Keep => {
-                let ticked = matches!(view.page, Page::Remove { keep: true, .. });
+            Part::Standards | Part::Projects => {
+                let ticked = match view.page {
+                    Page::Remove { standards, .. } if part == Part::Standards => standards,
+                    Page::Remove { projects, .. } => projects,
+                    _ => false,
+                };
                 let (inside, edge) = if ticked { (BLUE, BLUE) } else { (WHITE, if hot { BLUE } else { [130, 140, 156] }) };
-                shape(picture, [l + 0.5, 264.5, l + 17.5, 281.5], 3.5, Some(inside), Some((edge, 1.0)));
+                shape(picture, [l + 0.5, t + 2.5, l + 17.5, t + 19.5], 3.5, Some(inside), Some((edge, 1.0)));
                 let mut tick = PathBuilder::new();
-                tick.move_to(l + 4.8, 273.2);
-                tick.line_to(l + 7.8, 276.2);
-                tick.line_to(l + 13.4, 269.8);
+                tick.move_to(l + 4.8, t + 11.2);
+                tick.line_to(l + 7.8, t + 14.2);
+                tick.line_to(l + 13.4, t + 7.8);
                 if let Some(tick) = tick.finish().filter(|_| ticked) {
                     picture.stroke_path(&tick, &paint(WHITE), &Stroke { width: 1.8, ..Stroke::default() }, grown, None);
                 }
@@ -340,17 +369,22 @@ mod tests {
     use super::*;
 
     fn pages() -> Vec<Page> {
-        let removed = |kept, link_stays, files_stay| Page::Removed { kept, link_stays, files_stay };
+        let removed = |standards, projects, link_stays, files_stay| Page::Removed { standards, projects, link_stays, files_stay };
+        let own = Own { standards: 13, projects: 1204 };
+        let remove = |own, keep| Page::Remove { own, standards: keep, projects: keep };
         vec![
             Page::Progress,
             Page::Install { folder: "C:\\Program Files\\Dimension".into(), open: false },
             Page::Install { folder: "D:\\A folder with a name\\that is much too long\\to stand on this card\\Dimension".into(), open: true },
             Page::Open,
-            Page::Remove { files: 0, keep: true },
-            Page::Remove { files: 4042, keep: true },
-            Page::Remove { files: 1, keep: false },
-            removed(true, false, false),
-            removed(false, true, true),
+            remove(Own::default(), true),
+            remove(own, true),
+            remove(own, false),
+            remove(Own { standards: 1, ..Own::default() }, true),
+            remove(Own { projects: 1, ..Own::default() }, true),
+            removed(true, true, false, false),
+            removed(true, false, false, false),
+            removed(false, false, true, true),
         ]
     }
 
@@ -393,7 +427,7 @@ mod tests {
             "It may be asking whether to save a drawing.",
             "This removes the program and its settings.",
             "Some of your files could not be moved. They",
-            "Your files are still in Documents\\Dimension.",
+            "Your standards and project files are still in",
             "The entry for Dimension in the settings of",
             "Claude is still there. Please remove it.",
         ];
@@ -405,12 +439,12 @@ mod tests {
 
     #[test]
     fn a_press_finds_the_part_under_it() {
-        let page = Page::Remove { files: 3, keep: true };
+        let page = Page::Remove { own: Own { standards: 13, projects: 1 }, standards: true, projects: true };
         assert_eq!(page.at(100.0, 330.0), Some(Part::Yes));
         assert_eq!(page.at(300.0, 330.0), Some(Part::No));
-        assert_eq!(page.at(100.0, 270.0), Some(Part::Keep));
+        assert_eq!(page.at(100.0, 240.0), Some(Part::Standards));
+        assert_eq!(page.at(100.0, 280.0), Some(Part::Projects));
         assert_eq!(page.at(100.0, 200.0), None);
-        assert_eq!(Page::Remove { files: 0, keep: true }.at(100.0, 270.0), None);
         for page in pages() {
             for (part, [l, t, r, b], _) in page.parts() {
                 assert_eq!(page.at((l + r) / 2.0, (t + b) / 2.0), Some(part));

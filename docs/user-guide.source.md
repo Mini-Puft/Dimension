@@ -281,9 +281,9 @@ Open **Settings > Apps > Installed apps** in Windows, find Dimension and choose 
 the Start menu does the same.
 
 The uninstaller removes the program, its shortcuts, its entries in Windows and its entry in the settings of Claude. It
-asks whether to keep your own files: the templates, the title block and the standards in `Documents\Dimension`. They are
-kept unless you clear that box, and even then they only go to the Recycle Bin. Drawings you saved in other folders are
-never touched.
+asks separately about what you keep in `Documents\Dimension`: your standards, and your project files, which are the
+drawings, the templates and the title block there. Both are kept unless you clear their boxes, and even then they only go
+to the Recycle Bin. Drawings you saved in other folders are never touched.
 
 ## Limits to know about
 

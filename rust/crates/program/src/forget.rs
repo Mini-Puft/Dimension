@@ -16,9 +16,10 @@ use serde_json::Value;
 const LINK_STAYS: u8 = 1;
 const FILES_STAY: u8 = 2;
 
-pub fn run(files_too: bool) -> u8 {
+/// `standards` and `projects`: these go too.
+pub fn run(standards: bool, projects: bool) -> u8 {
     let mut stays = 0;
-    let Some(home) = std::env::home_dir() else { return LINK_STAYS | if files_too { FILES_STAY } else { 0 } };
+    let Some(home) = std::env::home_dir() else { return LINK_STAYS | if standards || projects { FILES_STAY } else { 0 } };
     if let Ok(program) = std::env::current_exe() {
         for settings in settings_of_claude(&home) {
             if let Err(why) = unlink(&settings, &program) {
@@ -28,12 +29,36 @@ pub fn run(files_too: bool) -> u8 {
         }
     }
     clear_views(&std::env::temp_dir());
-    let files = home.join("Documents").join("Dimension");
-    if files_too && files.is_dir() && (recycle(&files).is_err() || files.exists()) {
-        eprintln!("{} could not be moved to the Recycle Bin.", files.display());
+    let folder = home.join("Documents").join("Dimension");
+    let going = own_files(&folder, standards, projects);
+    if !going.is_empty() && (recycle(&going).is_err() || going.iter().any(|path| path.exists())) {
+        eprintln!("Not all files in {} could be moved to the Recycle Bin.", folder.display());
         stays |= FILES_STAY;
     }
+    clear_folders(&folder);
     stays
+}
+
+/// What the person keeps in their folder: the standards, or everything else, or both.
+fn own_files(folder: &Path, standards: bool, projects: bool) -> Vec<PathBuf> {
+    if standards && projects {
+        return Some(folder.to_path_buf()).filter(|folder| folder.is_dir()).into_iter().collect();
+    }
+    let inside = fs::read_dir(folder).into_iter().flatten().flatten();
+    let is_standards = |name: &std::ffi::OsStr| name.eq_ignore_ascii_case("Standards");
+    inside.filter(|entry| if is_standards(&entry.file_name()) { standards } else { projects }).map(|entry| entry.path()).collect()
+}
+
+/// The folders Dimension made, when there is nothing in them but its own page on adding standards.
+fn clear_folders(folder: &Path) {
+    let standards = folder.join("Standards");
+    let page = standards.join("How to add your standards.txt");
+    if fs::read_dir(&standards).is_ok_and(|inside| inside.flatten().all(|entry| entry.path() == page)) {
+        fs::remove_file(&page).ok();
+    }
+    for empty in [&standards, &folder.join("Templates"), folder] {
+        fs::remove_dir(empty).ok(); // (fails when there is something in it)
+    }
 }
 
 /// Where Claude Code and Claude Desktop, also the one of the Microsoft Store, keep the programs they start.
@@ -132,10 +157,10 @@ fn clear_views(temporary: &Path) {
 }
 
 #[cfg(windows)]
-fn recycle(folder: &Path) -> Result<(), String> {
+fn recycle(paths: &[PathBuf]) -> Result<(), String> {
     use winsafe::{SHFILEOPSTRUCT, SHFileOperation, WString, co};
 
-    let mut from = WString::from_str_vec(&[folder.to_string_lossy()]);
+    let mut from = WString::from_str_vec(&paths.iter().map(|path| path.to_string_lossy()).collect::<Vec<_>>());
     let mut job = SHFILEOPSTRUCT::default();
     job.wFunc = co::FO::DELETE;
     // Where there is no Recycle Bin Windows asks before it deletes for good.
@@ -145,7 +170,7 @@ fn recycle(folder: &Path) -> Result<(), String> {
 }
 
 #[cfg(not(windows))]
-fn recycle(_: &Path) -> Result<(), String> {
+fn recycle(_: &[PathBuf]) -> Result<(), String> {
     Err("There is no Recycle Bin.".into())
 }
 
@@ -235,6 +260,39 @@ mod tests {
         drop(lock);
         unlink(&file, Path::new(PROGRAM)).unwrap();
         assert_ne!(fs::read_to_string(&file).unwrap(), text);
+    }
+
+    #[test]
+    fn standards_and_project_files_go_apart_from_each_other() {
+        let folder = Folder::new("own");
+        for file in ["Standards/iso-1101/doc.md", "Templates/a.dsdt", "Title block.yaml"] {
+            fs::create_dir_all(folder.0.join(file).parent().unwrap()).unwrap();
+            fs::write(folder.0.join(file), "x").unwrap();
+        }
+        let names = |standards, projects| {
+            let mut names: Vec<String> = own_files(&folder.0, standards, projects).iter().map(|p| p.file_name().unwrap().to_string_lossy().into_owned()).collect();
+            names.sort();
+            names
+        };
+        assert!(names(false, false).is_empty());
+        assert_eq!(names(true, false), ["Standards"]);
+        assert_eq!(names(false, true), ["Templates", "Title block.yaml"]);
+        assert_eq!(own_files(&folder.0, true, true), std::slice::from_ref(&folder.0));
+        assert!(own_files(&folder.0.join("nothing"), true, true).is_empty());
+    }
+
+    #[test]
+    fn only_empty_folders_are_cleared() {
+        let folder = Folder::new("empty");
+        let own = folder.0.join("Dimension");
+        fs::create_dir_all(own.join("Standards/iso-1101")).unwrap();
+        fs::create_dir_all(own.join("Templates")).unwrap();
+        fs::write(own.join("Standards/How to add your standards.txt"), "x").unwrap();
+        clear_folders(&own);
+        assert!(own.join("Standards/How to add your standards.txt").exists() && !own.join("Templates").exists());
+        fs::remove_dir(own.join("Standards/iso-1101")).unwrap();
+        clear_folders(&own);
+        assert!(!own.exists());
     }
 
     #[test]

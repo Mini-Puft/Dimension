@@ -16,6 +16,8 @@ use dimension_tools::presence::call_window;
 use dimension_window::app::{App, WindowsFiles};
 use dimension_window::books::icon;
 use eframe::egui;
+#[cfg(windows)]
+use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 
 fn main() -> ExitCode {
     let words: Vec<PathBuf> = std::env::args_os().skip(1).map(PathBuf::from).collect();
@@ -42,7 +44,7 @@ fn main() -> ExitCode {
     }
 }
 
-/// The window with the start screen before it: that goes when the window has something to show.
+/// The window with the start screen before it: that goes when the window has something to show, and then the window comes.
 struct Opening {
     app: App,
     splash: Option<Splash>,
@@ -87,6 +89,10 @@ fn show(file: Option<PathBuf>, review: bool, splash: Splash) -> eframe::Result {
         "Dimension",
         options,
         Box::new(move |cc| {
+            #[cfg(windows)]
+            if let Ok(RawWindowHandle::Win32(own)) = cc.window_handle().map(|handle| handle.as_raw()) {
+                splash.hold(own.hwnd.get());
+            }
             splash.say(0.5, "Loading the tools and the rules");
             let mut app = App::new(&cc.egui_ctx, kit, Box::new(WindowsFiles));
             if let Some(name) = file.as_deref().and_then(Path::file_name) {
