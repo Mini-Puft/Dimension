@@ -123,6 +123,17 @@ fn pictures_of_the_window() {
     w.save("10 nothing open");
 }
 
+/// The picture in the README: the drawing `DIMENSION_DRAWING` names, just opened.
+#[test]
+#[ignore = "makes pictures to look at"]
+fn picture_for_the_readme() {
+    let file = PathBuf::from(std::env::var_os("DIMENSION_DRAWING").expect("DIMENSION_DRAWING names a drawing"));
+    let mut w = with([1400.0, 900.0], true);
+    w.app().open_path(&file);
+    w.settle();
+    w.save("window");
+}
+
 /// The library: the manual, a page of a free document, and the page for adding documents.
 #[test]
 #[ignore = "makes pictures to look at"]
