@@ -184,14 +184,6 @@ impl Document {
                 continue;
             }
             let id = sheet.id.clone();
-            if cfg!(feature = "occt") {
-                // OpenCascade meshes a body differently after a section of it was meshed. The sheets are drawn in their
-                // order, as they would have been, so that the shades of a drawing stay what they were.
-                for earlier in 0..n {
-                    let earlier = self.drawing.sheets[earlier].id.clone();
-                    let _ = self.layout(Some(&earlier));
-                }
-            }
             // A sheet that cannot be drawn has its own message where it is shown.
             let Ok(layout) = self.layout(Some(&id)) else { continue };
             let mut changed = false;

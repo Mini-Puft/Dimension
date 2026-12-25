@@ -6,22 +6,9 @@ edition.workspace = true
 publish.workspace = true
 license.workspace = true
 
-[features]
-# OpenCascade, for the examples that hold this crate against it. The crate itself never uses it.
-occt = ["dep:dimension-kernel"]
-
 [dependencies]
-dimension-kernel = { path = "../kernel", optional = true }
 dimension-solid = { path = "../solid" }
 rustc-hash = "2"
 
 [lints.rust]
 unsafe_code = "forbid"
-
-[[example]]
-name = "compare"
-required-features = ["occt"]
-
-[[example]]
-name = "count"
-required-features = ["occt"]

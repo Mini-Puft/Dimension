@@ -1142,7 +1142,7 @@ mod tests {
     /// Between two rounds the views move, and the loose notes with them: the next round starts from both.
     #[test]
     fn loose_notes_go_along_from_round_to_round() {
-        let mut s = crate::Session::new(Kit::load(DataFolder::find().unwrap(), None).unwrap(), &[] as &[&Path]);
+        let mut s = crate::Session::new(Kit::load(DataFolder::find().unwrap()).unwrap(), &[] as &[&Path]);
         let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("../review/tests/data/pedestal_faults.dsd");
         s.call("open_drawing", map! {"path": file.to_str().unwrap()}).unwrap();
         s.call("add_note", map! {"text": "E", "x": 100.0, "y": 100.0}).unwrap();

@@ -18,7 +18,7 @@ use crate::error::{Error, Result};
 use crate::features::{FeatureSet, recognise};
 use crate::num::{key_nd, round_nd};
 use crate::progress;
-use crate::project::{Break, Camera, Cut, CutFace, ExactHelper, Leaves, Step, Swing, ViewGeom, ViewOptions, Window, kernel, left_out_note, section_body};
+use crate::project::{Break, Camera, Cut, CutFace, Leaves, Step, Swing, ViewGeom, ViewOptions, Window, kernel, left_out_note, section_body};
 use crate::vec::Vec3;
 
 /// Above these sizes the exact hidden-line method takes too long, so the fast one is used.
@@ -95,8 +95,8 @@ impl std::str::FromStr for Recognise {
 pub struct LoadOptions {
     pub projection: Projection,
     pub features: Recognise,
-    /// How to start the helper process that gives the exact method a time limit on big parts.
-    pub helper: Option<ExactHelper>,
+    /// Seconds for the exact lines of a view, when not the usual ones.
+    pub limit: Option<f64>,
 }
 
 /// A name of a part of an assembly and how many of it there are.
@@ -303,7 +303,7 @@ impl Model {
             return Ok(view.clone());
         }
         progress::report(&format!("Working out the visible and hidden lines of a view ({} method)", if self.fast { "fast" } else { "exact" }));
-        let options = ViewOptions { tangent_edges, center, fast: self.fast, breaks, helper: self.options.helper.as_ref() };
+        let options = ViewOptions { tangent_edges, center, fast: self.fast, breaks, limit: self.options.limit };
         let view = Arc::new(ViewGeom::new(self.body.clone(), camera, &options)?);
         if let Some(note) = &view.note {
             locked(&self.notes).insert(note.clone());
@@ -353,7 +353,7 @@ impl Model {
             center: Some(self.body.center()),
             fast: self.fast && body.faces.len() > FAST_FACES,
             breaks,
-            helper: self.options.helper.as_ref(),
+            limit: self.options.limit,
         };
         let geom = Arc::new(ViewGeom::new(body.clone(), camera, &options)?);
         let loops = loops3.iter().map(|rings| rings.iter().map(|ring| ring.iter().map(|&p| geom.project(p)).collect()).collect()).collect();
@@ -592,12 +592,6 @@ pub fn together(model: &Model, others: &[Arc<Model>]) -> Result<Arc<Model>> {
     Ok(kept.entry(key).or_insert(made).clone())
 }
 
-/// For tests; the program itself writes no models.
-#[cfg(feature = "occt")]
-pub fn write_step(shape: &Shape, path: &Path) -> Result<()> {
-    Ok(shape.write_step(path)?)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -609,7 +603,6 @@ mod tests {
     }
 
     /// Reads a made-up part that takes a few hundredths of a second, with these limits.
-    #[cfg(not(feature = "occt"))]
     fn coil_within(limits: Limits) -> Result<Model> {
         SHORT.set(Some(limits));
         let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../solid/tests/data/coil.step");
@@ -617,8 +610,6 @@ mod tests {
         Model::new(shape, Some(&path), kind, LoadOptions::default())
     }
 
-    // OpenCascade does not look at the clock.
-    #[cfg(not(feature = "occt"))]
     #[test]
     fn work_that_takes_too_long_is_given_up_with_a_message() {
         let none = Duration::ZERO;

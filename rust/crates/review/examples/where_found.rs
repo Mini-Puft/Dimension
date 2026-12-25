@@ -42,7 +42,7 @@ fn place(f: &Finding, own: Option<&Placed>, other: Option<&Placed>) -> Option<Bo
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let mut document = Document::new(Kit::load(DataFolder::find()?, None)?);
+    let mut document = Document::new(Kit::load(DataFolder::find()?)?);
     document.open(Path::new(&std::env::args().nth(1).ok_or("Which drawing?")?)).map_err(|e| e.0)?;
     let mut out = vec![];
     for f in check(&mut document, None).map_err(|e| e.0)? {

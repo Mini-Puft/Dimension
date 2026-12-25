@@ -1,4 +1,4 @@
-//! The shape as plain records, the same ones and with the same numbers as the crate `dimension-kernel` gives.
+//! The shape as plain records, with the numbers OpenCascade gives for the same file, so that older drawings find their features.
 
 use crate::curve::Curve;
 use crate::math::*;

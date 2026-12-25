@@ -9,7 +9,7 @@ use dimension_review::loads;
 use dimension_sheet::DataFolder;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let kit = Kit::load(DataFolder::find()?, None)?;
+    let kit = Kit::load(DataFolder::find()?)?;
     println!("lengths angles others crossings mixed dense  view");
     for path in std::env::args().skip(1) {
         let mut document = Document::new(kit.clone());

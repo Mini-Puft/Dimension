@@ -6,7 +6,6 @@
 
 mod entity;
 mod hatch;
-mod helper;
 mod hlr;
 mod part_views;
 mod raster;
@@ -19,10 +18,8 @@ use serde::{Deserialize, Serialize};
 
 pub use entity::{Ent2, EntKind, Entities, Orientation, Seen, Source};
 pub use hatch::{CutFace, HATCH_STYLES, HatchStyle, hatch_lines, hatch_styles, rings_touch};
-#[cfg(feature = "occt")]
-pub use helper::GUARD_FACES;
-pub use helper::{EXACT_TIMEOUT, ExactHelper, hlr_worker};
-pub use hlr::{Polyline, ViewLines, ensure_mesh, exact_lines, fast_lines, mesh_deflection, tessellate};
+pub use dimension_shape::EXACT_TIMEOUT;
+pub use hlr::{Polyline, ViewLines, ensure_mesh, fast_lines, mesh_deflection, tessellate};
 pub use part_views::{AlignedGeom, Geom, SliceGeom};
 pub use raster::Mask;
 pub use section::{Cut, Knife, Leaves, Step, Swing, Window, cut_body, kernel};
@@ -135,8 +132,8 @@ pub struct ViewOptions<'a> {
     /// Lines from a fine mesh instead of the exact method.
     pub fast: bool,
     pub breaks: &'a [Break],
-    /// Where a big part's exact projection may run with a time limit. Without it, it runs here, however long it takes.
-    pub helper: Option<&'a ExactHelper>,
+    /// Seconds for the exact lines in place of [`EXACT_TIMEOUT`]. When they are over, the view is drawn by the fast method.
+    pub limit: Option<f64>,
 }
 
 /// Everything one camera sees of one body.
@@ -176,14 +173,15 @@ impl ViewGeom {
         let tangent = options.tangent_edges;
         let (mut fast, mut note) = (options.fast, None);
         let mut deflection = if fast { mesh_deflection(&body) } else { (body.size() * 2e-5).clamp(0.002, 0.02) };
-        let exact = if fast { None } else { helper::lines_in_time(&body, &camera, deflection, tangent, options.helper)? };
+        let limit = options.limit.unwrap_or(EXACT_TIMEOUT);
+        let exact = if fast { None } else { hlr::lines_in_time(&body, &camera, deflection, tangent, limit)? };
         let lines = match exact {
             Some(lines) => lines,
             None => {
                 if !fast {
                     fast = true;
                     deflection = mesh_deflection(&body);
-                    note = Some(format!("A view took longer than {} s with the exact method and was drawn with the fast method instead.", general(helper::limit(options.helper))));
+                    note = Some(format!("A view took longer than {} s with the exact method and was drawn with the fast method instead.", general(limit)));
                 }
                 fast_lines(&body, &camera, tangent)?
             }
@@ -237,10 +235,10 @@ impl ViewGeom {
             let mut step = (self.deflection * 4.0).max(0.05).max(width.max(height) / 1500.0);
             let pictorial = self.camera.eye.iter().all(|c| c.abs() < 0.999);
             // At least a pixel and a half of the picture looked at, for a pixel counts as covered when the part only begins
-            // in it. (Drawings made with OpenCascade keep what they had: there the outline of a flat view has gaps.)
+            // in it.
             if pictorial {
                 step = step.max(1.6 / FACE_MAP.0.min(FACE_MAP.1 / width.max(height).max(1e-6)));
-            } else if cfg!(not(feature = "occt")) {
+            } else {
                 step = step.max(1.6 / SHADOW.0.min(SHADOW.1 / width.max(height).max(1e-6)));
             }
             let mut kept = Vec::new();
@@ -546,8 +544,8 @@ fn visibility(ent: &Ent2, tol: f64, visible: &SegGrid, hidden: &SegGrid) -> Opti
             if run + step >= target && step > 0.0 {
                 let at = (target - run) / step;
                 // The corners of a curve's polyline lie on the curve; between them it can be further off than `tol`,
-                // and whether it then counts as drawn is chance. (Drawings made with OpenCascade keep what they had.)
-                let on_curve = ent.kind == EntKind::Curve && cfg!(not(feature = "occt"));
+                // and whether it then counts as drawn is chance.
+                let on_curve = ent.kind == EntKind::Curve;
                 samples.push(if on_curve { w[usize::from(at > 0.5)] } else { g::lerp(w[0], w[1], at) });
                 break;
             }
@@ -745,7 +743,6 @@ mod tests {
         assert_eq!(xs, vec![vec![0.0, 10.0], vec![15.0, 35.0], vec![40.0, 60.0]]);
     }
 
-    #[cfg(not(feature = "occt"))]
     #[test]
     fn the_outline_of_a_block_is_closed() {
         for size in [[30.0, 20.0, 10.0], [195.0, 30.0, 25.0], [1200.0, 40.0, 700.0]] {

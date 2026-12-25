@@ -11,7 +11,7 @@ use dimension_tools::{Map, Session, TOOLS, no_number};
 use serde_json::{Value, json};
 
 fn session(allowed: &[&Path]) -> Session {
-    Session::new(Kit::load(DataFolder::find().unwrap(), None).unwrap(), allowed)
+    Session::new(Kit::load(DataFolder::find().unwrap()).unwrap(), allowed)
 }
 
 fn part() -> PathBuf {

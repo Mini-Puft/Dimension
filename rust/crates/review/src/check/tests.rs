@@ -13,7 +13,7 @@ use super::SheetCheck;
 /// What the rules for lines and features say of a drawing after its layout has been changed.
 fn said_after(change: impl Fn(&mut Layout)) -> Vec<&'static str> {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let kit = Kit::load(DataFolder::at(root.join("../../../data")).unwrap(), None).unwrap();
+    let kit = Kit::load(DataFolder::at(root.join("../../../data")).unwrap()).unwrap();
     let mut doc = Document::new(kit.clone());
     doc.open(&root.join("tests/data/pedestal_faults.dsd")).unwrap();
     let mut layout = Layout::new(&doc.drawing, &doc.drawing.sheets[0], doc.model.as_ref(), &kit.resources).unwrap();

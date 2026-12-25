@@ -19,7 +19,7 @@ fn root() -> PathBuf {
 
 fn kit() -> Arc<Kit> {
     static KIT: OnceLock<Arc<Kit>> = OnceLock::new();
-    KIT.get_or_init(|| Kit::load(DataFolder::at(root().join("data")).unwrap(), None).unwrap()).clone()
+    KIT.get_or_init(|| Kit::load(DataFolder::at(root().join("data")).unwrap()).unwrap()).clone()
 }
 
 fn model(name: &str) -> PathBuf {

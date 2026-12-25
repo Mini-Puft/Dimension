@@ -33,7 +33,7 @@ fn say(what: &str, doc: &mut Document, secs: f64, codes: bool) -> Fallible<()> {
 }
 
 fn main() -> Fallible<()> {
-    let kit = Kit::load(DataFolder::find()?, None)?;
+    let kit = Kit::load(DataFolder::find()?)?;
     let mut args = std::env::args().skip(1).peekable();
     let codes = args.next_if(|a| a == "-v").is_some();
     let keep = args.next_if(|a| a == "-k").is_some();

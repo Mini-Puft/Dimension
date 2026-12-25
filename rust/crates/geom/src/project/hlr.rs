@@ -2,7 +2,7 @@
 
 use std::collections::hash_map::Entry;
 
-use dimension_shape::{Lines, Shape};
+use dimension_shape::Lines;
 use rustc_hash::{FxHashMap, FxHashSet};
 use serde::{Deserialize, Serialize};
 
@@ -22,12 +22,15 @@ pub struct ViewLines {
     pub hidden: Vec<Polyline>,
 }
 
-pub fn exact_lines(shape: &Shape, camera: &Camera, deflection: f64, tangent_edges: bool) -> Result<ViewLines> {
-    Ok(tidied(shape.hidden_lines(camera.eye, camera.right, deflection, tangent_edges)?))
+/// The exact lines of a view. None when they are not found within this many seconds.
+pub(super) fn lines_in_time(body: &Body, camera: &Camera, deflection: f64, tangent_edges: bool, limit: f64) -> Result<Option<ViewLines>> {
+    let limit = std::time::Duration::try_from_secs_f64(limit.max(0.0)).ok();
+    let raw = body.shape.hidden_lines_within(camera.eye, camera.right, deflection, tangent_edges, limit)?;
+    Ok(raw.map(tidied))
 }
 
 /// Smooth edges go with the visible lines, and what would be drawn twice is drawn once.
-pub(super) fn tidied(raw: Lines<Polyline>) -> ViewLines {
+fn tidied(raw: Lines<Polyline>) -> ViewLines {
     let visible: Vec<Polyline> = raw.visible.into_iter().chain(raw.smooth).collect();
     let hidden = drop_covered(unique(raw.hidden), &visible);
     ViewLines { visible: unique(visible), hidden }

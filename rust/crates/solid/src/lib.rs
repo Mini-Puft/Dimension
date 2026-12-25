@@ -1,9 +1,9 @@
 //! The solid kernel of Dimension in Rust: STEP files in, exact shapes, the questions asked of them, and solids cut
 //! and joined.
 //!
-//! It answers with the same records and the same numbering as the crate `dimension-kernel`, which it is to replace
-//! call by call. Written from the mathematics of the curves and surfaces and from the public structure of ISO 10303;
-//! OpenCascade is only the yardstick. Lengths are millimetres, angles radians.
+//! Faces and edges are numbered as OpenCascade numbers them, so that drawings made with it find their features. Written
+//! from the mathematics of the curves and surfaces and from the public structure of ISO 10303; OpenCascade was only the
+//! yardstick. Lengths are millimetres, angles radians.
 
 mod body;
 mod border;

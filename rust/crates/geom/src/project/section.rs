@@ -102,7 +102,7 @@ impl<'a> Bench<'a> {
     fn attempt<T>(&mut self, cut: impl Fn(Knife, f64) -> Option<T>) -> Option<T> {
         // Files write corners and edges up to some thousandths of a millimetre off. The last step leads out of that.
         let far = 3.0 + LOOSE / self.tol;
-        let shifts = if cfg!(feature = "occt") { &[0.0][..] } else { &[0.0, 0.3, -0.3, 0.9, -0.9, far, -far] };
+        let shifts = [0.0, 0.3, -0.3, 0.9, -0.9, far, -far];
         let left = SECTION_LIMIT - self.started.elapsed().as_secs_f64();
         let limit = Duration::from_secs_f64(left.clamp(LEAST_LIMIT, BODY_LIMIT));
         let made = limit::within(limit, || shifts.iter().enumerate().find_map(|(n, k)| Some((n, cut(self.knife, k * self.tol)?))));
@@ -144,11 +144,6 @@ fn aligned_shape(shape: &Shape, point: Vec3, swing: &Swing, reach: f64, bench: &
     let count = shape.solid_count();
     if count < 2 {
         return bench.attempt(|knife, by| aligned_part(shape, point, swing, reach, knife, by)).ok_or_else(failed);
-    }
-    if cfg!(feature = "occt")
-        && let Some(done) = bench.attempt(|knife, by| aligned_part(shape, point, swing, reach, knife, by))
-    {
-        return Ok(done);
     }
     // Part by part: a bolt that is not where the swing brings its hole would else weld the parts it crosses into one.
     let mut parts = Vec::new();
@@ -293,13 +288,10 @@ fn cut_with(body: &Body, cut: &Cut, prefix: &str, bench: &mut Bench) -> Result<(
     // For each solid of the result, in order: the part of the assembly it came from.
     let mut origin_of: Vec<usize> = Vec::new();
     let failed = || Error::new("The section cut failed on this model. Try a cutting plane a little to one side.");
-    // OpenCascade is given a whole assembly to take blocks out of, as it always was, and its bodies only if that fails.
-    let whole = body.solids < 2 || cfg!(feature = "occt") && !plain;
-    let whole = whole.then(|| bench.attempt(|knife, by| tools.cut(&body.shape, knife, by))).flatten();
-    let shape = match whole {
-        Some(shape) => shape,
-        None if body.solids < 2 => return Err(failed()),
-        None => cut_assembly(body, &tools, &mut origin_of, bench)?,
+    let shape = if body.solids < 2 {
+        bench.attempt(|knife, by| tools.cut(&body.shape, knife, by)).ok_or_else(failed)?
+    } else {
+        cut_assembly(body, &tools, &mut origin_of, bench)?
     };
     if !plain {
         origin_of.clear(); // the pieces of these sections are lined each by itself
@@ -399,7 +391,6 @@ mod tests {
         assert_eq!(loops.len(), 3);
     }
 
-    #[cfg(not(feature = "occt"))]
     #[test]
     fn swung_parts_stay_apart() {
         // A plate on a plate with a bolt through both, which the swing by 60 degrees brings beside the other half's bolt.
@@ -448,7 +439,6 @@ mod tests {
         }
     }
 
-    #[cfg(not(feature = "occt"))]
     #[test]
     fn a_failed_cut_is_made_a_hair_beside() {
         let body = three_blocks();

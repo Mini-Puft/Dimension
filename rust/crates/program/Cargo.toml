@@ -10,17 +10,13 @@ license.workspace = true
 name = "Dimension-mcp"
 path = "src/main.rs"
 
-[features]
-# OpenCascade in place of our own geometry kernel, to compare the two; see dimension-shape.
-occt = ["dimension-geom/occt", "dimension-sheet/occt", "dimension-document/occt", "dimension-review/occt", "dimension-tools/occt"]
-
 [dependencies]
 dimension-connect = { path = "../connect" }
-dimension-geom = { path = "../geom", default-features = false }
-dimension-sheet = { path = "../sheet", default-features = false }
-dimension-document = { path = "../document", default-features = false }
-dimension-review = { path = "../review", default-features = false }
-dimension-tools = { path = "../tools", default-features = false }
+dimension-geom = { path = "../geom" }
+dimension-sheet = { path = "../sheet" }
+dimension-document = { path = "../document" }
+dimension-review = { path = "../review" }
+dimension-tools = { path = "../tools" }
 serde.workspace = true
 serde_json = { workspace = true, features = ["preserve_order"] }
 base64 = "0.22"

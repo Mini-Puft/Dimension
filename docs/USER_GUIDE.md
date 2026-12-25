@@ -1322,7 +1322,7 @@ to the Recycle Bin. Drawings you saved in other folders are never touched.
   works; that is still an engineer's call.
 - A whole assembly is drawn from a fine mesh, so its curves are made of very short straight
   pieces; import it with `projection='exact'` if you want true curves and can wait. A single
-  view that takes more than 90 seconds by the exact method is drawn by the fast method
+  view that takes more than 30 seconds by the exact method is drawn by the fast method
   instead, and `describe_model` says so.
 - In DXF, linear dimensions are real dimension entities; leaders and callouts are lines,
   arrowheads and text. A few special symbols depend on the font of the CAD program that

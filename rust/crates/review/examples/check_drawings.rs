@@ -18,7 +18,7 @@ fn said<T: serde::Serialize>(result: Result<T, dimension_document::DraftError>) 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let [out, drawings @ ..] = &args[..] else { return Err("check_drawings OUT.jsonl drawing.dsd ...".into()) };
-    let kit = Kit::load(DataFolder::find()?, None)?;
+    let kit = Kit::load(DataFolder::find()?)?;
     let mut out = std::fs::File::create(out)?;
     for path in drawings {
         let mut document = Document::new(kit.clone());

@@ -115,7 +115,7 @@ fn main() -> eframe::Result {
                 let about = state.adapter.get_info();
                 println!("{} ({:?})", about.name, about.backend);
             }
-            let mut app = App::new(&cc.egui_ctx, || Kit::load(DataFolder::find()?, None), Box::new(Nothing));
+            let mut app = App::new(&cc.egui_ctx, || Kit::load(DataFolder::find()?), Box::new(Nothing));
             app.patience = Duration::from_secs(100);
             if std::env::args().any(|a| a == "--twice") {
                 cc.egui_ctx.set_zoom_factor(2.0);

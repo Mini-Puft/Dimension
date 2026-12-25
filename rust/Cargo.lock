@@ -820,7 +820,6 @@ name = "dimension-hidden"
 version = "3.6.1"
 dependencies = [
  "dimension-geom",
- "dimension-kernel",
  "dimension-solid",
  "png 0.18.1",
  "rustc-hash 2.1.5",
@@ -831,17 +830,8 @@ dependencies = [
 name = "dimension-iges"
 version = "3.6.1"
 dependencies = [
- "dimension-kernel",
  "dimension-solid",
  "rustc-hash 2.1.5",
-]
-
-[[package]]
-name = "dimension-kernel"
-version = "3.6.1"
-dependencies = [
- "cc",
- "serde_json",
 ]
 
 [[package]]
@@ -921,7 +911,6 @@ version = "3.6.1"
 dependencies = [
  "dimension-hidden",
  "dimension-iges",
- "dimension-kernel",
  "dimension-solid",
  "self_cell",
 ]
@@ -941,7 +930,6 @@ dependencies = [
 name = "dimension-solid"
 version = "3.6.1"
 dependencies = [
- "dimension-kernel",
  "rustc-hash 2.1.5",
  "spade",
 ]

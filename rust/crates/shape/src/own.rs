@@ -116,12 +116,8 @@ impl Shape {
         self.0.solid.solid(index).map(Shape::from)
     }
 
-    /// Exact hidden lines seen from `eye` (a direction from the part to the viewer) with `right` across the paper.
-    pub fn hidden_lines(&self, eye: Vec3, right: Vec3, deflection: f64, smooth: bool) -> Result<Lines<Polyline>> {
-        self.hidden_lines_within(eye, right, deflection, smooth, None).map(Option::unwrap_or_default)
-    }
-
-    /// The same, given up when it takes longer than `limit`: then there are none.
+    /// Exact hidden lines seen from `eye` (a direction from the part to the viewer) with `right` across the paper. None when
+    /// it takes longer than `limit`.
     pub fn hidden_lines_within(&self, eye: Vec3, right: Vec3, deflection: f64, smooth: bool, limit: Option<Duration>) -> Result<Option<Lines<Polyline>>> {
         let until = limit.and_then(|limit| Instant::now().checked_add(limit));
         let lines = self.facts().lines_until(eye, right, deflection, smooth, until).map_err(|e| KernelError(e.0))?;

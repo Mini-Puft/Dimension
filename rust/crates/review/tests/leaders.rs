@@ -12,7 +12,7 @@ use serde_json::{Value, json};
 
 fn started(model: &str, views: &[&str], scale: f64) -> Document {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
-    let mut doc = Document::new(Kit::load(DataFolder::at(root.join("data")).unwrap(), None).unwrap());
+    let mut doc = Document::new(Kit::load(DataFolder::at(root.join("data")).unwrap()).unwrap());
     doc.start("ISO", "mm", &Paper::new("A2"), None).unwrap();
     doc.import_model(&root.join(model), &ImportOptions::default()).unwrap();
     doc.add_standard_views(None, views, Some(scale), true, None).unwrap();

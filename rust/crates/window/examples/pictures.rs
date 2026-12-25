@@ -49,7 +49,7 @@ impl Shot {
         let builder = Harness::builder().with_size(size).with_pixels_per_point(scale).with_step_dt(1.0 / 60.0).with_theme(egui::Theme::Light).with_os(egui::os::OperatingSystem::Windows).allow_missing_glyphs();
         let builder = if std::env::args().any(|a| a == "--software") { builder.wgpu() } else { builder.wgpu_setup(hardware()) };
         let mut h = builder.build_eframe(|cc| {
-            let mut app = App::new(&cc.egui_ctx, || Kit::load(DataFolder::find()?, None), Box::new(Nothing));
+            let mut app = App::new(&cc.egui_ctx, || Kit::load(DataFolder::find()?), Box::new(Nothing));
             // Every job is done before the next picture.
             app.patience = Duration::from_secs(100);
             app

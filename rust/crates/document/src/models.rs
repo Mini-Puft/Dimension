@@ -181,7 +181,7 @@ impl Document {
     fn load(&self, path: &Path, options: &Map) -> Result<Model> {
         let asked = |key: &str| options.get(key).map_or("auto".into(), text);
         match (asked("projection").parse(), asked("features").parse()) {
-            (Ok(projection), Ok(features)) => Ok(load_model(path, LoadOptions { projection, features, helper: self.kit.helper.clone() })?),
+            (Ok(projection), Ok(features)) => Ok(load_model(path, LoadOptions { projection, features, ..Default::default() })?),
             (Err(e), _) | (_, Err(e)) => {
                 read_shape(path)?; // a file that cannot be read is the first thing to put right
                 Err(e.into())

@@ -6,18 +6,14 @@ edition.workspace = true
 publish.workspace = true
 license.workspace = true
 
-[features]
-# OpenCascade in place of our own geometry kernel, to compare the two; see dimension-shape.
-occt = ["dimension-geom/occt", "dimension-sheet/occt", "dimension-place/occt", "dimension-document/occt", "dimension-review/occt"]
-
 [dependencies]
-dimension-geom = { path = "../geom", default-features = false }
-dimension-sheet = { path = "../sheet", default-features = false }
+dimension-geom = { path = "../geom" }
+dimension-sheet = { path = "../sheet" }
 dimension-output = { path = "../output" }
-dimension-place = { path = "../place", default-features = false }
+dimension-place = { path = "../place" }
 dimension-library = { path = "../library" }
-dimension-document = { path = "../document", default-features = false }
-dimension-review = { path = "../review", default-features = false }
+dimension-document = { path = "../document" }
+dimension-review = { path = "../review" }
 serde.workspace = true
 serde_json = { workspace = true, features = ["preserve_order"] }
 indexmap = "2"

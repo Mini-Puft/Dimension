@@ -10,7 +10,7 @@ use dimension_sheet::DataFolder;
 use crate::desk::Desk;
 use crate::document::Sheet;
 
-static KIT: LazyLock<Arc<Kit>> = LazyLock::new(|| Kit::load(DataFolder::find().unwrap(), None).unwrap());
+static KIT: LazyLock<Arc<Kit>> = LazyLock::new(|| Kit::load(DataFolder::find().unwrap()).unwrap());
 
 pub fn kit() -> dimension_document::Result<Arc<Kit>> {
     Ok(KIT.clone())

@@ -2,7 +2,6 @@
 
 use std::sync::Arc;
 
-use dimension_geom::project::ExactHelper;
 use dimension_place::{Pen, Resources};
 use dimension_sheet::DataFolder;
 use dimension_sheet::style::Style;
@@ -16,13 +15,11 @@ pub struct Kit {
     /// Fonts and tables of fits.
     pub resources: Resources,
     standard_block: TitleTemplate,
-    /// The program that works out exact views in a process of its own; without it they are worked out here.
-    pub helper: Option<ExactHelper>,
 }
 
 impl Kit {
-    pub fn load(data: DataFolder, helper: Option<ExactHelper>) -> Result<Arc<Kit>> {
-        Ok(Arc::new(Kit { resources: Resources::load(&data)?, standard_block: TitleTemplate::from_file(&data.join("standard.yaml"))?, data, helper }))
+    pub fn load(data: DataFolder) -> Result<Arc<Kit>> {
+        Ok(Arc::new(Kit { resources: Resources::load(&data)?, standard_block: TitleTemplate::from_file(&data.join("standard.yaml"))?, data }))
     }
 
     /// The title block of a drawing that has none of its own, with the entries the person keeps for every drawing as

@@ -11,7 +11,6 @@ use std::process::ExitCode;
 use std::sync::Arc;
 
 use dimension_document::{Document, DraftError, Kit, paths};
-use dimension_geom::project::{ExactHelper, hlr_worker};
 use dimension_review::Summary;
 use dimension_sheet::DataFolder;
 use dimension_tools::TOOLS;
@@ -46,7 +45,6 @@ fn main() -> ExitCode {
     let done = match args[..] {
         ["--version" | "-V" | "version", ..] => say(&format!("Dimension {}", env!("CARGO_PKG_VERSION"))),
         ["mcp" | "--mcp", ref rest @ ..] => mcp(rest),
-        ["hlr", brep, out, spec] => hidden_lines(Path::new(brep), Path::new(out), spec),
         ["tools", ..] => list_tools(),
         ["connect", "--open"] => Ok(connect::open()),
         ["connect", "--now"] => Ok(connect::now()),
@@ -87,11 +85,9 @@ fn refuse(why: &str) -> Outcome {
     Ok(ExitCode::from(UNUSABLE))
 }
 
-/// The program's data. Exact views are worked out by this same program, started a second time with `hlr`: in a process of
-/// its own a view that takes too long can be stopped.
+/// The program's data.
 fn kit() -> Result<Arc<Kit>, DraftError> {
-    let helper = std::env::current_exe().ok().map(|own| ExactHelper::new(own, ["hlr"]));
-    Kit::load(DataFolder::find()?, helper)
+    Kit::load(DataFolder::find()?)
 }
 
 fn mcp(options: &[&str]) -> Outcome {
@@ -110,12 +106,6 @@ fn mcp(options: &[&str]) -> Outcome {
         allowed.push(PathBuf::from(folder));
     }
     server::serve(kit()?, &allowed, io::stdin().lock(), BufWriter::new(io::stdout()))?;
-    Ok(ExitCode::SUCCESS)
-}
-
-/// The helper process: see [`kit`]. It answers through a file; its exit code says whether there is one.
-fn hidden_lines(brep: &Path, out: &Path, spec: &str) -> Outcome {
-    hlr_worker(brep, out, spec)?;
     Ok(ExitCode::SUCCESS)
 }
 

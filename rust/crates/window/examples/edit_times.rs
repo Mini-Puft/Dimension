@@ -9,7 +9,7 @@ use serde_json::json;
 
 fn main() {
     let drawing = std::env::args().nth(1).expect("edit_times DRAWING.dsd");
-    let mut desk = Desk::new(DataFolder::find().map_err(Into::into).and_then(|data| Kit::load(data, None)).expect("the program's data"));
+    let mut desk = Desk::new(DataFolder::find().map_err(Into::into).and_then(Kit::load).expect("the program's data"));
     let ms = |since: Instant| since.elapsed().as_secs_f64() * 1000.0;
     let t = Instant::now();
     desk.open(&drawing).expect("a drawing");

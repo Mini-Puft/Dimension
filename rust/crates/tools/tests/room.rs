@@ -9,7 +9,7 @@ use dimension_tools::{Map, Session};
 use serde_json::{Value, json};
 
 fn pedestal() -> Session {
-    let mut s = Session::new(Kit::load(DataFolder::find().unwrap(), None).unwrap(), &[] as &[&Path]);
+    let mut s = Session::new(Kit::load(DataFolder::find().unwrap()).unwrap(), &[] as &[&Path]);
     let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("../review/tests/data/pedestal_faults.dsd");
     call(&mut s, "open_drawing", json!({"path": file}));
     s

@@ -1,26 +1,6 @@
 [workspace]
 resolver = "3"
 members = ["crates/*"]
-# All but crates/kernel, the C++ layer over OpenCascade: it is only built for comparisons, with the feature `occt`.
-default-members = [
-    "crates/connect",
-    "crates/document",
-    "crates/geom",
-    "crates/hidden",
-    "crates/iges",
-    "crates/library",
-    "crates/output",
-    "crates/place",
-    "crates/program",
-    "crates/review",
-    "crates/shape",
-    "crates/sheet",
-    "crates/solid",
-    "crates/splash",
-    "crates/tools",
-    "crates/window",
-    "crates/workshop",
-]
 
 [workspace.package]
 version = "3.6.1"

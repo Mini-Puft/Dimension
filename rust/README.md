@@ -29,7 +29,6 @@ The build creates two programs in `target\release`. `Dimension.exe` is the Windo
 | `program` | Builds the MCP server |
 | `splash` | Shows the start screen, also for the installer and the uninstaller |
 | `workshop` | Generates the documentation and the icon, and checks each installer build |
-| `kernel` | Connects to OpenCascade for comparison tests, and is not part of a normal build |
 
 ## Tests
 

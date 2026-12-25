@@ -2,14 +2,11 @@
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::sync::Arc;
-use std::time::{Duration, Instant};
 
 use dimension_document::{Kit, Result, paths};
-use dimension_geom::project::{EXACT_TIMEOUT, ExactHelper, hlr_worker};
 use dimension_sheet::DataFolder;
 use dimension_splash::Splash;
 use dimension_tools::presence::call_window;
@@ -21,11 +18,6 @@ use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 
 fn main() -> ExitCode {
     let words: Vec<PathBuf> = std::env::args_os().skip(1).map(PathBuf::from).collect();
-    if let [mode, brep, out, spec] = &words[..]
-        && mode == Path::new("hlr")
-    {
-        return hidden_lines(brep, out, &spec.to_string_lossy());
-    }
     let file = words.iter().find(|w| !w.to_string_lossy().starts_with('-')).cloned();
     if let Some(file) = file.as_ref().filter(|f| paths::ending(f) == "dsd" && f.is_file())
         && call_window(file)
@@ -110,23 +102,7 @@ fn show(file: Option<PathBuf>, review: bool, connect: Option<u32>, splash: Splas
     )
 }
 
-/// The program's data. Exact views of large models are worked out by this same program, started a second time with `hlr`:
-/// in a process of its own a view that takes too long can be stopped.
+/// The program's data.
 fn kit() -> Result<Arc<Kit>> {
-    let helper = std::env::current_exe().ok().map(|own| ExactHelper::new(own, ["hlr"]));
-    Kit::load(DataFolder::find()?, helper)
-}
-
-/// The helper process: see [`kit`]. It answers through a file; its exit code says whether there is one.
-fn hidden_lines(brep: &Path, out: &Path, spec: &str) -> ExitCode {
-    // The window stops it when the time is up. Should the window be closed before that, nobody listens to its output any
-    // more, and it ends by itself.
-    std::thread::spawn(|| {
-        let start = Instant::now();
-        while start.elapsed().as_secs_f64() < EXACT_TIMEOUT + 5.0 && std::io::stdout().write_all(b".\n").is_ok() {
-            std::thread::sleep(Duration::from_millis(500));
-        }
-        std::process::exit(1);
-    });
-    if hlr_worker(brep, out, spec).is_ok() { ExitCode::SUCCESS } else { ExitCode::FAILURE }
+    Kit::load(DataFolder::find()?)
 }

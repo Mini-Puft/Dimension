@@ -11,19 +11,15 @@ build = "build.rs"
 name = "Dimension"
 path = "src/main.rs"
 
-[features]
-# OpenCascade in place of our own geometry kernel, to compare the two; see dimension-shape.
-occt = ["dimension-geom/occt", "dimension-sheet/occt", "dimension-document/occt", "dimension-tools/occt"]
-
 [dependencies]
 dimension-connect = { path = "../connect" }
-dimension-document = { path = "../document", default-features = false }
-dimension-geom = { path = "../geom", default-features = false }
+dimension-document = { path = "../document" }
+dimension-geom = { path = "../geom" }
 dimension-library = { path = "../library" }
 dimension-output = { path = "../output" }
-dimension-sheet = { path = "../sheet", default-features = false }
+dimension-sheet = { path = "../sheet" }
 dimension-splash = { path = "../splash" }
-dimension-tools = { path = "../tools", default-features = false }
+dimension-tools = { path = "../tools" }
 serde.workspace = true
 serde_json = { workspace = true, features = ["preserve_order"] }
 eframe = { version = "0.38", default-features = false, features = ["accesskit", "default_fonts", "wgpu"] }
