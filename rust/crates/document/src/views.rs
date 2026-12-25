@@ -479,6 +479,8 @@ impl Document {
     /// the sections and auxiliary views taken from it. Returns the views that moved.
     pub fn move_view(&mut self, id: &str, x: Option<f64>, y: Option<f64>, by: Pt, keep_aligned: bool) -> Result<Vec<String>> {
         let (sheet, at) = self.drawing.locate_view(id)?;
+        let on = self.drawing.sheets[sheet].id.clone();
+        let riders = self.riders(&on)?;
         self.snapshot();
         let views = &mut self.drawing.sheets[sheet].views;
         let was = views[at].center;
@@ -506,6 +508,10 @@ impl Document {
                     grew = true;
                 }
             }
+        }
+        // So do the loose letters that stand beside a view.
+        for (note, _) in riders.iter().filter(|(_, view)| moved.contains(view)) {
+            self.shift_note(&on, note, shift);
         }
         self.changed();
         self.refresh_tables()?;

@@ -17,6 +17,7 @@ mod arrange;
 mod callout;
 mod clip;
 mod compose;
+mod emptiest;
 mod envelope;
 mod gdt;
 mod item;
@@ -30,6 +31,7 @@ pub use arrange::{Arranged, Arrangement, arrange_standard_views, aux_camera, dra
 pub use callout::hole_callout_lines;
 pub use clip::{Polyline, clip_circle, clip_half};
 pub use compose::{TextLook, compose, emit_text, simple_text, title_values};
+pub use emptiest::emptiest;
 pub use envelope::{RingPart, envelope_radius};
 pub use gdt::{GDT_SYMBOLS, MODIFIERS, NEEDS_DATUM, NO_DATUM, gdt_cells, gdt_frame_lines, gdt_symbol};
 pub use layout::{AnnTag, Axis, EdgeFrame, Layout, Near, Pair, stands_on, PartTag, PlaceError, Problem, SegCheck, Shows, Tapped, Way, longest_leader, shows_thread};

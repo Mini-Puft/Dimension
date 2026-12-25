@@ -3,7 +3,7 @@
 use dimension_document::Result;
 use dimension_geom::geom2d::{self as g, Box2, Pt};
 use dimension_geom::vec::{add, dot, mul};
-use dimension_place::{AnnTag, Layout, Pair, ViewRT, revision_box, shows_thread, stands_on, standings};
+use dimension_place::{AnnTag, Layout, Pair, ViewRT, note_on, revision_box, shows_thread, stands_on, standings};
 use dimension_sheet::drawing::item_id;
 use dimension_sheet::placed::{Placed, Role};
 
@@ -48,6 +48,9 @@ const STEP: f64 = 40.0;
 
 /// A name further than this from its view, in mm, names nothing.
 const FAR_NAME: f64 = 32.0;
+
+/// A loose letter this near to something else, in mm, belongs to that.
+const LETTER_REACH: f64 = 5.0;
 
 /// The loose texture symbol that a loose note ending in a colon leads up to: the nearest one.
 pub fn led_up_to<'a>(layout: &'a Layout, note: &str) -> Option<(&'a Placed, Box2)> {
@@ -313,6 +316,26 @@ impl SheetCheck<'_> {
             if !level || b[0] < own[2] || apart > gap {
                 let message = format!("{} leads up to the symbol {}, which does not stand right after it.", note.id, symbol.id);
                 self.found.push(Finding::error("NAME_FAR", message).on(note).other(&symbol.id).fix(format!("move_item('{}', ...) beside the note", symbol.id)));
+            }
+        }
+    }
+
+    /// A loose letter names the corner it stands beside. With no view near it, it names nothing.
+    pub(super) fn letters(&mut self) {
+        for note in self.layout.placed.iter().filter(|p| p.kind == "note" && p.view.is_none()) {
+            let Some(own) = note.bounds() else { continue };
+            let text = note.text();
+            let letter = text.trim();
+            // (a letter in a box is a datum that a text explains)
+            let boxed = self.sheet.item(&note.id).is_some_and(|i| is_set(i, "box"));
+            if boxed || letter.is_empty() || letter.chars().count() > 2 || !letter.chars().all(char::is_alphabetic) || note_on(self.layout, note).is_some() {
+                continue;
+            }
+            // (one beside a table or a symbol belongs to that)
+            let beside = |p: &Placed| p.id != note.id && p.bounds().is_some_and(|b| g::box_overlap(own, b, LETTER_REACH));
+            if !self.layout.placed.iter().any(beside) {
+                let message = format!("The letter {letter} ({}) stands beside no view, so it names nothing.", note.id);
+                self.found.push(Finding::error("LETTER_ALONE", message).on(note).fix(format!("move_item('{}', x=<mm>, y=<mm>) beside the corner it names, or delete_item('{}')", note.id, note.id)));
             }
         }
     }

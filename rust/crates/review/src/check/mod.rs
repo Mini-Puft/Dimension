@@ -129,6 +129,7 @@ fn check_sheet(document: &mut Document, at: usize) -> Result<Vec<Finding>> {
         check.too_close();
         check.named_views();
         check.symbol_notes();
+        check.letters();
         check.symbols_on_lines();
         check.wrong_lines();
         check.shown_features()?;

@@ -21,6 +21,10 @@ const BREAK: f64 = 1.0;
 
 /// A curve that comes as near as `AS_ONE` for less than this only touches the line.
 const GLANCE: f64 = 2.5;
+/// A straight edge of this length exactly under the line is seen; the chords of a round are shorter or lie off it.
+const EDGE: f64 = 0.8;
+/// Exactly under it.
+const EXACT: f64 = 0.01;
 
 /// A stretch along a line, in mm from its start.
 type Stretch = (f64, f64);
@@ -67,6 +71,8 @@ impl Layout {
         let u = g::unit(g::sub(foot, p));
         // Stretches where a visible line of the view runs along; whether exactly under it.
         let mut runs: Vec<(f64, f64, bool)> = Vec::new();
+        // Straight edges exactly under it: the same shoulder on the near side of a turned part, however low it is.
+        let mut edges: Vec<Stretch> = Vec::new();
         for seg in self.part.near_box(g::box_grow(g::box_of(&[p, foot]), gap)) {
             let slant = g::cross(u, g::unit(g::sub(seg.b, seg.a))).abs();
             if seg.tag.hidden || *seg.tag.view != *view || slant > ALONG {
@@ -74,6 +80,10 @@ impl Layout {
             }
             if let Some(((from, to), near)) = beside(p, u, seg.a, seg.b, gap * 0.95).filter(|((_, to), _)| *to > 1e-6) {
                 runs.push((from, to, slant < 0.05 && near < AS_ONE));
+                let off = |q: Pt| g::cross(u, g::sub(q, p)).abs();
+                if off(seg.a) < EXACT && off(seg.b) < EXACT && to - from > EDGE {
+                    edges.push((from, to));
+                }
             }
         }
         runs.sort_by(order);
@@ -85,7 +95,7 @@ impl Layout {
                     (lo, hi) = (lo.min(a), hi.max(b));
                 }
             }
-            hi - lo > GLANCE
+            hi - lo > GLANCE || edges.iter().any(|&(a, b)| a <= hi + 0.05 && b >= lo - 0.05)
         };
         // Beside the line only what goes on from the start counts; exactly under it anything does, wherever it is (the same
         // height on another part of the outline).

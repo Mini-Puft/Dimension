@@ -1,7 +1,7 @@
 //! The rules by their codes.
 
 /// Every rule the checker tests, with what it means.
-pub const RULES: [(&str, &str); 76] = [
+pub const RULES: [(&str, &str); 77] = [
     ("NOT_DRAWN", "An item lost its feature or view and is not drawn."),
     ("TEXT_ON_PART", "Text touches a part line (visible or hidden)."),
     ("TEXT_INSIDE_OUTLINE", "Dimension or note text sits on the part instead of outside its outline."),
@@ -26,7 +26,7 @@ pub const RULES: [(&str, &str); 76] = [
     ("LEADER_SHORT", "A leader is so short that it is nearly all arrowhead."),
     ("ARROW_ON_NOTHING", "The arrow of a leader touches no line."),
     ("LEADER_LONG", "A leader is much longer than it needs to be."),
-    ("SPACING_FIRST", "The first dimension line is too close to the part outline."),
+    ("SPACING_FIRST", "The first dimension line, or the arc of an angle, is too close to the part outline."),
     ("SPACING_STACK", "Stacked dimension lines are too close together."),
     ("ARROW_ON_OPENING", "In a section an arrow points at the open mouth of a hole instead of at the surface beside it."),
     ("ARC_SYMBOL_MIXED", "The arc symbol stands over one arc length and before another in the same drawing."),
@@ -40,7 +40,7 @@ pub const RULES: [(&str, &str); 76] = [
     ("CLOSED_CHAIN", "A length that the other dimensions already give when they are added up is not in parentheses."),
     ("ONLY_FOR_INFORMATION", "A size stands in parentheses, but nothing else on the drawing gives it."),
     ("EDGE_NOT_SHOWN", "A dimension is taken to an edge that the view does not show."),
-    ("EXT_LONG", "The extension lines of a dimension run through the whole view, though the other side is near."),
+    ("EXT_LONG", "An extension line runs through the view or across the cut face, though the dimension could stand on the other side without that."),
     ("ANGLE_NOT_NEEDED", "An angle of 90° between lines drawn square to each other is dimensioned."),
     ("DUPLICATE_DIMENSION", "The same size or position is dimensioned twice."),
     ("HOLE_NOT_CALLED_OUT", "A hole or hole pattern has no size on the sheet."),
@@ -68,6 +68,7 @@ pub const RULES: [(&str, &str); 76] = [
     ("SYMBOL_ON_LINE", "A datum triangle or a texture symbol stands on a detail circle, a centre line, a leader or an arrow of another item."),
     ("MATING_PART_HIDDEN", "A mating part is drawn in hidden line instead of phantom line."),
     ("JOG_NOT_NEEDED", "A radius leader has a jog although the centre lies in the view."),
+    ("LETTER_ALONE", "A loose letter, such as one that names a corner, stands beside no view."),
     ("NAME_FAR", "The name of a view, or a note that leads up to a symbol, stands far away from it."),
     ("TABLES_UNEVEN", "Two tables stand too close together, or side by side at different heights."),
     ("SYMBOL_ON_NOTHING", "The triangle of a datum stands on nothing."),

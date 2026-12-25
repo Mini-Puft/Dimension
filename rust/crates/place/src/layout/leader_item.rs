@@ -87,8 +87,11 @@ impl Layout {
         let way = |along: Option<f64>| move |(score, angle, length)| (score, Way { angle, length, along });
         let mut all: Vec<(f64, Way)> = self.ways(item, rt, callout.target, &callout.block).into_iter().map(way(None)).collect();
         let line = group(item, "target").and_then(|t| said(t, "ref")).and_then(|id| rt.entity(&id)).filter(|e| e.kind == EntKind::Line);
-        if let (Others::Along(more), Some(line)) = (&callout.others, line) {
-            let (a, b) = (rt.to_sheet(line.p0), rt.to_sheet(line.p1));
+        let line = line.map(|line| [rt.to_sheet(line.p0), rt.to_sheet(line.p1)]).or_else(|| {
+            let Target::Point { p, dot: false } = callout.target else { return None };
+            (kind(item) == "weld").then(|| joint(rt, p)).flatten()
+        });
+        if let (Others::Along(more), Some([a, b])) = (&callout.others, line) {
             for target in more {
                 let Target::Point { p, .. } = target else { continue };
                 let along = Some(round_nd(g::seg_param(*p, a, b), 3));
@@ -487,6 +490,12 @@ impl Layout {
             let bare = !free && !dot && anchor.contains_key("ref") && ent.is_some() && !["weld", "datum_target", "finish"].contains(&kind(item)) && !self.drawn_at(p);
             let (p, dot) = if bare { self.landed(rt, p, false) } else if free && !dot { self.landed(rt, p, ["leader_note", "gdt"].contains(&kind(item))) } else { (p, dot) };
             let mut callout = Callout::new(block, Target::Point { p, dot });
+            // Moved along the joint it marks.
+            if let (Some(along), "weld", true, false) = (number(item, "along")?, kind(item), free, dot)
+                && let Some([a, b]) = joint(rt, p)
+            {
+                callout.target = Target::Point { p: g::lerp(a, b, along.clamp(0.0, 1.0)), dot };
+            }
             // A direction chosen by hand keeps the place too, unless a datum hangs there.
             let fixed = given(item, "angle").is_some() && !self.on_datum(p, item_id(item));
             let mut along = if fixed { Vec::new() } else { slide_targets(rt, item, anchor, ent.as_deref(), p, self.thorough) };
@@ -625,27 +634,26 @@ fn slide_targets(rt: &ViewRT, item: &Map, anchor: &Map, ent: Option<&Ent2>, p: P
             Some((line, off)) if off < ON_LINE => along(line),
             _ => Vec::new(),
         },
-        "weld" if !named => match near() {
-            Some((line, off)) if off <= ON_LINE => joint_ends(rt, line, p),
-            _ => Vec::new(),
-        },
+        "weld" if !named => joint(rt, p).map_or(Vec::new(), |ends| ends.map(Target::edge).into()),
         _ => Vec::new(),
     }
 }
 
 /// A welding symbol marks a joint, and its arrow may touch the joint anywhere along it: the two ends of the joint line are as
-/// good as the point given. The joint line is the stretch of the part line through that point which has material on both sides
+/// good as the point given. These are the ends; None where the point is on no joint, or on a short one. The joint line is the stretch of the part line through that point which has material on both sides
 /// (the two pieces that meet there).
-fn joint_ends(rt: &ViewRT, line: &Ent2, p: Pt) -> Vec<Target> {
+fn joint(rt: &ViewRT, p: Pt) -> Option<[Pt; 2]> {
+    const ON_LINE: f64 = 0.05;
+    let (line, _) = nearest_line(rt, rt.from_sheet(p)).filter(|(_, off)| *off <= ON_LINE)?;
     let (a, b) = (rt.to_sheet(line.p0), rt.to_sheet(line.p1));
     if g::dist(a, b) < 1e-6 {
-        return Vec::new();
+        return None;
     }
     let d = g::unit(g::sub(b, a));
     let n = g::perp(d);
     let joined = |q: Pt| rt.on_material(g::add(q, g::mul(n, 0.7))) && rt.on_material(g::add(q, g::mul(n, -0.7)));
     if !joined(p) {
-        return Vec::new();
+        return None;
     }
     let ends = [1.0, -1.0].map(|way| {
         let mut t = 0.0;
@@ -654,5 +662,5 @@ fn joint_ends(rt: &ViewRT, line: &Ent2, p: Pt) -> Vec<Target> {
         }
         g::add(p, g::mul(d, way * t))
     });
-    if g::dist(ends[0], ends[1]) < 4.0 { Vec::new() } else { ends.map(Target::edge).into() }
+    (g::dist(ends[0], ends[1]) >= 4.0).then_some(ends)
 }

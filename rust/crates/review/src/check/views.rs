@@ -34,7 +34,7 @@ impl SheetCheck<'_> {
         let ids: Vec<&String> = layout.views.keys().collect();
         for (i, a) in ids.iter().enumerate() {
             for b in &ids[i + 1..] {
-                if g::box_overlap(layout.views[*a].bbox(), layout.views[*b].bbox(), 0.0) && !revolved(a) && !revolved(b) {
+                if self.reaches(a, layout.views[*b].bbox()) && self.reaches(b, layout.views[*a].bbox()) && !revolved(a) && !revolved(b) {
                     let message = format!("Views {a} and {b} overlap.");
                     self.found.push(Finding::error("VIEW_OVERLAP", message).view(Some(a)).fix(format!("move_view('{b}', ...)")));
                 }
@@ -44,17 +44,27 @@ impl SheetCheck<'_> {
         Ok(())
     }
 
+    /// Does a view reach into this box? A detail is round: the corners round its circle are empty.
+    fn reaches(&self, id: &str, other: Box2) -> bool {
+        let rt = &self.layout.views[id];
+        let own = rt.bbox();
+        let (center, radius) = (g::box_center(own), (own[2] - own[0]).max(own[3] - own[1]) / 2.0);
+        let nearest = [center[0].clamp(other[0], other[2]), center[1].clamp(other[1], other[3])];
+        g::box_overlap(own, other, 0.0) && (rt.rec.detail.is_none() || g::dist(center, nearest) < radius)
+    }
+
     fn view_limits(&mut self, id: &str, bounds: Box2, revisions: Option<Box2>) {
         let (border, title) = (self.layout.border, self.layout.title);
+        let (on_title, on_revisions) = (self.reaches(id, title), revisions.is_some_and(|r| self.reaches(id, r)));
         let mut say = |code, message: String, fix: String| self.found.push(Finding::error(code, message).view(Some(id)).fix(fix));
         if !g::box_inside(bounds, border, 0.0) {
             say("OFF_SHEET", format!("View {id} extends outside the border."), format!("move_view('{id}', ...) or set_view('{id}', scale=<smaller>)"));
         }
-        if g::box_overlap(bounds, title, 0.0) {
+        if on_title {
             say("TITLE_OVERLAP", format!("View {id} overlaps the title block."), format!("move_view('{id}', ...)"));
         }
         let Some(revisions) = revisions else { return };
-        if g::box_overlap(bounds, revisions, 0.0) {
+        if on_revisions {
             let fix = format!("move_view('{id}', ...) away from the top right corner, or remove_revision for lines no longer needed");
             say("TITLE_OVERLAP", format!("View {id} lies under the revision table."), fix);
         }

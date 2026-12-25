@@ -337,7 +337,7 @@ Put views of the part on the sheet.
 | `add_detail_view` | Enlarge a circled region of a view as a detail view. | `add_detail_view(view='V1', center='E14.mid', radius=6, scale=4)` |
 | `add_auxiliary_view` | Add a view looking square at an inclined face, projected from a view where that face shows as a sloping edge. | `add_auxiliary_view(view='V1', edge='E12')` |
 | `repeat_view` | Draw a view once more and hand some of its dimensions over to it, when one view carries so many that their lines run across each other. Without 'items' the angles go and the lengths stay. The new view stands on the same sheet, or on the one named; its name says that it is a repeated view and what for. It always keeps the scale of the first. | `repeat_view(view='V1')` |
-| `move_view` | Move a view. Moving the front view takes the views projected from it along, so they stay lined up. | `move_view(view='V1', dy=15)` |
+| `move_view` | Move a view. Moving the front view takes the views projected from it along, so they stay lined up. Everything on a view goes with it, loose letters beside it too. | `move_view(view='V1', dy=15)` |
 | `space_views` | Space the views evenly: equal distances to the border, the title block and each other, dimensions and labels counted. Views in projection stay lined up. Use it when the dimensions are on and after every move. | `space_views()` |
 | `set_view` | Change a view's scale, hidden lines, shading, tangent edges, label, line weight, or show only its outline. | `set_view(view='V3', lines='outline')` |
 | `add_overlay` | Draw a second model over a view in phantom line (mating parts, the neighbouring assembly). It is drawn in the same coordinates unless moved with offset, turned with axis and angle, or repeated with count and pitch. | `add_overlay(view='V1', path='D:/parts/tooth.step', offset=[10, 0, 0], count=12, pitch=[15.61, 0, 0])` |
@@ -416,6 +416,7 @@ Change, move, delete, undo.
 | `edit_item` | Change the text, prefix, suffix, count, decimals, tolerance or other settings of an existing item. | `edit_item(item='d5', changes={'suffix': ' TYP'})` |
 | `delete_item` | Delete a dimension, callout, note or symbol. | `delete_item(item='d7')` |
 | `tidy_drawing` | Put right by itself what check_drawing finds, as far as nothing has to be decided about the part: centre lines, the notes that name unit and standard, even spacing, a smaller scale for the views where a sheet is cramped (the sheet size stays), a second drawing of a view that carries too many dimensions, a better place for every item that crosses or crowds another, and the removal of sizes given twice. Each change is checked with all the rules and kept only when it helps. Use it when everything is on the drawing; 'left' lists what still needs a decision. | `tidy_drawing()` |
+| `lay_out_drawing` | Give every dimension, callout and note a new place. The places of everything on a sheet are planned together: first the sides, the order and which way each leader runs, then the distances. The result is compared with that of tidy_drawing, and the better one is kept for each sheet, so nothing gets worse than with tidy_drawing. Fewer lines cross than when items are placed one after another. Places chosen by hand may be lost; undo brings them back. A full drawing can take a minute or two. Use it once, when everything is on the drawing; after a small change or a person's review use tidy_drawing, which leaves alone what is right. 'planned_together' names the sheets that were planned, 'left' lists what still needs a decision. | `lay_out_drawing()` |
 | `undo` | Undo the last change. | `undo()` |
 | `redo` | Redo the change that was just undone. | `redo()` |
 
@@ -1221,7 +1222,7 @@ Errors must be fixed. Warnings are advice.
 | `LEADER_SHORT` | A leader is so short that it is nearly all arrowhead. |
 | `ARROW_ON_NOTHING` | The arrow of a leader touches no line. |
 | `LEADER_LONG` | A leader is much longer than it needs to be. |
-| `SPACING_FIRST` | The first dimension line is too close to the part outline. |
+| `SPACING_FIRST` | The first dimension line, or the arc of an angle, is too close to the part outline. |
 | `SPACING_STACK` | Stacked dimension lines are too close together. |
 | `ARROW_ON_OPENING` | In a section an arrow points at the open mouth of a hole instead of at the surface beside it. |
 | `ARC_SYMBOL_MIXED` | The arc symbol stands over one arc length and before another in the same drawing. |
@@ -1235,7 +1236,7 @@ Errors must be fixed. Warnings are advice.
 | `CLOSED_CHAIN` | A length that the other dimensions already give when they are added up is not in parentheses. |
 | `ONLY_FOR_INFORMATION` | A size stands in parentheses, but nothing else on the drawing gives it. |
 | `EDGE_NOT_SHOWN` | A dimension is taken to an edge that the view does not show. |
-| `EXT_LONG` | The extension lines of a dimension run through the whole view, though the other side is near. |
+| `EXT_LONG` | An extension line runs through the view or across the cut face, though the dimension could stand on the other side without that. |
 | `ANGLE_NOT_NEEDED` | An angle of 90° between lines drawn square to each other is dimensioned. |
 | `DUPLICATE_DIMENSION` | The same size or position is dimensioned twice. |
 | `HOLE_NOT_CALLED_OUT` | A hole or hole pattern has no size on the sheet. |
@@ -1263,6 +1264,7 @@ Errors must be fixed. Warnings are advice.
 | `SYMBOL_ON_LINE` | A datum triangle or a texture symbol stands on a detail circle, a centre line, a leader or an arrow of another item. |
 | `MATING_PART_HIDDEN` | A mating part is drawn in hidden line instead of phantom line. |
 | `JOG_NOT_NEEDED` | A radius leader has a jog although the centre lies in the view. |
+| `LETTER_ALONE` | A loose letter, such as one that names a corner, stands beside no view. |
 | `NAME_FAR` | The name of a view, or a note that leads up to a symbol, stands far away from it. |
 | `TABLES_UNEVEN` | Two tables stand too close together, or side by side at different heights. |
 | `SYMBOL_ON_NOTHING` | The triangle of a datum stands on nothing. |

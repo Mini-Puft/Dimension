@@ -6,6 +6,9 @@
 
 mod args;
 mod on_show;
+pub mod both;
+pub mod looks;
+pub mod plan;
 pub mod presence;
 mod schema;
 mod sense;

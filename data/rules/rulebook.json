@@ -2850,7 +2850,8 @@
    "checks": [
     "VIEW_NOT_NAMED",
     "VIEW_NAME_ALONE",
-    "NAME_FAR"
+    "NAME_FAR",
+    "LETTER_ALONE"
    ],
    "sources": [
     {

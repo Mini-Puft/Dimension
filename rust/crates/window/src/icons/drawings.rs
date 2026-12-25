@@ -1101,6 +1101,17 @@ pub fn tidy_drawing(p: &mut Pad) {
     p.line([(23.0, 22.5), (30.0, 22.5)]);
 }
 
+/// A part with its dimensions shared out evenly to all four sides.
+pub fn lay_out_drawing(p: &mut Pad) {
+    p.part(1.8);
+    p.rect(10.0, 10.0, 12.0, 12.0);
+    p.dim(1.6);
+    p.line([(10.0, 4.0), (22.0, 4.0)]);
+    p.line([(10.0, 28.0), (22.0, 28.0)]);
+    p.line([(4.0, 10.0), (4.0, 22.0)]);
+    p.line([(28.0, 10.0), (28.0, 22.0)]);
+}
+
 /// A part and, over it, a neighbouring part in phantom line.
 pub fn add_overlay(p: &mut Pad) {
     p.part(1.8);
@@ -1511,6 +1522,7 @@ pub const ICONS: &[(&str, Drawing)] = &[
     ("space_views", space_views),
     ("repeat_view", repeat_view),
     ("tidy_drawing", tidy_drawing),
+    ("lay_out_drawing", lay_out_drawing),
     ("add_overlay", add_overlay),
     ("remove_overlay", remove_overlay),
     ("delete_view", delete_view),

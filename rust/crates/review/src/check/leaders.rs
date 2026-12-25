@@ -100,7 +100,7 @@ impl SheetCheck<'_> {
         let b = rt.bbox();
         let far = g::dist([b[0], b[1]], [b[2], b[3]]);
         // (the open side is wide: three ways next to each other)
-        let open = |angle: f64| rt.length_over(g::polar(tip, 0.4, angle), g::polar(tip, far, angle)) < 0.3;
+        let open = |angle: f64| rt.length_over(g::polar(tip, 0.4, angle), g::polar(tip, far, angle)) < 1.5;
         let free = || (0..36).any(|n| [-10.0, 0.0, 10.0].iter().all(|by| open(f64::from(n) * 10.0 + by)));
         (over > LITTLE && free()).then_some(over)
     }
@@ -169,7 +169,7 @@ impl SheetCheck<'_> {
         } else if crossed > 2 && crossed > fewest + 1 {
             let message = format!("The leader of {id} crosses {crossed} visible part lines. A shorter route or another view would be cleaner.");
             say(Finding::warning("LEADER_CROSSES_PART", message), elbow);
-        } else if let Some(over) = (["gdt", "finish"].contains(&placed.kind.as_str()) && arc.is_none() && !placed.arrows.is_empty()).then_some(line).and_then(|_| self.over_the_part(placed, tip, elbow)) {
+        } else if let Some(over) = (["gdt", "finish", "diameter", "thread", "chamfer", "leader_note"].contains(&placed.kind.as_str()) && arc.is_none() && !placed.arrows.is_empty()).then_some(line).and_then(|_| self.over_the_part(placed, tip, elbow)) {
             let message = format!("The leader of {id} runs {over:.0} mm over the part to a face that lies open on the other side. It comes to the face from the open side.");
             self.found.push(Finding::warning("LEADER_CROSSES_PART", message).on(placed).fix(move_it(placed)).at(tip));
         } else if let Some(rt) = self.view_of(placed).filter(|_| arc.is_none() && !placed.arrows.is_empty() && runs && !through) {

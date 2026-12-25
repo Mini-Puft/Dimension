@@ -17,7 +17,7 @@ The installer is not digitally signed, so Windows may warn you about an unknown 
 - It finds holes, patterns, diameters, fillets, chamfers, slots and bends, and attaches dimensions to them.
 - It supports tolerances, fits, GD&T, threads, surface finishes, welds, balloons and parts lists.
 - It arranges the dimensions around the part and keeps them, the notes and the leaders at a readable distance.
-- It checks the drawing against 76 drafting rules and corrects most mistakes by itself.
+- It checks the drawing against 77 drafting rules and corrects most mistakes by itself.
 - When the part changes, it updates the drawing and keeps the dimensions in place.
 - It exports PDF, DXF, SVG and PNG files.
 

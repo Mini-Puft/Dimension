@@ -16,6 +16,7 @@ use dimension_sheet::drawing::Drawing;
 use regex::Regex;
 use serde_json::Value;
 
+use crate::looks::Looks;
 use crate::tool::{TOOLS, map};
 
 static CALL: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^(\w+)\((.*?)\)").expect("the pattern is fixed"));
@@ -51,7 +52,7 @@ const CRAMPED: f64 = 5.0;
 const TOGETHER: usize = 7;
 
 /// Findings that another place for the item can mend.
-const PLACES: [&str; 35] = [
+pub(crate) const PLACES: [&str; 35] = [
     "DATUM_ON_ARROW",
     "ARROW_ON_OPENING",
     "DIM_FAR", "EXT_LONG", "LEADER_ALONG_LINE", "ARROW_AT_CORNER",
@@ -525,7 +526,8 @@ impl Tidy<'_> {
     }
 
     fn space(&mut self, sheet: &str, found: &[Finding]) -> Result<()> {
-        if !found.iter().any(|f| f.sheet == sheet && ["CROWDED", "LAYOUT_UNEVEN", "VIEW_OVERLAP", "OFF_SHEET"].contains(&f.code)) {
+        let of_views = |f: &&Finding| ["CROWDED", "LAYOUT_UNEVEN", "VIEW_OVERLAP", "OFF_SHEET"].contains(&f.code) || f.code == "TITLE_OVERLAP" && f.item.is_none();
+        if !found.iter().filter(|f| f.sheet == sheet).any(|f| of_views(&f)) {
             return Ok(());
         }
         let before = score(&check(self.doc, Some(sheet))?);
@@ -554,6 +556,50 @@ impl Tidy<'_> {
             let round = |h: &Hole| rt.camera.eye.iter().zip(h.direction).map(|(a, b)| a * b).sum::<f64>().abs() > 0.99;
             rt.features().holes.iter().filter(|h| round(h)).all(|h| h.diameter * rt.scale >= HOLE)
         }))
+    }
+
+    /// A value that was moved along its line goes back to the middle when nothing is in the way there any more.
+    fn in_the_middle(&mut self, sheet: &str) -> Result<()> {
+        let shifted = |i: &&Map| i.get("text_shift").and_then(Value::as_f64).is_some_and(|s| s.abs() > 0.5);
+        let ids = of_ids(self.doc.drawing.sheet(Some(sheet))?.items.iter().filter(shifted));
+        for id in ids {
+            let before = score(&check(self.doc, Some(sheet))?);
+            let kept = self.doc.drawing.clone();
+            if let Some(item) = self.doc.drawing.sheet_mut(Some(sheet))?.items.iter_mut().find(|i| i.get("id").is_some_and(|v| *v == id)) {
+                item.shift_remove("text_shift");
+            }
+            self.doc.changed();
+            if score(&check(self.doc, Some(sheet))?) > before {
+                self.doc.put_back(kept);
+            } else {
+                self.done.push(format!("the value of {id} stands in the middle of its line again"));
+            }
+        }
+        Ok(())
+    }
+
+    /// The general notes go to the corner where the sheet looks fullest: beside a large empty area everything else seems to
+    /// have slid to one side.
+    fn balance(&mut self, sheet: &str) -> Result<()> {
+        /// So much less of the sheet empty in one piece is seen.
+        const SEEN: f64 = 0.04;
+        let before = score(&check(self.doc, Some(sheet))?);
+        let now = Looks::of(self.doc, sheet)?;
+        let mut best: Option<(f64, Drawing)> = None;
+        for drawing in self.doc.notes_elsewhere(sheet)? {
+            let mut copy = self.doc.scratch();
+            copy.put_back(drawing);
+            let looks = Looks::of(&mut copy, sheet)?;
+            let gains = looks.empty < now.empty - SEEN && looks.cost() < now.cost();
+            if gains && best.as_ref().is_none_or(|(least, _)| looks.cost() < *least) && score(&check(&mut copy, Some(sheet))?) <= before {
+                best = Some((looks.cost(), copy.drawing));
+            }
+        }
+        if let Some((_, drawing)) = best {
+            self.doc.put_back(drawing);
+            self.done.push(format!("the general notes of {sheet} moved to where they balance the sheet"));
+        }
+        Ok(())
     }
 
     fn names(&self) -> Vec<String> {
@@ -1066,16 +1112,25 @@ fn put_right(doc: &mut Document, mut done: Vec<String>) -> Result<Map> {
             tidy.without_repeats(sheet)?;
             let found = check(tidy.doc, Some(sheet))?;
             tidy.space(sheet, &found)?;
+            tidy.in_the_middle(sheet)?;
+            tidy.balance(sheet)?;
         }
         done.append(&mut tidy.done);
         Ok(())
     })?;
     let mut said = HashSet::new();
     done.retain(|line| said.insert(line.clone()));
+    let mut result = left_after(doc)?;
+    result.insert("done".into(), done.into());
+    Ok(result)
+}
+
+/// What there still is to say about a drawing.
+pub(crate) fn left_after(doc: &mut Document) -> Result<Map> {
     let left = check_finished(doc, None)?;
     let (errors, warnings) = score(&left);
     let left: Vec<Value> = left.iter().filter_map(|f| serde_json::to_value(f).ok()).collect();
-    Ok(map! {"done": done, "errors": errors, "warnings": warnings, "left": left})
+    Ok(map! {"done": [], "errors": errors, "warnings": warnings, "left": left})
 }
 
 #[cfg(test)]

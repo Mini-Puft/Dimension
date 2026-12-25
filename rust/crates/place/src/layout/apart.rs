@@ -27,6 +27,9 @@ const LEADER_TO_LINE: f64 = 2.0;
 const LEADER_TO_ARROW: f64 = 1.5;
 const TIP_TO_ARROW: f64 = 2.0;
 const NOTE_TO_PART: f64 = 1.0;
+/// The value of a dimension, or a note whose leader ends in a dot on the part, to the outline: it may stand beside it, not
+/// against it.
+const VALUE_TO_PART: f64 = 0.5;
 /// Between the arrow or the bend of a leader and an extension line: on it, the two read as one line.
 const LEADER_END_TO_EXT: f64 = 0.5;
 /// Between the values of one row of ordinates, and between the triangle of a datum and the lines of dimensions.
@@ -345,8 +348,14 @@ impl Layout {
             }
         }
         // What an arrow leads to stands clear of the outline. (A dot on a surface may have its text beside it.)
-        if note && (!tips.is_empty() || kind == "datum") {
-            let least = h * NOTE_TO_PART;
+        let kept_near = || self.sheet.item(own).is_some_and(|i| i.get("near").is_some_and(dimension_sheet::value::truthy));
+        let least = match kind {
+            _ if note && (!tips.is_empty() || kind == "datum") => Some(NOTE_TO_PART),
+            "leader_note" => Some(VALUE_TO_PART),
+            "linear" | "angular" if !kept_near() => Some(VALUE_TO_PART),
+            _ => None,
+        };
+        if let Some(least) = least.map(|part| h * part) {
             for (poly, bounds) in &texts {
                 for s in self.part.near_box(g::box_grow(*bounds, least)).into_iter().filter(|s| !s.tag.hidden) {
                     say(Pair::TextPart, &s.tag.view, seg_gap((s.a, s.b), poly), least, g::box_center(*bounds));

@@ -215,7 +215,7 @@ pub fn tools() -> Vec<Tool> {
         Tool::new(
             "move_view",
             "Views",
-            "Move a view. Moving the front view takes the views projected from it along, so they stay lined up.",
+            "Move a view. Moving the front view takes the views projected from it along, so they stay lined up. Everything on a view goes with it, loose letters beside it too.",
             "move_view(view='V1', dy=15)",
             |s, a| {
                 let moved = s.doc.move_view(a.must("view"), a.number("x"), a.number("y"), [a.size("dx"), a.size("dy")], true)?;

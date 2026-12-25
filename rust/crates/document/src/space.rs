@@ -147,16 +147,23 @@ impl Document {
                 }
             }
             for (note, view) in riders {
-                let (Some(stand), Some(item)) = (stands.get(&view), self.drawing.sheet_mut(Some(id))?.items.iter_mut().find(|i| word(i, "id") == note)) else { continue };
-                for (key, by) in ["x", "y"].into_iter().zip(stand.shift) {
-                    if let Some(at) = item.get(key).and_then(Value::as_f64) {
-                        item.insert(key.into(), json!(round_nd(at + tenth(by), 4)));
-                    }
+                if let Some(stand) = stands.get(&view) {
+                    self.shift_note(id, &note, stand.shift.map(tenth));
                 }
             }
             self.changed();
         }
         Ok(())
+    }
+
+    /// Moves a loose note by so much.
+    pub(crate) fn shift_note(&mut self, sheet: &str, note: &str, by: Pt) {
+        let Some(item) = self.item_mut(sheet, note) else { return };
+        for (key, by) in ["x", "y"].into_iter().zip(by) {
+            if let Some(at) = item.get(key).and_then(Value::as_f64) {
+                item.insert(key.into(), json!(round_nd(at + by, 4)));
+            }
+        }
     }
 
     /// The loose notes of a sheet that stand on a view, each with that view.
@@ -192,6 +199,28 @@ impl Document {
         }
         found.sort_by(|a, b| a.0.total_cmp(&b.0));
         Ok(found.into_iter().take(CORNERS).map(|(_, place)| place).collect())
+    }
+
+    /// The sheet with its general notes in each of the corners that have room for them and the views spaced again: only
+    /// notes the program placed itself, and only where that takes no room from a view.
+    pub fn notes_elsewhere(&mut self, id: &str) -> Result<Vec<Drawing>> {
+        let Some(notes) = self.drawing.sheet(Some(id))?.item(GENERAL).filter(|i| is_set(i, "auto")).cloned() else { return Ok(vec![]) };
+        let mut copy = self.scratch();
+        copy.drawing.sheet_mut(Some(id))?.items.retain(|i| word(i, "id") != GENERAL);
+        copy.changed();
+        copy.settle_views(id)?;
+        let places = copy.promising(id, word(&notes, "text"))?;
+        let tried = copy.each_on_a_copy(places, |doc, [x, y, width]| {
+            let mut notes = notes.clone();
+            for (key, value) in [("x", x), ("y", y), ("max_width", width)] {
+                notes.insert(key.into(), json!(value));
+            }
+            doc.drawing.sheet_mut(Some(id))?.items.push(notes);
+            doc.changed();
+            doc.settle_views(id)?;
+            doc.crowding(id)
+        });
+        Ok(tried.into_iter().filter(|((missing, _), _)| *missing < 0.05).map(|(_, drawing)| drawing).collect())
     }
 
     /// Even spacing with every view as large as it is.

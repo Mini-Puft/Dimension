@@ -900,6 +900,7 @@ fn the_drawing_is_read_again_when_its_file_changes() {
     assert!(w.question().is_empty() && w.mark(1).status == Status::Question && w.status().starts_with("The drawing changed on disk. Your unsaved changes were kept"));
     // Saving keeps both: what was changed here, and the agent's answer.
     w.key(CTRL, Key::S);
+    w.until("saved", |app| !app.state.dirty);
     assert!(!w.app().state.dirty && w.mark(1).status == Status::Done && w.sheet().item("d1").is_none());
     assert_eq!(w.status(), "Saved. The AI's answers to the review notes, saved meanwhile, were kept.");
     std::thread::sleep(Duration::from_millis(1200));

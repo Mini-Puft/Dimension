@@ -22,6 +22,7 @@ impl SheetCheck<'_> {
             if placed.kind == "angular" {
                 self.angle(placed);
             }
+            self.through_the_part(placed);
             self.dimension_lines(placed);
             self.crossings(placed, &mut said);
         }
@@ -82,7 +83,45 @@ impl SheetCheck<'_> {
         }
     }
 
+    /// An extension line drawn across the part, when the dimension could stand on the other side without that.
+    fn through_the_part(&mut self, placed: &Placed) {
+        /// So many mm more than on the other side are seen: through section lining at once, across a plain face later.
+        const LINED: f64 = 8.0;
+        const PLAIN: f64 = 30.0;
+        let side = word(&placed.info, "side");
+        let (Some(rt), true) = (self.view_of(placed), placed.kind == "linear" && !is_near(placed)) else { return };
+        let along = match side {
+            "top" | "bottom" => 1,
+            "left" | "right" => 0,
+            _ => return,
+        };
+        let said = self.found.iter().any(|f| f.code == "EXT_LONG" && f.item.as_deref() == Some(&placed.id));
+        let bx = rt.bbox();
+        let outwards = ["top", "right"].contains(&side);
+        let own: Vec<(Pt, Pt)> = placed.segments(Some(&[Role::Ext])).map(|(a, b, _)| (a, b)).collect();
+        // On the other side it would start at the end of its edge that lies there.
+        let Some(item) = self.sheet.item(&placed.id) else { return };
+        let mut other = 0.0;
+        for end in [group(item, "a"), group(item, "b")].into_iter().flatten() {
+            let rough = self.layout.anchor(rt, end, None).unwrap_or(rt.center);
+            let mut far = rough;
+            far[along] = if outwards { bx[along] - 1e4 } else { bx[along + 2] + 1e4 };
+            let Ok(from) = self.layout.anchor(rt, end, Some(far)) else { return };
+            let mut edge = from;
+            edge[along] = if outwards { bx[along] } else { bx[along + 2] };
+            other += rt.length_over(from, edge);
+        }
+        let over: Vec<f64> = own.iter().map(|(a, b)| rt.length_over(*a, *b)).collect();
+        let here: f64 = over.iter().sum();
+        let seen = if rt.loops().is_empty() { PLAIN } else { LINED };
+        if !said && over.iter().any(|o| *o > seen) && here > other + seen && here > 2.0 * other {
+            let message = format!("An extension line of {} ({}) runs {:.0} mm across the part to reach its dimension line. On the other side of the view it would not have to.", placed.id, quoted(&placed.text()), over.iter().copied().fold(0.0, f64::max));
+            self.found.push(Finding::warning("EXT_LONG", message).on(placed).fix(move_it(placed)));
+        }
+    }
+
     fn angle(&mut self, placed: &Placed) {
+        const BESIDE: f64 = 4.0;
         let (id, shown, part) = (&placed.id, quoted(&placed.text()), &self.layout.part);
         let met = placed.segments(Some(&[Role::Ext])).flat_map(|(a, b, _)| part.crossings(a, b, 0.6));
         let crossed: HashSet<[i64; 2]> = met.map(|c| c.hit.map(|x| round0(x) as i64)).collect();
@@ -93,6 +132,18 @@ impl SheetCheck<'_> {
         }
         if is_near(placed) {
             return;
+        }
+        // An arc that keeps beside the outline cannot be told from it at a glance.
+        let points: Vec<(Pt, Pt)> = placed.segments(Some(&[Role::Dim])).flat_map(|(a, b, _)| [0.25, 0.75].map(|t| (g::lerp(a, b, t), g::unit(g::sub(b, a))))).collect();
+        let beside = |(p, way): &&(Pt, Pt)| {
+            let with = |s: &g::Seg<PartTag>| !s.tag.hidden && g::point_seg_dist(*p, s.a, s.b) < BESIDE && g::cross(*way, g::unit(g::sub(s.b, s.a))).abs() < 0.3;
+            part.near_box(g::box_grow([p[0], p[1], p[0], p[1]], BESIDE)).into_iter().any(with)
+        };
+        let along = points.iter().filter(beside).count();
+        if along * 2 > points.len() {
+            let message = format!("The arc of {id} ({shown}) runs along the outline, less than {BESIDE:.0} mm away.");
+            let fix = format!("move_item(item='{id}', length=<a radius where the arc stands clear of the outline>)");
+            self.found.push(Finding::error("SPACING_FIRST", message).on(placed).fix(fix));
         }
         // The arc itself: looked at as one line, so a crossing at a joint of two of its chords is seen too.
         let arcs = placed.lines.iter().filter(|(_, role)| *role == Role::Dim);

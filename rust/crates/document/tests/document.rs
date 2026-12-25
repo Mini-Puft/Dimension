@@ -403,3 +403,18 @@ fn output_shows_no_marks_unless_asked() {
     }
     std::fs::remove_dir_all(folder).unwrap();
 }
+
+/// What is said of a round face may point at either side of it. A weld is at its joint and stays there.
+#[test]
+fn a_weld_is_not_pointed_at_the_other_side() {
+    let mut doc = started("shaft", "A3", "ASME", &["front"]);
+    let layout = doc.layout(None).unwrap();
+    let side = layout.views["V1"].geom.entities().by_id.values().find(|e| e.id.ends_with(".s1") && e.p0 != e.p1).unwrap();
+    let (middle, corner) = ([(side.p0[0] + side.p1[0]) / 2.0, (side.p0[1] + side.p1[1]) / 2.0], side.p0);
+    let note = |doc: &mut Document, at: [f64; 2]| id(&doc.add_leader_note("V1", &json!({"xy": at}), "GROUND", "arrow", false, false).unwrap());
+    let (on_side, at_corner) = (note(&mut doc, middle), note(&mut doc, corner));
+    let weld = id(&doc.add_weld_symbol("V1", &json!({"xy": middle}), &dimension_document::Weld { weld: "fillet", side: "arrow", ..Default::default() }).unwrap());
+    assert!(doc.other_flank(&on_side, None).unwrap().is_some());
+    assert!(doc.other_flank(&at_corner, None).unwrap().is_none());
+    assert!(doc.other_flank(&weld, None).unwrap().is_none());
+}

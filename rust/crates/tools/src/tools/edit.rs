@@ -76,6 +76,13 @@ pub fn tools() -> Vec<Tool> {
             |s, _| Ok(crate::tidy::tidy(&mut s.doc)?.into()),
         ),
         Tool::new(
+            "lay_out_drawing",
+            "Edit",
+            "Give every dimension, callout and note a new place. The places of everything on a sheet are planned together: first the sides, the order and which way each leader runs, then the distances. The result is compared with that of tidy_drawing, and the better one is kept for each sheet, so nothing gets worse than with tidy_drawing. Fewer lines cross than when items are placed one after another. Places chosen by hand may be lost; undo brings them back. A full drawing can take a minute or two. Use it once, when everything is on the drawing; after a small change or a person's review use tidy_drawing, which leaves alone what is right. 'planned_together' names the sheets that were planned, 'left' lists what still needs a decision.",
+            "lay_out_drawing()",
+            |s, _| Ok(crate::both::lay_out(&mut s.doc)?.into()),
+        ),
+        Tool::new(
             "undo",
             "Edit",
             "Undo the last change.",

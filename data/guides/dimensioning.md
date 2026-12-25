@@ -39,6 +39,8 @@ the part from the sheet alone, and could do it only one way. That means:
 10. `tidy_drawing`, when everything is on the sheets. It spaces the views evenly, moves what is
     too close to a freer place, makes the views smaller where a sheet is cramped, and draws a
     view twice when it carries too much. `left` lists what it could not decide by itself.
+    On a new drawing where no place was chosen by hand, use `lay_out_drawing` instead. It also
+    plans the places of everything on a sheet together, and keeps the better result.
 11. `check_drawing` until it is clean. It tests the drafting rules and whether every feature
     has a size and a position. Then look at `render_preview` yourself.
 

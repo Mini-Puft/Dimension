@@ -152,6 +152,7 @@ impl Document {
     }
 
     /// The other outline line of the round face an item points at: what is said of a cylinder or a cone may point at either.
+    /// (A weld is at its joint and nowhere else, and so is anything that points at the end of a line: a corner.)
     pub fn other_flank(&mut self, id: &str, sheet: Option<&str>) -> Result<Option<Map>> {
         /// A place given by its coordinates this near to a line stands on it, in mm.
         const ON_LINE: f64 = 0.05;
@@ -159,11 +160,14 @@ impl Document {
         let Some(item) = self.drawing.sheet(sheet)?.item(id) else { return Ok(None) };
         let word = |of: &Map, key: &str| of.get(key).and_then(|v| v.as_str()).unwrap_or("").to_owned();
         let (Some(rt), Some(target)) = (layout.views.get(&word(item, "view")), item.get("target").and_then(|t| t.as_object())) else { return Ok(None) };
+        if ["weld", "datum_target"].contains(&word(item, "type").as_str()) {
+            return Ok(None);
+        }
         let mut named = word(target, "ref");
         if named.is_empty() {
             let tip = layout.find(id).and_then(|p| p.arrows.first()).map(|(tip, _)| rt.from_sheet(*tip));
             let lines = rt.geom.entities().by_id.values().filter(|e| e.kind == EntKind::Line && e.id.contains(".s"));
-            named = tip.and_then(|p| lines.min_by(|a, b| g::point_seg_dist(p, a.p0, a.p1).total_cmp(&g::point_seg_dist(p, b.p0, b.p1))).filter(|e| g::point_seg_dist(p, e.p0, e.p1) < ON_LINE)).map_or(String::new(), |e| e.id.clone());
+            named = tip.and_then(|p| lines.min_by(|a, b| g::point_seg_dist(p, a.p0, a.p1).total_cmp(&g::point_seg_dist(p, b.p0, b.p1))).filter(|e| g::point_seg_dist(p, e.p0, e.p1) < ON_LINE && [e.p0, e.p1].iter().all(|end| g::dist(p, *end) > ON_LINE))).map_or(String::new(), |e| e.id.clone());
         }
         let twin = named.strip_suffix(".s1").map(|f| format!("{f}.s2")).or_else(|| named.strip_suffix(".s2").map(|f| format!("{f}.s1")));
         let shown = |id: &String| rt.entity(id).is_some_and(|e| e.kind == EntKind::Line && e.visible == dimension_geom::project::Seen::Visible);
