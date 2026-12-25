@@ -1,5 +1,6 @@
 //! The command line of the console program. The window is a program of its own.
 
+mod forget;
 mod json;
 mod server;
 
@@ -43,6 +44,9 @@ fn main() -> ExitCode {
         ["mcp" | "--mcp", ref rest @ ..] => mcp(rest),
         ["hlr", brep, out, spec] => hidden_lines(Path::new(brep), Path::new(out), spec),
         ["tools", ..] => list_tools(),
+        // For the uninstaller.
+        ["forget"] => Ok(ExitCode::from(forget::run(false))),
+        ["forget", "--files"] => Ok(ExitCode::from(forget::run(true))),
         ["check"] | ["export"] => say(USAGE).map(|_| ExitCode::from(UNUSABLE)),
         ["check", drawing, ..] => on_drawing(drawing, check),
         ["export", _] => refuse("Give the output file, for example out.pdf"),

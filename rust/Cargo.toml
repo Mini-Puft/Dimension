@@ -15,13 +15,14 @@ default-members = [
     "crates/shape",
     "crates/sheet",
     "crates/solid",
+    "crates/splash",
     "crates/tools",
     "crates/window",
     "crates/workshop",
 ]
 
 [workspace.package]
-version = "3.4.0"
+version = "3.5.0"
 license = "Apache-2.0"
 edition = "2024"
 publish = false

@@ -15,7 +15,7 @@ const SIZE: u32 = 1024;
 const SIZES: [u32; 7] = [16, 24, 32, 48, 64, 128, 256];
 
 /// A rectangle with round corners, by its left, top, right and bottom.
-fn rounded([l, t, r, b]: [f32; 4], radius: f32) -> PathBuilder {
+pub fn rounded([l, t, r, b]: [f32; 4], radius: f32) -> PathBuilder {
     // How far the handles of a quarter circle reach.
     let k = radius * (1.0 - 0.552_284_8);
     let mut path = PathBuilder::new();
@@ -32,7 +32,7 @@ fn rounded([l, t, r, b]: [f32; 4], radius: f32) -> PathBuilder {
     path
 }
 
-fn draw() -> Option<Pixmap> {
+pub fn draw() -> Option<Pixmap> {
     let size = SIZE as f32;
     let mut picture = Pixmap::new(SIZE, SIZE)?;
     let fill = |picture: &mut Pixmap, path: PathBuilder, paint: &Paint| {
@@ -84,7 +84,7 @@ fn draw() -> Option<Pixmap> {
 }
 
 /// The picture at a smaller size, as a PNG file.
-fn png(large: &RgbaImage, size: u32) -> Done<Vec<u8>> {
+pub fn png(large: &RgbaImage, size: u32) -> Done<Vec<u8>> {
     let mut small = resize(large, size, size, FilterType::Lanczos3);
     // The drawing holds its colours already multiplied by how solid they are; a PNG does not.
     for pixel in small.pixels_mut() {

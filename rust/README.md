@@ -27,6 +27,7 @@ The build creates two programs in `target\release`. `Dimension.exe` is the Windo
 | `tools` | Defines the tools shared by the app and the MCP server |
 | `window` | Builds the Windows app |
 | `program` | Builds the MCP server |
+| `splash` | Shows the start screen, also for the installer and the uninstaller |
 | `workshop` | Generates the documentation and the icon, and checks each installer build |
 | `kernel` | Connects to OpenCascade for comparison tests, and is not part of a normal build |
 
@@ -53,4 +54,5 @@ The user guide and the built-in manual are generated, so please edit their sourc
 - **Manual:** Edit the files in `docs/manual`, and then run `cargo run -p dimension-workshop -- manual`. To print it as a PDF, run `cargo run -p dimension-workshop -- manual-pdf manual.pdf`.
 - **User guide:** Edit `docs/user-guide.source.md` or the tool descriptions in `rust/crates/tools`, and then run `cargo run -p dimension-workshop -- guide`.
 - **Icon:** Edit `rust/crates/workshop/src/icon.rs`, and then run `cargo run -p dimension-workshop -- icon`.
+- **Start screen:** Edit `rust/crates/workshop/src/splash.rs`, and then run `cargo run -p dimension-workshop -- splash`.
 - **Rules:** The source of `data/rules/rulebook.json` is not included, because it refers to licensed standards.

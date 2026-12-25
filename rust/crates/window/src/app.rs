@@ -267,6 +267,7 @@ impl App {
             }
             Command::Tolerance => self.tolerance(),
             Command::Check => self.check(),
+            Command::LayOut => self.lay_out(),
             Command::Fit => self.canvas.fit(),
             Command::NextSheet => self.work(Desk::turn_page, |app, ()| app.canvas.fit_soon()),
             Command::ToolsPanel => self.tools_panel = !self.tools_panel,
@@ -309,6 +310,18 @@ impl App {
 
     fn check(&mut self) {
         self.work(|desk| desk.check(), Self::show_check);
+    }
+
+    /// New places for everything, then what the check says about them.
+    fn lay_out(&mut self) {
+        if self.state.sheet_ids.is_empty() {
+            self.status = NO_SHEET.into();
+            return;
+        }
+        self.run("lay_out_drawing", json!({}), |app, _| {
+            app.status = "The drawing has a new layout. Undo brings the old places back.".into();
+            app.check();
+        });
     }
 
     fn show_check(&mut self, check: Result<Check>) {

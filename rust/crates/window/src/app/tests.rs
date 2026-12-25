@@ -770,6 +770,19 @@ fn the_title_block_sends_only_what_changed() {
 }
 
 #[test]
+fn lay_out_on_the_toolbar_is_one_step_and_shows_the_check() {
+    let mut w = window();
+    let places = |w: &mut Window| w.desk(|d| d.session.doc.drawing.sheets.iter().flat_map(|s| s.items.clone()).collect::<Vec<_>>());
+    let (before, steps) = (places(&mut w), w.desk(|d| d.session.doc.steps()));
+    w.push("Lay out");
+    assert_eq!(w.status(), "The drawing has a new layout. Undo brings the old places back.");
+    assert!(!w.app().found.is_empty() && w.app().form().is_none());
+    assert_ne!(w.desk(|d| d.session.doc.steps()), steps);
+    w.key(CTRL, Key::Z);
+    assert_eq!(places(&mut w), before);
+}
+
+#[test]
 fn dropping_a_view_keeps_it_in_line() {
     let mut w = window();
     let sheet = w.sheet();

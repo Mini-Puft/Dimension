@@ -26,6 +26,8 @@ pub enum Command {
     Auto,
     Tolerance,
     Check,
+    /// Every dimension and note gets a new place.
+    LayOut,
     Fit,
     NextSheet,
     /// The list of all tools on the left.
@@ -147,6 +149,7 @@ pub fn first_row(tools: &[Tool]) -> Vec<Entry> {
         button("tolerance", "Tolerance", "Give the selected dimension a tolerance.", "", Command::Tolerance),
         Entry::Separator,
         button("check", "Check", "Check the drawing against the drafting rules.", "F5", Command::Check),
+        button("lay_out_drawing", "Lay out", "Lay out: give every dimension and note a new place. A full drawing can take a minute or two; Undo brings the old places back.", "", Command::LayOut),
         button("fit", "Fit", "Show the whole sheet.", "F", Command::Fit),
         Entry::Separator,
     ];
@@ -238,6 +241,7 @@ pub fn menus() -> [(&'static str, Vec<MenuLine>); 4] {
             e("Redo", Command::Redo, "Ctrl+Y"),
             e("Delete selected item", Command::Delete, "Del"),
             e("Place selected item automatically again", Command::Auto, ""),
+            e("Lay out drawing", Command::LayOut, ""),
         ]),
         ("View", vec![
             e("Fit sheet", Command::Fit, "F"),
@@ -614,7 +618,7 @@ mod tests {
     #[test]
     fn the_buttons_stand_in_their_order() {
         assert_eq!(labels(&first_row(&TOOLS)), [
-            "Open", "Import", "Save", "Export", "|", "Undo", "Redo", "Delete", "Tolerance", "|", "Check", "Fit", "|", "Mark box", "Mark circle", "Mark item", "Review notes", "|",
+            "Open", "Import", "Save", "Export", "|", "Undo", "Redo", "Delete", "Tolerance", "|", "Check", "Lay out", "Fit", "|", "Mark box", "Mark circle", "Mark item", "Review notes", "|",
             "Sheet", "Views", "Dimensions", "Notes and symbols", "Other tools",
         ]);
         assert_eq!(labels(&second_row()), [

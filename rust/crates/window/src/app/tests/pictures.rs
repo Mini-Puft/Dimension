@@ -37,8 +37,8 @@ impl Window {
     }
 }
 
-const BUTTONS: [&str; 32] = [
-    "Undo", "Redo", "Fit", "Check", "Mark box", "Mark circle", "Mark item", "Review notes", "Select", "Dimension", "Between", "Diameter", "Radius", "Arc length", "Angle", "Hole callout", "Centre marks", "Note",
+const BUTTONS: [&str; 33] = [
+    "Undo", "Redo", "Fit", "Check", "Lay out", "Mark box", "Mark circle", "Mark item", "Review notes", "Select", "Dimension", "Between", "Diameter", "Radius", "Arc length", "Angle", "Hole callout", "Centre marks", "Note",
     "Leader note", "Datum", "Datum target", "Finish", "Weld", "Balloon", "View settings", "Detail view", "Section view", "Sheet", "Views", "Dimensions", "Notes and symbols", "Other tools",
 ];
 

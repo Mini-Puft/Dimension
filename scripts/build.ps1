@@ -14,13 +14,13 @@ Push-Location "$root\rust"
 try {
   # cargo reports progress on stderr, which must not count as a failure here
   $ErrorActionPreference = 'Continue'
-  cargo build --release --locked -p dimension-window -p dimension-program -p dimension-workshop; Assert-Done 'the programs did not compile'
+  cargo build --release --locked -p dimension-window -p dimension-program -p dimension-splash -p dimension-workshop; Assert-Done 'the programs did not compile'
   $version = ((cargo pkgid -p dimension-window) -split '[#@]')[-1]
   cargo metadata --format-version 1 --locked --filter-platform x86_64-pc-windows-msvc | Out-File -Encoding utf8 "$out\..\metadata.json"; Assert-Done 'the list of libraries was not made'
   $ErrorActionPreference = 'Stop'
 } finally { Pop-Location }
 
-Copy-Item "$root\rust\target\release\Dimension.exe", "$root\rust\target\release\Dimension-mcp.exe" $out
+Copy-Item "$root\rust\target\release\Dimension.exe", "$root\rust\target\release\Dimension-mcp.exe", "$root\rust\target\release\Dimension-splash.exe" $out
 # The Visual C++ runtime, from the newest redistributable folder of the build tools (not the debug one, which may not be passed on).
 $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
 $crt = Get-ChildItem "$vs\VC\Redist\MSVC\*\x64\Microsoft.VC*.CRT" -Directory | Sort-Object { [version]$_.Parent.Parent.Name } | Select-Object -Last 1

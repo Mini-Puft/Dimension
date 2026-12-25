@@ -169,10 +169,11 @@ Fits cover every ISO 286-1 class (shafts a to zc, holes A to ZC, grades 1 to 18,
 Start it with `dimension` (or `dimension drawing.dsd`).
 
 - **Top, first row:** Open, Import (a STEP file), Save, Export, Undo, Redo, Delete,
-  Tolerance (for the selected dimension), Check, Fit, and the four note tools side by side:
+  Tolerance (for the selected dimension), Check, **Lay out** (gives every dimension and note
+  a new place; Undo brings the old places back), Fit, and the four note tools side by side:
   **Mark box**, **Mark circle**, **Mark item** and **Review notes** (see *Reviewing a drawing*).
-- **Top, first row, right-hand end: File, Look, Sheet, Views, Dimensions, Notes and symbols,
-  Edit, Review.** Each opens a list of every tool in that group, so the whole program can be run
+- **Top, first row, right-hand end: Sheet, Views, Dimensions, Notes and symbols, Other tools.**
+  Each opens a list of every tool in that group (Other tools holds File, Look, Edit and Review), so the whole program can be run
   from the toolbar. Choosing one opens a form with all of its options; while the form is
   open, clicking a view or an edge in the drawing puts its id into the form. The title block
   and the general notes have their own simple forms (Sheet > Set title block, Notes and
@@ -273,6 +274,16 @@ alone, and somebody you give the program to does not get them. What you may copy
 of each standard.
 
 {{TOOLS}}
+
+## Removing Dimension
+
+Open **Settings > Apps > Installed apps** in Windows, find Dimension and choose **Uninstall**. **Uninstall Dimension** in
+the Start menu does the same.
+
+The uninstaller removes the program, its shortcuts, its entries in Windows and its entry in the settings of Claude. It
+asks whether to keep your own files: the templates, the title block and the standards in `Documents\Dimension`. They are
+kept unless you clear that box, and even then they only go to the Recycle Bin. Drawings you saved in other folders are
+never touched.
 
 ## Limits to know about
 

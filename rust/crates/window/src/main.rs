@@ -11,6 +11,7 @@ use std::time::{Duration, Instant};
 use dimension_document::{Kit, Result, paths};
 use dimension_geom::project::{EXACT_TIMEOUT, ExactHelper, hlr_worker};
 use dimension_sheet::DataFolder;
+use dimension_splash::Splash;
 use dimension_tools::presence::call_window;
 use dimension_window::app::{App, WindowsFiles};
 use dimension_window::books::icon;
@@ -30,16 +31,48 @@ fn main() -> ExitCode {
         return ExitCode::SUCCESS; // a window has this drawing open already: it was asked to come to the front
     }
     let review = words.iter().any(|w| w == Path::new("--review"));
-    match show(file, review) {
+    let splash = Splash::open(env!("CARGO_PKG_VERSION"), "Starting");
+    match show(file, review, splash.clone()) {
         Ok(()) => ExitCode::SUCCESS,
         Err(why) => {
+            splash.close();
             rfd::MessageDialog::new().set_level(rfd::MessageLevel::Error).set_title("Dimension").set_description(format!("The window could not be opened: {why}")).show();
             ExitCode::FAILURE
         }
     }
 }
 
-fn show(file: Option<PathBuf>, review: bool) -> eframe::Result {
+/// The window with the start screen before it: that goes when the window has something to show.
+struct Opening {
+    app: App,
+    splash: Option<Splash>,
+    pictures: u32,
+}
+
+impl eframe::App for Opening {
+    fn logic(&mut self, ctx: &egui::Context, frame: &mut eframe::Frame) {
+        self.app.logic(ctx, frame);
+    }
+
+    fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
+        self.app.ui(ui, frame);
+        // The first picture is on the screen when the second is asked for.
+        self.pictures = self.pictures.saturating_add(1);
+        if self.pictures == 2
+            && let Some(splash) = self.splash.take()
+        {
+            splash.close();
+        } else if self.splash.is_some() {
+            ui.ctx().request_repaint();
+        }
+    }
+
+    fn raw_input_hook(&mut self, ctx: &egui::Context, input: &mut egui::RawInput) {
+        self.app.raw_input_hook(ctx, input);
+    }
+}
+
+fn show(file: Option<PathBuf>, review: bool, splash: Splash) -> eframe::Result {
     let mut viewport = egui::ViewportBuilder::default()
         .with_app_id("Mini-Puft.Dimension")
         .with_title("Dimension")
@@ -54,9 +87,14 @@ fn show(file: Option<PathBuf>, review: bool) -> eframe::Result {
         "Dimension",
         options,
         Box::new(move |cc| {
+            splash.say(0.5, "Loading the tools and the rules");
             let mut app = App::new(&cc.egui_ctx, kit, Box::new(WindowsFiles));
+            if let Some(name) = file.as_deref().and_then(Path::file_name) {
+                splash.say(0.75, &format!("Opening {}", name.to_string_lossy()));
+            }
             app.started_with(file.as_deref(), review);
-            Ok(Box::new(app))
+            splash.say(0.9, "Drawing the window");
+            Ok(Box::new(Opening { app, splash: Some(splash), pictures: 0 }))
         }),
     )
 }

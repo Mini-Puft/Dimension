@@ -45,6 +45,7 @@ fn alike(a: &Drawing, b: &Drawing) -> bool {
 
 /// Every item gets its place anew. Places given by hand are given up as well.
 pub fn lay_out(doc: &mut Document) -> Result<Map> {
+    dimension_geom::progress::report("Laying out the drawing");
     let (mut one, mut two) = (doc.scratch(), doc.scratch());
     let planned = |doc: &mut Document| -> Result<Map> {
         forget_places(doc);

@@ -10,6 +10,8 @@ Download `Dimension-Setup.exe` from the [latest release](https://github.com/Mini
 
 The installer is not digitally signed, so Windows may warn you about an unknown publisher. To continue, choose **More info** and then **Run anyway**.
 
+To remove Dimension, use **Installed apps** in the Windows settings or **Uninstall Dimension** in the Start menu. Your own files are kept unless you choose otherwise.
+
 ## Features
 
 - Dimension imports single parts and assemblies from STEP and IGES files.

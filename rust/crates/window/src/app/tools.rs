@@ -297,6 +297,7 @@ impl App {
             "save_drawing" => Command::SaveAs,
             "export_drawing" => Command::Export,
             "check_drawing" => Command::Check,
+            "lay_out_drawing" => Command::LayOut,
             "undo" => Command::Undo,
             "redo" => Command::Redo,
             "list_standards" | "search_standards" | "read_standard" | "show_standard_page" => Command::Standards,

@@ -11,7 +11,10 @@ name = "workshop"
 path = "src/main.rs"
 
 [dependencies]
+dimension-geom = { path = "../geom", default-features = false }
+dimension-sheet = { path = "../sheet", default-features = false }
 dimension-review = { path = "../review", default-features = false }
+dimension-splash = { path = "../splash" }
 dimension-tools = { path = "../tools", default-features = false }
 # These are libraries the window is built with as well, so nothing is fetched for the chores alone.
 image = { version = "0.25", default-features = false, features = ["png"] }
