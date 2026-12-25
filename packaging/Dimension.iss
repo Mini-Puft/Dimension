@@ -120,6 +120,7 @@ const
   PageRemoved = 3;
   PageConnect = 4;
   PageNotConnected = 5;
+  PageConnected = 6;
   AnswerYes = 1;
   AnswerNo = 2;
   { With a yes: what goes too. }
@@ -342,16 +343,26 @@ var
   administrator Setup may run as. }
 function ConnectAssistant: String;
 var
-  Found, Answer, Failed: Integer;
+  Found, Now, Answer, Failed: Integer;
   Dimension: String;
 begin
   Result := '';
   Dimension := ExpandConstant('{app}\Dimension-mcp.exe');
+  if not ExecAsOriginalUser(Dimension, 'connect --now', '', SW_HIDE, ewWaitUntilTerminated, Now) or (Now < 0) or (Now > 255) then
+    Now := 0;
+  { An update asks nothing, and says for a moment what is connected. }
+  if not First then begin
+    if Now > 0 then begin
+      SendMessage(Splash, SplashPage, PageConnected, Now);
+      Sleep(1800);
+    end;
+    Exit;
+  end;
   if not ExecAsOriginalUser(Dimension, 'connect --open', '', SW_HIDE, ewWaitUntilTerminated, Found) or (Found <= 0) or (Found > 255) then
     Exit;
-  SendMessage(Splash, SplashPage, PageConnect, Found);
+  SendMessage(Splash, SplashPage, PageConnect, Found + Now * 256);
   Answer := Answered;
-  if (Answer = AnswerNo) or (Answer < Chosen) then
+  if (Answer = AnswerNo) or (Answer < Chosen) or (Answer div Chosen = Now) then
     Exit;
   if Answer div Chosen >= ByHand then begin
     Result := '--connect=' + IntToStr(Answer div Chosen);
@@ -390,7 +401,7 @@ begin
       RegWriteStringValue(HKA, Key, 'UninstallString', '"' + Uninstaller + '" /VERYSILENT /ASK');
       RegWriteStringValue(HKA, Key, 'QuietUninstallString', '"' + Uninstaller + '" /SILENT');
     end;
-    if Asked and First and (Splash <> 0) then
+    if Asked and (Splash <> 0) then
       Start := ConnectAssistant;
     { Not in a section [Run]: Setup would do that before the question. }
     if not WizardSilent then

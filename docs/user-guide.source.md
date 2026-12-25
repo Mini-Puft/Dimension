@@ -31,7 +31,9 @@ names.
 
 When you install Dimension, it lists the AI assistants it finds on your computer. Choose the one you want to use. To
 change this later, choose **Help > Connect an AI assistant**. Restart the assistant afterwards. Only one is connected at
-a time: choosing another disconnects the one before.
+a time: choosing another disconnects the one before, and **None** disconnects it.
+
+There is nothing to start or stop. The assistant starts its part of Dimension when it needs it, and closes it again.
 
 Dimension finds Claude Code, Claude Desktop, Codex, Gemini CLI, GitHub Copilot, Grok Build (formerly Cursor) and Grok
 Bot. Grok Bot is connected in its own window: open **Connect apps**, choose **Add custom connector** and enter the

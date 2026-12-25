@@ -27,8 +27,8 @@ pub const INSTALLER: &str = "DimensionInstallerSplash";
 /// The messages of the installer. How much is done, of a thousand:
 pub const PROGRESS: u32 = 0x8001;
 /// Show another page: 0 the progress, 1 Dimension is open, 3 it is removed (the sum of 1 the link in an
-/// assistant stays, 2 files stay that should go), 4 connect an AI assistant? (the bits of those that can be), 5 some could not
-/// be connected (their bits).
+/// assistant stays, 2 files stay that should go), 4 connect an AI assistant? (the bits of those that can be, and
+/// 256 times those that are), 5 some could not be connected (their bits), 6 the progress with a line on those that are.
 pub const PAGE: u32 = 0x8002;
 /// What was answered since the last time: 0 nothing, 2 no, 1 yes, and with it 4 when the standards go too and 8 when the
 /// project files do. To page 4: 1 and the bit of the chosen one times 256.

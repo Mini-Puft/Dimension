@@ -3,7 +3,7 @@
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-use dimension_connect::{Assistant, Place, here, of_bits, offered};
+use dimension_connect::{Assistant, Place, connected, here, of_bits, offered};
 
 use crate::{Outcome, refuse, say};
 
@@ -12,13 +12,14 @@ fn own() -> std::io::Result<(Place, PathBuf)> {
     Ok((place, std::env::current_exe()?))
 }
 
-/// As the exit code: what the person can choose from, or 0 when an assistant is connected already.
+/// As the exit code: what the person can choose from.
 pub fn open() -> ExitCode {
-    let Ok((place, program)) = own() else { return ExitCode::SUCCESS };
-    if here(&place).iter().any(|one| one.is_connected(&place, &program)) {
-        return ExitCode::SUCCESS;
-    }
-    ExitCode::from(u8::try_from(offered(&place)).unwrap_or(0))
+    own().map_or(ExitCode::SUCCESS, |(place, _)| ExitCode::from(u8::try_from(offered(&place)).unwrap_or(0)))
+}
+
+/// As the exit code: those that are connected.
+pub fn now() -> ExitCode {
+    own().map_or(ExitCode::SUCCESS, |(place, program)| ExitCode::from(u8::try_from(connected(&place, &program)).unwrap_or(0)))
 }
 
 /// Connects the one the number stands for. The exit code stands for those that could not be changed.

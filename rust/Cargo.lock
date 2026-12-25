@@ -780,7 +780,7 @@ dependencies = [
 
 [[package]]
 name = "dimension-connect"
-version = "3.6.0"
+version = "3.6.1"
 dependencies = [
  "serde_json",
  "toml",
@@ -788,7 +788,7 @@ dependencies = [
 
 [[package]]
 name = "dimension-document"
-version = "3.6.0"
+version = "3.6.1"
 dependencies = [
  "chrono",
  "dimension-geom",
@@ -804,7 +804,7 @@ dependencies = [
 
 [[package]]
 name = "dimension-geom"
-version = "3.6.0"
+version = "3.6.1"
 dependencies = [
  "dimension-shape",
  "indexmap",
@@ -817,7 +817,7 @@ dependencies = [
 
 [[package]]
 name = "dimension-hidden"
-version = "3.6.0"
+version = "3.6.1"
 dependencies = [
  "dimension-geom",
  "dimension-kernel",
@@ -829,7 +829,7 @@ dependencies = [
 
 [[package]]
 name = "dimension-iges"
-version = "3.6.0"
+version = "3.6.1"
 dependencies = [
  "dimension-kernel",
  "dimension-solid",
@@ -838,7 +838,7 @@ dependencies = [
 
 [[package]]
 name = "dimension-kernel"
-version = "3.6.0"
+version = "3.6.1"
 dependencies = [
  "cc",
  "serde_json",
@@ -846,7 +846,7 @@ dependencies = [
 
 [[package]]
 name = "dimension-library"
-version = "3.6.0"
+version = "3.6.1"
 dependencies = [
  "fancy-regex",
  "indexmap",
@@ -862,7 +862,7 @@ dependencies = [
 
 [[package]]
 name = "dimension-output"
-version = "3.6.0"
+version = "3.6.1"
 dependencies = [
  "base64",
  "flate2",
@@ -875,7 +875,7 @@ dependencies = [
 
 [[package]]
 name = "dimension-place"
-version = "3.6.0"
+version = "3.6.1"
 dependencies = [
  "dimension-geom",
  "dimension-output",
@@ -887,7 +887,7 @@ dependencies = [
 
 [[package]]
 name = "dimension-program"
-version = "3.6.0"
+version = "3.6.1"
 dependencies = [
  "base64",
  "dimension-connect",
@@ -903,7 +903,7 @@ dependencies = [
 
 [[package]]
 name = "dimension-review"
-version = "3.6.0"
+version = "3.6.1"
 dependencies = [
  "dimension-document",
  "dimension-geom",
@@ -917,7 +917,7 @@ dependencies = [
 
 [[package]]
 name = "dimension-shape"
-version = "3.6.0"
+version = "3.6.1"
 dependencies = [
  "dimension-hidden",
  "dimension-iges",
@@ -928,7 +928,7 @@ dependencies = [
 
 [[package]]
 name = "dimension-sheet"
-version = "3.6.0"
+version = "3.6.1"
 dependencies = [
  "dimension-geom",
  "read-fonts 0.47.0",
@@ -939,7 +939,7 @@ dependencies = [
 
 [[package]]
 name = "dimension-solid"
-version = "3.6.0"
+version = "3.6.1"
 dependencies = [
  "dimension-kernel",
  "rustc-hash 2.1.5",
@@ -948,7 +948,7 @@ dependencies = [
 
 [[package]]
 name = "dimension-splash"
-version = "3.6.0"
+version = "3.6.1"
 dependencies = [
  "dimension-connect",
  "rfd",
@@ -960,7 +960,7 @@ dependencies = [
 
 [[package]]
 name = "dimension-tools"
-version = "3.6.0"
+version = "3.6.1"
 dependencies = [
  "dimension-document",
  "dimension-geom",
@@ -981,7 +981,7 @@ dependencies = [
 
 [[package]]
 name = "dimension-window"
-version = "3.6.0"
+version = "3.6.1"
 dependencies = [
  "bytemuck",
  "dimension-connect",
@@ -1008,7 +1008,7 @@ dependencies = [
 
 [[package]]
 name = "dimension-workshop"
-version = "3.6.0"
+version = "3.6.1"
 dependencies = [
  "dimension-geom",
  "dimension-review",

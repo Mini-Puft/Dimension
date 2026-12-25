@@ -207,6 +207,21 @@ pub fn offered(place: &Place) -> u32 {
     bits(here(place)) | LOCAL_AGENT | if grok_bot { GROK_BOT } else { 0 }
 }
 
+/// Those that start `program` now, as bits. There can be several from before.
+pub fn connected(place: &Place, program: &Path) -> u32 {
+    bits(here(place).into_iter().filter(|one| one.is_connected(place, program)))
+}
+
+/// What is connected, in words; nothing for none.
+pub fn told(connected: u32) -> Option<String> {
+    let mut all = of_bits(connected);
+    let first = all.next()?;
+    Some(match all.count() {
+        0 => format!("{} is connected", first.name()),
+        more => format!("{} assistants are connected", more + 1),
+    })
+}
+
 /// The bits one by one, each with the name to show; `short` where there is little room.
 pub fn choices(bits: u32, short: bool) -> Vec<(u32, &'static str)> {
     let name = |one: Assistant| if one == Assistant::GrokBuild && !short { "Grok Build (Cursor)" } else { one.name() };

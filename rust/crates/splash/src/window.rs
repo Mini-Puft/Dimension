@@ -307,10 +307,17 @@ impl Screen<'_> {
                 self.turn(match which {
                     1 => Page::Open,
                     3 => Page::Removed { standards: self.kept.0, projects: self.kept.1, link_stays: more & 1 != 0, files_stay: more & 2 != 0 },
-                    4 => Page::Connect { found: more as u32, chosen: 0 },
+                    4 => {
+                        let (found, now) = (more as u32 & 0xff, more as u32 >> 8);
+                        // The one that is connected is chosen to begin with.
+                        Page::Connect { found, chosen: now.isolate_lowest_one(), now }
+                    }
                     5 => Page::NotConnected { these: more as u32 },
                     _ => Page::Progress,
                 });
+                if let Some(told) = dimension_connect::told(more as u32).filter(|_| which == 6) {
+                    splash.say(1.0, &told);
+                }
                 if matches!(self.view.page, Page::Connect { .. }) {
                     // SAFETY: the window is that of this thread.
                     unsafe { SetForegroundWindow(self.window) };

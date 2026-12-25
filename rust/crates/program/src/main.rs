@@ -49,6 +49,7 @@ fn main() -> ExitCode {
         ["hlr", brep, out, spec] => hidden_lines(Path::new(brep), Path::new(out), spec),
         ["tools", ..] => list_tools(),
         ["connect", "--open"] => Ok(connect::open()),
+        ["connect", "--now"] => Ok(connect::now()),
         ["connect", "--bits", bits] => Ok(connect::bits(bits)),
         ["connect"] => connect::list(),
         ["connect", name] => connect::choose(Some(name)),

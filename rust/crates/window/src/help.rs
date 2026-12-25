@@ -2,7 +2,7 @@
 
 use std::path::{Path, PathBuf};
 
-use dimension_connect::{Assistant, BY_HAND, GROK_BOT, Place, bits, by_hand, choices, choose, of_bits, offered};
+use dimension_connect::{Assistant, BY_HAND, GROK_BOT, Place, by_hand, choices, choose, connected, of_bits, offered, told};
 use eframe::egui::{self, Key, RichText, vec2};
 
 use crate::books::{docs_folder, icon};
@@ -45,7 +45,7 @@ impl Connect {
     }
 
     fn look(&mut self) {
-        self.now = bits(of_bits(self.offered).filter(|one| one.is_connected(&self.place, &self.program)));
+        self.now = connected(&self.place, &self.program);
         self.chosen = of_bits(self.now).next().map_or(0, Assistant::bit);
     }
 
@@ -151,7 +151,9 @@ impl Connect {
     fn ui(&mut self, ui: &mut egui::Ui) {
         ui.label(RichText::new("Connect an AI assistant").font(bold(16.0)));
         ui.add_space(4.0);
-        ui.label("The assistant you choose can make and check drawings with Dimension. Only one is connected at a time.");
+        ui.label("The assistant you choose can make and check drawings with Dimension. Only one is connected at a time. It starts Dimension when it needs it.");
+        ui.add_space(4.0);
+        ui.label(RichText::new(told(self.now).map_or_else(|| "No assistant is connected.".into(), |told| told + ".")).font(bold(13.0)));
         ui.add_space(4.0);
         for (bit, name) in choices(self.offered, false) {
             ui.radio_value(&mut self.chosen, bit, name);
@@ -197,7 +199,7 @@ impl Connect {
 
 #[cfg(test)]
 mod tests {
-    use dimension_connect::LOCAL_AGENT;
+    use dimension_connect::{LOCAL_AGENT, bits};
 
     use super::*;
 

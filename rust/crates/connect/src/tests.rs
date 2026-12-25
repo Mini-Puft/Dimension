@@ -188,11 +188,14 @@ fn only_one_is_connected_at_a_time() {
     for folder in [".claude", ".codex", ".gemini"] {
         fs::create_dir_all(home.0.join(folder)).unwrap();
     }
-    let connected = || ALL.into_iter().filter(|one| one.is_connected(&place, program)).collect::<Vec<_>>();
+    let connected = || of_bits(super::connected(&place, program)).collect::<Vec<_>>();
+    assert_eq!(told(super::connected(&place, program)), None);
     for one in [Assistant::ClaudeCode, Assistant::Codex, Assistant::Codex] {
         assert!(choose(&place, program, Some(one)).is_empty());
         assert_eq!(connected(), [one]);
+        assert_eq!(told(one.bit()), Some(format!("{} is connected", one.name())));
     }
+    assert_eq!(told(bits(ALL)).as_deref(), Some("6 assistants are connected"));
     // One that cannot be connected does not take the place of the one before.
     home.write(".gemini/settings.json", "{ // a remark\n}");
     assert_eq!(choose(&place, program, Some(Assistant::Gemini))[0].0, Assistant::Gemini);
