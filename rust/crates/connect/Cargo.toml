@@ -1,0 +1,11 @@
+[package]
+name = "dimension-connect"
+description = "Puts Dimension into the settings of the AI assistants on the computer, and takes it out again"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[dependencies]
+serde_json = { workspace = true, features = ["preserve_order"] }
+toml = { version = "1", features = ["preserve_order"] }

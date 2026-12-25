@@ -16,6 +16,7 @@ path = "src/main.rs"
 occt = ["dimension-geom/occt", "dimension-sheet/occt", "dimension-document/occt", "dimension-tools/occt"]
 
 [dependencies]
+dimension-connect = { path = "../connect" }
 dimension-document = { path = "../document", default-features = false }
 dimension-geom = { path = "../geom", default-features = false }
 dimension-library = { path = "../library" }

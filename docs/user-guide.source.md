@@ -3,9 +3,9 @@
 Dimension turns a STEP part into a detail drawing: views, dimensions, tolerances,
 notes and a filled-in title block, exported as PDF, DXF, SVG or PNG.
 
-It is built to be driven by an AI agent (Claude) through MCP, and it has a
+An AI assistant can drive it through MCP, and it has a
 window so you can open the same drawing, look at it, drag things and save.
-The agent and the window use exactly the same tools, listed below with the same
+The assistant and the window use exactly the same tools, listed below with the same
 names.
 
 ## How a drawing is made
@@ -23,26 +23,45 @@ names.
 6. **Check.** The rule check lists everything that breaks a drafting rule, with the
    item and how to fix it. Repeat until it is clean, and look at the sheet yourself.
 7. **Save** (a `.dsd` text file).
-8. **Review.** Claude opens the drawing in the window and asks you to look at it. You mark
-   what should change, Claude corrects it and answers each mark (see *Reviewing a drawing*).
+8. **Review.** The assistant opens the drawing in the window and asks you to look at it. You mark
+   what should change, the assistant corrects it and answers each mark (see *Reviewing a drawing*).
 9. **Export** the PDF.
 
-## Asking Claude to make a drawing
+## Connecting an AI assistant
 
-Once Dimension is connected to Claude (see the README), say what you want in plain
-words, for example:
+When you install Dimension, it lists the AI assistants it finds on your computer. Choose the one you want to use. To
+change this later, choose **Help > Connect an AI assistant**. Restart the assistant afterwards. Only one is connected at
+a time: choosing another disconnects the one before.
+
+Dimension finds Claude Code, Claude Desktop, Codex, Gemini CLI, GitHub Copilot, Grok Build (formerly Cursor) and Grok
+Bot. Grok Bot is connected in its own window: open **Connect apps**, choose **Add custom connector** and enter the
+command below.
+
+Any other assistant that can start a local MCP server works too, such as Hermes Agent with an open model. Choose **Local
+Open Agent** and copy the settings, as JSON for most assistants or as YAML for Hermes Agent. They hold this command and
+this argument:
+
+- Command: `C:\Program Files\Dimension\Dimension-mcp.exe`
+- Argument: `mcp`
+
+A connected assistant can save drawings beside the part or drawing it has open. To let it save in another folder as well,
+add the arguments `--allow` and `C:\Parts`, with your own folder in place of `C:\Parts`.
+
+## Asking an assistant to make a drawing
+
+Once an assistant is connected, say what you want in plain words, for example:
 
 > Make a detail drawing of `C:\Parts\pump_shaft.step`. A3, ASME, millimetres.
 > The 25 mm bearing seats are k6. Title "PUMP SHAFT", drawing number PMP-1021,
 > material 4140. Save it next to the STEP file and export a PDF.
 
-Claude imports the part, places views, dimensions it, runs the rule check until it
+The assistant imports the part, places views, dimensions it, runs the rule check until it
 is clean, looks at the picture, opens the drawing for you to review, and gives you the
 PDF when you are content with it.
 
 ## Reviewing a drawing: marking it up
 
-When Claude has finished a drawing it saves it, opens it in the Dimension window on your
+When the assistant has finished a drawing it saves it, opens it in the Dimension window on your
 screen and asks you to review it. You mark it the way a CAD program selects things, with the
 four note tools that stand together on the toolbar: **Mark box**, **Mark circle**, **Mark item**
 and **Review notes**.
@@ -78,19 +97,19 @@ and **Review notes**.
    stays with it, and the whole change is one Undo. A click on empty paper lets go of the mark.
 5. Mark the next thing. If you start another mark while a note is still open, what you typed
    is kept.
-6. **Save** (Ctrl+S) and tell Claude: *see my notes*.
+6. **Save** (Ctrl+S) and tell the assistant: *see my notes*.
 
-Claude reads the marks, makes the corrections, and answers each one. When it saves, the
+The assistant reads the marks, makes the corrections, and answers each one. When it saves, the
 window reads the drawing again by itself and stays where you were looking:
 
-- a **green** tag is done, with Claude's reply under the note;
-- an **amber** tag is a question: Claude did not understand the note, or could not do it as
+- a **green** tag is done, with the assistant's reply under the note;
+- an **amber** tag is a question: the assistant did not understand the note, or could not do it as
   asked, and wants to know more. It asks the same in chat. Answer there, or double-click the
-  tag and type the answer in the note window; the mark goes back to red for Claude;
+  tag and type the answer in the note window; the mark goes back to red for the assistant;
 - a **red** tag is still open.
 
 The **Review notes** panel (right-hand side, a tab beside the item list; shown and hidden by
-the **Review notes** button on the toolbar) lists every mark with its status, the first line of your note and what Claude asked or
+the **Review notes** button on the toolbar) lists every mark with its status, the first line of your note and what the assistant asked or
 answered. Click a row to go to the mark; double-click a row or a tag to open its note with
 everything said about it, a box to add an answer, **Reopen** (a done mark that is not done
 after all) and **Delete**. **Clear done** removes the green ones. Undo and Redo cover all of it.
@@ -98,12 +117,12 @@ after all) and **Delete**. **Clear done** removes the green ones. Undo and Redo 
 The marks and notes are kept inside the drawing's `.dsd` file; there is no second file. They
 are shown in the window only (View > Show review notes hides them) and are **never in a PDF,
 DXF, SVG or PNG** unless a marked-up proof is asked for (`export_drawing(markups=true)`). The
-rule check ignores them. If the window is already open on the drawing when Claude asks for a
+rule check ignores them. If the window is already open on the drawing when the assistant asks for a
 review, that window comes forward; a second one is not started.
 
-If Claude saves while you have changes of your own that are not saved, the window asks whether
-to read the saved file again. If you keep yours and save later, your notes and Claude's answers
-are both kept, but Claude's other corrections are written over by your copy.
+If the assistant saves while you have changes of your own that are not saved, the window asks whether
+to read the saved file again. If you keep yours and save later, your notes and the assistant's answers
+are both kept, but the assistant's other corrections are written over by your copy.
 
 A drawing marked with an earlier version, which had a freehand loop in place of the box and the
 circle, opens as before: its loops are shown and answered like any other mark, but they have no
@@ -206,9 +225,9 @@ Start it with `dimension` (or `dimension drawing.dsd`).
   anyone who prefers it. View > All tools panel shows it.
 - **Middle:** the sheet. Wheel to zoom, right-drag to pan, `F` to fit.
   **Drag a dimension, callout or note to move it.** Delete removes the selected item.
-- **Help > Standards library (F3):** search and read, section by section, what stands behind the
+- **Help > Standards library (F4):** search and read, section by section, what stands behind the
   drawings: Dimension's own manual of dimensioning practice, the NASA drawing practices, parts of
-  the US Navy handbook, and every standard you have added yourself (next section). Claude uses the
+  the US Navy handbook, and every standard you have added yourself (next section). The assistant uses the
   same library through `search_standards`, `read_standard` and `show_standard_page`.
 - **Your company and name.** The title block starts empty. Fill it in once (Sheet > Set title block), tick
   *Start my new drawings with this company, name and tolerances*, and every new drawing begins with them.
@@ -229,26 +248,28 @@ Start it with `dimension` (or `dimension drawing.dsd`).
 - **Windows snap layouts:** hover the maximise button (or press Win+Z, or Win with an arrow key) to stand
   Dimension in half, a third or a quarter of the screen. The Standards library and the guides open as
   windows of their own, so they snap beside the drawing the same way.
-- **Help menu:** the dimensioning guide (F1: what to dimension and how, by kind of part and
-  feature), the standards quick reference (F2: ASME and ISO symbols, tolerances, fits,
-  geometric tolerances) and a fit look-up. Claude reads the same two guides through the
-  `get_guide` tool, so it works from the same reference you see.
+- **Tools menu:** the rule check (F5), a new layout for the whole drawing, and a fit look-up.
+- **Help menu:** this guide (F1), the dimensioning guide (F2: what to dimension and how, by kind of part and
+  feature) and the standards quick reference (F3: ASME and ISO symbols, tolerances, fits,
+  geometric tolerances). An assistant reads the last two through the `get_guide` tool, so it works from the
+  same reference you see. The menu also holds the standards library, the AI assistant, what is new, a place to
+  report a problem, and the version of the program.
 - **Right:** the list of items and the rule check. **Check drawing** also lists every
   feature that still has no size or position ("NOT DIMENSIONED"). Click a finding to see the item in red.
 - File > Save writes the `.dsd`; File > Export writes PDF, DXF, SVG or PNG.
-- If Claude saves the drawing while the window is open, the window reloads it and keeps the
+- If the assistant saves the drawing while the window is open, the window reloads it and keeps the
   place you were looking at. With unsaved changes of your own it asks first.
 
 ## Adding your own standards
 
 Dimension comes with its own manual, which explains the drafting rules of ASME and ISO in plain words. It does not
 contain the standards themselves: those are sold by ASME, ISO, AWS and others and cannot be passed on with a program.
-If you own copies, or your company has a drafting manual, add them. Claude then looks in yours **first**, follows them
+If you own copies, or your company has a drafting manual, add them. The assistant then looks in yours **first**, follows them
 where they differ from the built-in manual, and says which document it used.
 
 - **In the window:** Help > Add your standards, or the button of that name when no drawing is open. Choose the file,
   give it a title, and it is read in.
-- **Through Claude:** "add `C:\Standards\our drafting manual.md` to Dimension" (`add_standard`).
+- **Through an assistant:** "add `C:\Standards\our drafting manual.md` to Dimension" (`add_standard`).
 - **By hand:** put a `.md` file, or a folder with one and its pictures, in `Documents\Dimension\Standards`.
 
 **Markdown (.md) works best.** The numbered headings become sections that can be looked up, tables stay tables, and
@@ -265,7 +286,7 @@ Give the diameter, then the depth ...
 ![Figure 4-3. A counterbored hole](figures/4-3.png)
 ```
 
-Claude can turn a PDF, a Word file or a scan into such a file for you: ask for it, and read the result over before you
+An assistant can turn a PDF, a Word file or a scan into such a file for you: ask for it, and read the result over before you
 add it. A **PDF** can also be added as it is. Its text is taken out page by page, scanned pages are read by Windows' own
 text recognition, and each page is kept as a picture; tables and formulas often come out less well that way.
 
@@ -280,14 +301,15 @@ of each standard.
 Open **Settings > Apps > Installed apps** in Windows, find Dimension and choose **Uninstall**. **Uninstall Dimension** in
 the Start menu does the same.
 
-The uninstaller removes the program, its shortcuts, its entries in Windows and its entry in the settings of Claude. It
+The uninstaller removes the program, its shortcuts, its entries in Windows and its entry in the settings of your AI assistant. An
+entry you added by hand, as for Grok Bot, you also remove by hand. The uninstaller
 asks separately about what you keep in `Documents\Dimension`: your standards, and your project files, which are the
 drawings, the templates and the title block there. Both are kept unless you clear their boxes, and even then they only go
 to the Recycle Bin. Drawings you saved in other folders are never touched.
 
 ## Limits to know about
 
-- A STEP file carries no threads, fits or finishes, so those are stated by you or Claude.
+- A STEP file carries no threads, fits or finishes, so those are stated by you or the assistant.
   The program helps: it hints at a thread when a hole matches a metric or inch tap-drill
   size (`thread_hint`), and it reads the material name and works out the mass when the CAD
   program wrote them into the file.

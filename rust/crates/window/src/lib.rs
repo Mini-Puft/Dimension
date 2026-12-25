@@ -8,6 +8,7 @@ pub mod desk;
 pub mod document;
 pub mod forms;
 pub mod graphics;
+pub mod help;
 pub mod icons;
 pub mod look;
 pub mod pick;

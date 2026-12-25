@@ -149,3 +149,40 @@ fn pictures_of_the_library() {
     keep(&mut w, "library-add");
     std::fs::remove_dir_all(root).unwrap();
 }
+
+/// The Help menu and what it opens.
+#[test]
+#[ignore = "makes pictures to look at"]
+fn pictures_of_the_help() {
+    let mut w = drawn([1200.0, 800.0]);
+    let ctx = w.h.ctx.clone();
+    for menu in ["Tools", "Help"] {
+        w.push(menu);
+        w.settle();
+        w.save(&format!("menu {menu}"));
+        w.key(Modifiers::NONE, Key::Escape);
+        w.settle();
+    }
+    w.app().command(&ctx, Command::About);
+    w.settle();
+    w.save("about");
+    let home = std::env::temp_dir().join(format!("dimension-pictures-{}", std::process::id()));
+    for folder in [".claude", ".codex", ".copilot", ".cursor", ".grokbot"] {
+        std::fs::create_dir_all(home.join(folder)).unwrap();
+    }
+    let program = std::path::Path::new("C:\\Program Files\\Dimension\\Dimension-mcp.exe");
+    let place = dimension_connect::Place::in_home(&home);
+    dimension_connect::Assistant::ClaudeCode.connect(&place, program).unwrap();
+    for (chosen, name) in [(0, "connect"), (dimension_connect::LOCAL_AGENT, "connect local"), (dimension_connect::GROK_BOT, "connect grok bot")] {
+        w.app().help = Some(crate::help::Help::Connect(Box::new(crate::help::Connect::new(place.clone(), program, chosen))));
+        w.settle();
+        w.save(name);
+    }
+    std::fs::remove_dir_all(&home).unwrap();
+    w.key(Modifiers::NONE, Key::Escape);
+    w.settle();
+    assert!(w.app().help.is_none());
+    w.key(Modifiers::NONE, Key::F1);
+    w.settle();
+    w.save("guide");
+}

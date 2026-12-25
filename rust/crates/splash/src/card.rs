@@ -8,6 +8,8 @@ use skrifa::outline::{DrawSettings, OutlinePen};
 use skrifa::{FontRef, MetadataProvider};
 use tiny_skia::{Color, FillRule, FilterQuality, Paint, PathBuilder, Pixmap, PixmapPaint, Rect, Shader, Stroke, Transform};
 
+use dimension_connect::{Assistant, choices, of_bits};
+
 use crate::own::Own;
 
 /// The picture in points of a screen that enlarges nothing.
@@ -41,6 +43,10 @@ pub enum Page {
     Remove { own: Own, standards: bool, projects: bool },
     /// It is gone; `standards` and `projects` are still there.
     Removed { standards: bool, projects: bool, link_stays: bool, files_stay: bool },
+    /// Which of these AI assistants, given as bits, may start Dimension? One at most is chosen.
+    Connect { found: u32, chosen: u32 },
+    /// These could not be connected.
+    NotConnected { these: u32 },
 }
 
 /// What can be pressed.
@@ -51,6 +57,8 @@ pub enum Part {
     Change,
     Standards,
     Projects,
+    /// The assistant with this bit.
+    Choice(u32),
 }
 
 /// All there is to see on the card.
@@ -79,6 +87,8 @@ const NO: [f32; 4] = [RIGHT - HALF, 316.0, RIGHT, 350.0];
 const UPPER: [f32; 4] = [LEFT, 225.0, RIGHT, 263.0];
 const LOWER: [f32; 4] = [LEFT, 264.0, RIGHT, 302.0];
 const SINGLE: [f32; 4] = [LEFT, 246.0, RIGHT, 284.0];
+/// Assistants in one column.
+const ROWS: usize = 3;
 
 impl Page {
     /// What can be pressed on it, in the order of the Tab key: left, top, right and bottom, and what is written there.
@@ -99,6 +109,22 @@ impl Page {
                 parts
             }
             Page::Removed { .. } => vec![(Part::Yes, YES, "Close")],
+            Page::Connect { found, chosen } => {
+                let mut parts = vec![(Part::Yes, YES, "Connect"), (Part::No, NO, "Skip")];
+                if *chosen == 0 {
+                    parts.remove(0);
+                }
+                let count = found.count_ones() as usize;
+                // One column, or two when there are more than it holds; with many the line above them makes room.
+                let wide = if count > ROWS { HALF + 6.0 } else { RIGHT - LEFT };
+                let (rows, first) = if count > 2 * ROWS { (ROWS + 1, 219.0) } else { (ROWS, 238.0) };
+                parts.extend(choices(*found, count > ROWS).into_iter().enumerate().map(|(n, (bit, name))| {
+                    let (left, top) = (LEFT + (n / rows) as f32 * wide, first + (n % rows) as f32 * 22.0);
+                    (Part::Choice(bit), [left, top, left + wide, top + 22.0], name)
+                }));
+                parts
+            }
+            Page::NotConnected { .. } => vec![(Part::Yes, YES, "Continue")],
         }
     }
 
@@ -240,6 +266,8 @@ impl Card {
             Page::Open => write(bold, "Dimension is still open", LEFT, 213.0, 17.0, INK),
             Page::Remove { .. } => write(bold, "Remove Dimension?", LEFT, 213.0, 17.0, INK),
             Page::Removed { .. } => write(bold, "Dimension has been removed", LEFT, 213.0, 17.0, INK),
+            Page::Connect { .. } => write(bold, "Connect an AI assistant?", LEFT, 205.0, 17.0, INK),
+            Page::NotConnected { .. } => write(bold, "Not connected", LEFT, 213.0, 17.0, INK),
         }
         match &view.page {
             Page::Progress => write(plain, &view.status, LEFT, 330.0, 14.0, INK),
@@ -285,12 +313,32 @@ impl Card {
                     say(&[&format!("Your {what} are still in"), "Documents\\Dimension."]);
                 }
                 if *link_stays {
-                    say(&["The entry for Dimension in the settings of", "Claude is still there. Please remove it."]);
+                    say(&["An AI assistant still has Dimension in its", "settings. Please remove the entry there."]);
+                }
+            }
+            Page::Connect { found, .. } => {
+                if found.count_ones() as usize <= 2 * ROWS {
+                    write(plain, "It can then make drawings. Restart it afterwards.", LEFT, 225.0, 12.0, SOFT);
+                }
+                for (part, [left, top, ..], label) in view.page.parts() {
+                    if let Part::Choice(_) = part {
+                        write(plain, label, left + 26.0, top + 16.0, 14.0, INK);
+                    }
+                }
+            }
+            Page::NotConnected { these } => {
+                let names: Vec<&str> = of_bits(*these).map(Assistant::name).collect();
+                for (n, line) in [&names.join(", "), "To try again, open Dimension and choose", "Help > Connect an AI assistant."].into_iter().enumerate() {
+                    write(plain, line, LEFT, 242.0 + 18.0 * n as f32, 13.0, SOFT);
                 }
             }
         }
         if view.page == Page::Progress {
             self.bar(&mut picture, view.share);
+        }
+        if let Page::Connect { chosen: 0, .. } = view.page {
+            // Nothing to connect yet.
+            self.part(&mut picture, view, Part::Yes, YES, "Connect");
         }
         for (part, place, label) in view.page.parts() {
             self.part(&mut picture, view, part, place, label);
@@ -332,7 +380,9 @@ impl Card {
         };
         match part {
             Part::Yes => {
-                shape(picture, place, 5.0, Some(if down { [0, 72, 141] } else if hot { [0, 83, 161] } else { BLUE }), None);
+                let idle = matches!(view.page, Page::Connect { chosen: 0, .. });
+                let color = if idle { [160, 182, 208] } else if down { [0, 72, 141] } else if hot { [0, 83, 161] } else { BLUE };
+                shape(picture, place, 5.0, Some(color), None);
                 centred(picture, &self.bold, WHITE);
             }
             Part::No => {
@@ -343,6 +393,14 @@ impl Card {
             Part::Change => {
                 let color = if hot { [0, 72, 141] } else { BLUE };
                 self.plain.write(picture, label, [(r - self.plain.width(label, 12.0)) * k, 254.0 * k], 12.0 * k, f32::MAX, color);
+            }
+            Part::Choice(bit) => {
+                let on = matches!(view.page, Page::Connect { chosen, .. } if chosen == bit);
+                let (inside, edge) = if on { (BLUE, BLUE) } else { (WHITE, if hot { BLUE } else { [130, 140, 156] }) };
+                shape(picture, [l + 0.5, t + 2.5, l + 17.5, t + 19.5], 8.5, Some(inside), Some((edge, 1.0)));
+                if on {
+                    shape(picture, [l + 5.5, t + 7.5, l + 12.5, t + 14.5], 3.5, Some(WHITE), None);
+                }
             }
             Part::Standards | Part::Projects => {
                 let ticked = match view.page {
@@ -366,6 +424,8 @@ impl Card {
 
 #[cfg(test)]
 mod tests {
+    use dimension_connect::LOCAL_AGENT;
+
     use super::*;
 
     fn pages() -> Vec<Page> {
@@ -385,6 +445,11 @@ mod tests {
             removed(true, true, false, false),
             removed(true, false, false, false),
             removed(false, false, true, true),
+            Page::Connect { found: LOCAL_AGENT, chosen: 0 },
+            Page::Connect { found: 0b111, chosen: 0b100 },
+            Page::Connect { found: 0b1111 | LOCAL_AGENT, chosen: LOCAL_AGENT },
+            Page::Connect { found: 0xff, chosen: LOCAL_AGENT },
+            Page::NotConnected { these: 0b10 },
         ]
     }
 
@@ -428,12 +493,19 @@ mod tests {
             "This removes the program and its settings.",
             "Some of your files could not be moved. They",
             "Your standards and project files are still in",
-            "The entry for Dimension in the settings of",
-            "Claude is still there. Please remove it.",
+            "An AI assistant still has Dimension in its",
+            "settings. Please remove the entry there.",
+            "To try again, open Dimension and choose",
+            "Help > Connect an AI assistant.",
         ];
         for line in small {
             assert!(card.plain.width(line, 13.0) <= RIGHT - LEFT, "{line}");
         }
+        for (_, name) in choices(0xff, true) {
+            assert!(card.plain.width(name, 14.0) <= HALF - 20.0, "{name}");
+        }
+        assert!(card.bold.width("Connect an AI assistant?", 17.0) <= RIGHT - LEFT);
+        assert!(card.plain.width("It can then make drawings. Restart it afterwards.", 12.0) <= RIGHT - LEFT);
         assert!(card.plain.width("Save your drawings: Dimension will be closed.", 12.0) <= RIGHT - LEFT);
     }
 
@@ -445,6 +517,8 @@ mod tests {
         assert_eq!(page.at(100.0, 240.0), Some(Part::Standards));
         assert_eq!(page.at(100.0, 280.0), Some(Part::Projects));
         assert_eq!(page.at(100.0, 200.0), None);
+        let page = Page::Connect { found: 0b11, chosen: 0 };
+        assert_eq!([page.at(100.0, 330.0), page.at(300.0, 330.0), page.at(90.0, 280.0)], [None, Some(Part::No), Some(Part::Choice(Assistant::ClaudeDesktop.bit()))]);
         for page in pages() {
             for (part, [l, t, r, b], _) in page.parts() {
                 assert_eq!(page.at((l + r) / 2.0, (t + b) / 2.0), Some(part));

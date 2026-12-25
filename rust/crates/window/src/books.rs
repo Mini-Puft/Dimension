@@ -447,24 +447,76 @@ pub fn line(ui: &mut egui::Ui, text: &str, chosen: bool) -> bool {
 
 pub struct Guide {
     pub title: &'static str,
-    text: String,
+    /// The heading and the text of each chapter.
+    chapters: Vec<(String, String)>,
+    which: usize,
     cache: CommonMarkCache,
 }
 
+/// A text cut at its headings of the second kind; what stands before the first of them is a chapter too.
+fn chapters(text: &str) -> Vec<(String, String)> {
+    let mut out: Vec<(String, String)> = vec![(String::new(), String::new())];
+    let mut in_example = false;
+    for line in text.lines() {
+        in_example ^= line.trim_start().starts_with("```");
+        if let Some(heading) = line.strip_prefix("## ").filter(|_| !in_example) {
+            out.push((heading.trim().replace(['*', '`'], ""), String::new()));
+        } else if let Some(heading) = line.strip_prefix("# ").filter(|_| !in_example && out.len() == 1 && out[0].0.is_empty()) {
+            out[0].0 = heading.trim().into();
+        }
+        if let Some((_, text)) = out.last_mut() {
+            text.push_str(line);
+            text.push('\n');
+        }
+    }
+    out.retain(|(heading, text)| !heading.is_empty() || !text.trim().is_empty());
+    if let Some((heading, _)) = out.first_mut() {
+        *heading = "Introduction".into();
+    }
+    out
+}
+
 impl Guide {
+    /// `user`, or one of the guides an assistant reads as well: `dimensioning` and `standards`.
     pub fn open(topic: &str, data: &Path) -> Result<Self, String> {
-        let text = guides::guide_text(data, topic).map_err(|e| e.to_string())?;
-        let title = if topic == "dimensioning" { "Dimension - Dimensioning guide" } else { "Dimension - Standards quick reference" };
-        Ok(Self { title, text, cache: CommonMarkCache::default() })
+        let text = if topic == "user" {
+            let file = docs_folder().ok_or("The program's docs folder was not found.")?.join("USER_GUIDE.md");
+            std::fs::read_to_string(&file).map_err(|why| format!("The user guide cannot be read: {why}"))?
+        } else {
+            guides::guide_text(data, topic).map_err(|e| e.to_string())?
+        };
+        let title = match topic {
+            "user" => "Dimension - User guide",
+            "dimensioning" => "Dimension - Dimensioning guide",
+            _ => "Dimension - Standards quick reference",
+        };
+        Ok(Self { title, chapters: chapters(&text), which: 0, cache: CommonMarkCache::default() })
     }
 
     /// Draws the window; false once it is closed.
     pub fn show(&mut self, ctx: &egui::Context) -> bool {
-        ctx.show_viewport_immediate(egui::ViewportId::from_hash_of("guide"), own_window(self.title, [900.0, 800.0]), |ui, _| {
-            egui::CentralPanel::default().frame(egui::Frame::new().fill(egui::Color32::WHITE).inner_margin(12)).show(ui, |ui| {
-                CommonMarkViewer::new().show_scrollable(egui::Id::unique("guide text"), ui, &mut self.cache, &egui_commonmark::CommonMarkScrollOptions::default(), &self.text);
-            });
+        ctx.show_viewport_immediate(egui::ViewportId::from_hash_of("guide"), own_window(self.title, [1040.0, 800.0]), |ui, _| {
+            self.ui(ui);
             !ui.input(|i| i.viewport().close_requested())
         })
+    }
+
+    fn ui(&mut self, ui: &mut egui::Ui) {
+        let side = egui::Frame::new().fill(BAR).inner_margin(8);
+        egui::Panel::left("chapters").resizable(true).default_size(270.0).frame(side).show(ui, |ui| {
+            egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
+                rows(ui);
+                for (n, (heading, _)) in self.chapters.iter().enumerate() {
+                    if line(ui, heading, n == self.which) {
+                        self.which = n;
+                    }
+                }
+            });
+        });
+        egui::CentralPanel::default().frame(egui::Frame::new().fill(egui::Color32::WHITE).inner_margin(16)).show(ui, |ui| {
+            let Some((_, text)) = self.chapters.get(self.which) else { return };
+            // Each chapter begins at its top.
+            CommonMarkViewer::new().show_scrollable(egui::Id::unique(("guide text", self.which)), ui, &mut self.cache, &egui_commonmark::CommonMarkScrollOptions::default(), text);
+        });
     }
 }

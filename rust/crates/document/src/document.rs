@@ -48,6 +48,8 @@ pub struct Document {
     pub(crate) kit: Arc<Kit>,
     /// What the drawing file looked like when it was last read or written here.
     pub(crate) stamp: Option<(SystemTime, u64)>,
+    /// What the drawing file held then, but for the review marks.
+    pub(crate) held: Option<serde_json::Value>,
     /// Review marks deleted here since then, and those resized or moved here.
     pub(crate) dropped_marks: BTreeSet<u32>,
     pub(crate) reshaped_marks: BTreeSet<u32>,
@@ -106,6 +108,7 @@ impl Document {
             handoff_problem: None,
             kit,
             stamp: None,
+            held: None,
             dropped_marks: BTreeSet::new(),
             reshaped_marks: BTreeSet::new(),
             undo: vec![],

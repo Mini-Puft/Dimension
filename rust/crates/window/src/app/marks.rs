@@ -46,7 +46,7 @@ impl App {
             if was.is_some() {
                 self.settle_note();
                 self.canvas.set_marking(None);
-                self.status = if self.state.marks.is_empty() { "Marking up is off." } else { "Marking up is off. Save (Ctrl+S), then tell the AI: see my notes." }.into();
+                self.status = if self.state.marks.is_empty() { "Marking up is off." } else { "Marking up is off. Save (Ctrl+S), then tell the AI assistant: see my notes." }.into();
             }
             return;
         };
@@ -111,8 +111,8 @@ impl App {
         let said = mark.last_from(Who::Ai);
         let words = if said.is_empty() { mark.first_line(160) } else { said.to_owned() };
         let lead = match mark.status {
-            Status::Question if !said.is_empty() => "the AI asks: ",
-            Status::Done if !said.is_empty() => "done. The AI: ",
+            Status::Question if !said.is_empty() => "the AI assistant asks: ",
+            Status::Done if !said.is_empty() => "done. The AI assistant: ",
             _ => "",
         };
         self.status = format!("Note {number}: {lead}{words}").replace('\n', " ");
@@ -137,7 +137,7 @@ impl App {
             let Some(pending) = self.canvas.pending.take().filter(|_| !text.is_empty()) else { return };
             self.work(move |desk| desk.session.doc.add_mark(pending, &text), |app, made| app.if_done(made, |app, made| {
                 app.canvas.focus = Some(made.number);
-                app.status = format!("Note {} added. Mark the next thing, or save (Ctrl+S) and tell the AI: see my notes.", made.number);
+                app.status = format!("Note {} added. Mark the next thing, or save (Ctrl+S) and tell the AI assistant: see my notes.", made.number);
             }));
             return;
         };
@@ -148,8 +148,8 @@ impl App {
             return;
         }
         // An answer hands the mark back to the agent: it is open again, with the answer in what was said.
-        let what = if answer.is_some() { "answered: it is open again for the AI" } else { "changed" };
-        let words = format!("Note {number} {what}. Save (Ctrl+S) so the AI can read it.");
+        let what = if answer.is_some() { "answered: it is open again for the AI assistant" } else { "changed" };
+        let words = format!("Note {number} {what}. Save (Ctrl+S) so the AI assistant can read it.");
         self.edit_mark(words, move |desk| {
             let edit = MarkEdit { note: changed.as_deref(), status: answer.is_some().then_some("open"), say: answer.as_deref().map(|a| (Who::User, a)) };
             desk.session.doc.edit_mark(number, &edit).map(drop)
@@ -215,7 +215,7 @@ impl App {
     /// Say what is wanted when the agent asks for a review: the drawing is here to be looked at and marked.
     pub fn invite_review(&mut self) {
         self.show_dock(Dock::Review);
-        self.status = "The AI asks you to review this drawing. Press Mark box (Ctrl+M) or Mark circle and drag over what should change, or Mark item and click it; type a note on each mark; then save (Ctrl+S) and tell the AI: see my notes.".into();
+        self.status = "The AI assistant asks you to review this drawing. Press Mark box (Ctrl+M) or Mark circle and drag over what should change, or Mark item and click it; type a note on each mark; then save (Ctrl+S) and tell the AI assistant: see my notes.".into();
     }
 
     // ---- making and changing marks on the canvas ----

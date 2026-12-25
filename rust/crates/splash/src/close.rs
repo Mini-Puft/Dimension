@@ -1,5 +1,5 @@
 //! Closing Dimension before its files are changed. Windows' own service for that waits half a minute for the programs
-//! without a window, such as the one Claude talks to, and then gives up.
+//! without a window, such as the one an AI assistant talks to, and then gives up.
 
 use std::path::{Path, PathBuf};
 use std::thread::sleep;

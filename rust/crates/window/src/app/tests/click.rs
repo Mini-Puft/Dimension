@@ -602,14 +602,14 @@ fn click_through() {
     });
 
     s.section = "9 Help";
-    s.step("F1 and F2 open the two guides", &mut w, |w| {
+    s.step("F1, F2 and F3 open the three guides", &mut w, |w| {
         let mut titles = vec![];
-        for key in [Key::F1, Key::F2] {
+        for key in [Key::F1, Key::F2, Key::F3] {
             w.key(Modifiers::NONE, key);
             titles.push(w.app().guide.take().expect("a guide").title);
             w.settle();
         }
-        assert_eq!(titles, ["Dimension - Dimensioning guide", "Dimension - Standards quick reference"]);
+        assert_eq!(titles, ["Dimension - User guide", "Dimension - Dimensioning guide", "Dimension - Standards quick reference"]);
         titles.join(" | ")
     });
 

@@ -44,8 +44,11 @@ pub enum Command {
     /// The page of the library where a person adds documents of their own.
     AddStandards,
     LookupFit,
-    /// A document of the program's docs folder.
-    Document(&'static str),
+    /// Which AI assistant may start Dimension.
+    Connect,
+    /// A page of the project, in the browser.
+    Site(&'static str),
+    About,
     /// The form of a tool, or its own window where there is one.
     Tool(&'static str),
     /// Take up a tool that works by clicking the drawing; None is Select.
@@ -170,7 +173,7 @@ pub fn first_row(tools: &[Tool]) -> Vec<Entry> {
     out
 }
 
-const REVIEW_TIP: &str = "Show or hide the Review notes panel: every mark with its note, and what the AI asked or answered.";
+const REVIEW_TIP: &str = "Show or hide the Review notes panel: every mark with its note, and what the AI assistant asked or answered.";
 
 /// The second row: the tools that work by clicking the drawing.
 pub fn second_row() -> Vec<Entry> {
@@ -223,7 +226,7 @@ pub struct Chosen {
 type MenuLine = Option<(&'static str, Command, &'static str)>;
 
 /// The menu bar: text, command and keys of every entry; None is a line between them.
-pub fn menus() -> [(&'static str, Vec<MenuLine>); 4] {
+pub fn menus() -> [(&'static str, Vec<MenuLine>); 5] {
     let e = |text, command, keys| Some((text, command, keys));
     [
         ("File", vec![
@@ -241,12 +244,11 @@ pub fn menus() -> [(&'static str, Vec<MenuLine>); 4] {
             e("Redo", Command::Redo, "Ctrl+Y"),
             e("Delete selected item", Command::Delete, "Del"),
             e("Place selected item automatically again", Command::Auto, ""),
-            e("Lay out drawing", Command::LayOut, ""),
         ]),
         ("View", vec![
             e("Fit sheet", Command::Fit, "F"),
             e("Next sheet", Command::NextSheet, "PgDown"),
-            e("Check drawing", Command::Check, "F5"),
+            None,
             e("All tools panel (list on the left)", Command::ToolsPanel, ""),
             e("Items and rule check panel", Command::ItemsPanel, ""),
             None,
@@ -256,14 +258,25 @@ pub fn menus() -> [(&'static str, Vec<MenuLine>); 4] {
             e("Review notes", Command::ReviewNotes, ""),
             e("Show review notes", Command::ShowMarks, ""),
         ]),
+        ("Tools", vec![
+            e("Check drawing", Command::Check, "F5"),
+            e("Lay out drawing", Command::LayOut, ""),
+            None,
+            e("Look up a fit...", Command::LookupFit, ""),
+        ]),
         ("Help", vec![
-            e("Dimensioning guide: what to dimension and how", Command::Guide("dimensioning"), "F1"),
-            e("Standards quick reference (ASME / ISO)", Command::Guide("standards"), "F2"),
-            e("Standards library: search and read", Command::Standards, "F3"),
+            e("User guide", Command::Guide("user"), "F1"),
+            e("Dimensioning guide", Command::Guide("dimensioning"), "F2"),
+            e("Standards quick reference", Command::Guide("standards"), "F3"),
+            None,
+            e("Standards library", Command::Standards, "F4"),
             e("Add your standards...", Command::AddStandards, ""),
-            e("Look up a fit (H7/g6 ...)", Command::LookupFit, ""),
-            e("Audit: what is and is not covered", Command::Document("AUDIT.md"), ""),
-            e("NASA engineering drawing practices (KSC-GP-435, PDF)", Command::Document("reference/KSC-GP-435_Vol1_RevH.pdf"), ""),
+            None,
+            e("Connect an AI assistant...", Command::Connect, ""),
+            None,
+            e("What's new", Command::Site("/releases"), ""),
+            e("Report a problem", Command::Site("/issues"), ""),
+            e("About Dimension", Command::About, ""),
         ]),
     ]
 }
@@ -280,7 +293,7 @@ fn keys(text: &str) -> Option<(KeyboardShortcut, bool)> {
         "PgDown" => Key::PageDown,
         other => Key::from_name(other)?,
     };
-    let typing_too = modifiers != Modifiers::NONE && !matches!(key, Key::Z | Key::Y) || matches!(key, Key::F1 | Key::F2 | Key::F3 | Key::F5);
+    let typing_too = modifiers != Modifiers::NONE && !matches!(key, Key::Z | Key::Y) || matches!(key, Key::F1 | Key::F2 | Key::F3 | Key::F4 | Key::F5);
     Some((KeyboardShortcut::new(modifiers, key), typing_too))
 }
 
@@ -660,7 +673,7 @@ mod tests {
                 assert!(seen.insert(format!("{shortcut:?}")), "{keys_text} twice");
             }
         }
-        assert_eq!(seen.len(), 16);
+        assert_eq!(seen.len(), 17);
     }
 
     #[test]

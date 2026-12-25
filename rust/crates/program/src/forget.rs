@@ -1,16 +1,13 @@
 //! What the uninstaller asks for before the program goes: everything Dimension left outside its own folder.
 //!
-//! That is the entry in the settings of Claude that starts this very program, which would point at nothing afterwards, and
-//! the folders of views that were being worked out. The person's own files go only when they said so, and then to the
+//! That is every entry in the settings of an AI assistant that starts this very program, which would point at nothing
+//! afterwards, and the folders of views that were being worked out. The person's own files go only when they said so, and then to the
 //! Recycle Bin.
 
 use std::fs;
-use std::io;
 use std::path::{Path, PathBuf};
-use std::thread::sleep;
-use std::time::Duration;
 
-use serde_json::Value;
+use dimension_connect::{ALL, Place};
 
 /// What could not be done, as the exit code: the sum of these.
 const LINK_STAYS: u8 = 1;
@@ -20,10 +17,10 @@ const FILES_STAY: u8 = 2;
 pub fn run(standards: bool, projects: bool) -> u8 {
     let mut stays = 0;
     let Some(home) = std::env::home_dir() else { return LINK_STAYS | if standards || projects { FILES_STAY } else { 0 } };
-    if let Ok(program) = std::env::current_exe() {
-        for settings in settings_of_claude(&home) {
-            if let Err(why) = unlink(&settings, &program) {
-                eprintln!("The entry in {} stays: {why}", settings.display());
+    if let (Ok(program), Some(place)) = (std::env::current_exe(), Place::own()) {
+        for assistant in ALL {
+            if let Err(why) = assistant.disconnect(&place, &program) {
+                eprintln!("The entry for Dimension in the settings of {} stays: {why}.", assistant.name());
                 stays |= LINK_STAYS;
             }
         }
@@ -59,90 +56,6 @@ fn clear_folders(folder: &Path) {
     for empty in [&standards, &folder.join("Templates"), folder] {
         fs::remove_dir(empty).ok(); // (fails when there is something in it)
     }
-}
-
-/// Where Claude Code and Claude Desktop, also the one of the Microsoft Store, keep the programs they start.
-fn settings_of_claude(home: &Path) -> Vec<PathBuf> {
-    let desktop = Path::new("Claude").join("claude_desktop_config.json");
-    let folder = |name: &str, usual: &str| std::env::var_os(name).map_or_else(|| home.join("AppData").join(usual), PathBuf::from);
-    let mut found = vec![home.join(".claude.json"), folder("APPDATA", "Roaming").join(&desktop)];
-    let packages = fs::read_dir(folder("LOCALAPPDATA", "Local").join("Packages")).into_iter().flatten().flatten();
-    let of_claude = packages.filter(|p| p.file_name().to_string_lossy().to_lowercase().contains("claude"));
-    found.extend(of_claude.map(|p| p.path().join("LocalCache").join("Roaming").join(&desktop)));
-    found.retain(|path| path.is_file());
-    found
-}
-
-fn same_file(written: &str, program: &Path) -> bool {
-    let plain = |path: &str| path.trim_start_matches(r"\\?\").replace('/', "\\").to_lowercase();
-    plain(written) == plain(&program.to_string_lossy())
-}
-
-/// Takes the entries that start `program` out of the settings; whether there were any.
-fn without(settings: &mut Value, program: &Path) -> bool {
-    fn take(within: &mut Value, program: &Path) -> bool {
-        let Some(servers) = within.get_mut("mcpServers").and_then(Value::as_object_mut) else { return false };
-        let before = servers.len();
-        servers.retain(|_, entry| !entry.get("command").and_then(Value::as_str).is_some_and(|command| same_file(command, program)));
-        servers.len() < before
-    }
-    let mut found = take(settings, program);
-    // Claude Code keeps those of a single project with the project.
-    for project in settings.get_mut("projects").and_then(Value::as_object_mut).into_iter().flat_map(|p| p.values_mut()) {
-        found |= take(project, program);
-    }
-    found
-}
-
-/// Claude Code writes its settings only while it holds the folder `NAME.lock`; so does this.
-struct Lock(PathBuf);
-
-impl Lock {
-    fn take(file: &Path) -> io::Result<Lock> {
-        let mut name = file.as_os_str().to_owned();
-        name.push(".lock");
-        let lock = PathBuf::from(name);
-        for _ in 0..30 {
-            match fs::create_dir(&lock) {
-                Err(why) if why.kind() == io::ErrorKind::AlreadyExists => sleep(Duration::from_millis(100)),
-                made => return made.map(|()| Lock(lock)),
-            }
-        }
-        Err(io::Error::other("Claude is writing to it"))
-    }
-}
-
-impl Drop for Lock {
-    fn drop(&mut self) {
-        fs::remove_dir(&self.0).ok();
-    }
-}
-
-/// Writes the settings again without the entries for this program. A file that has none is not touched, and neither is
-/// one that is not understood.
-fn unlink(file: &Path, program: &Path) -> io::Result<()> {
-    let file = &fs::canonicalize(file)?;
-    let _lock = Lock::take(file)?;
-    let text = fs::read_to_string(file)?;
-    let Ok(mut settings) = serde_json::from_str::<Value>(text.trim_start_matches('\u{feff}')) else { return Ok(()) };
-    if !without(&mut settings, program) {
-        return Ok(());
-    }
-    let mut new = serde_json::to_string_pretty(&settings)?;
-    if text.ends_with('\n') {
-        new.push('\n');
-    }
-    let beside = file.with_extension("json.dimension");
-    let written = fs::write(&beside, new).and_then(|()| {
-        if fs::read_to_string(file)? != text {
-            return Err(io::Error::other("it has just been changed"));
-        }
-        fs::rename(&beside, file)
-    });
-    if written.is_err() {
-        fs::remove_file(&beside).ok();
-    }
-    written
 }
 
 /// A view that was stopped halfway can leave its folder, `dimension-hlr-` with numbers, among the temporary files.
@@ -192,74 +105,6 @@ mod tests {
         fn drop(&mut self) {
             fs::remove_dir_all(&self.0).ok();
         }
-    }
-
-    const PROGRAM: &str = r"C:\Program Files\Dimension\Dimension-mcp.exe";
-
-    #[test]
-    fn only_the_entries_of_this_program_leave_the_settings() {
-        let folder = Folder::new("settings");
-        let file = folder.0.join(".claude.json");
-        let before = r#"{
-  "cost": 0.1234567890123,
-  "mcpServers": {
-    "other": {
-      "command": "C:\\Other\\Dimension-mcp.exe"
-    },
-    "mine": {
-      "command": "c:/program files/dimension/dimension-mcp.exe",
-      "args": [
-        "mcp"
-      ]
-    }
-  },
-  "projects": {
-    "C:/Parts": {
-      "mcpServers": {
-        "dimension": {
-          "command": "C:\\Program Files\\Dimension\\Dimension-mcp.exe"
-        }
-      },
-      "last": 1e21
-    }
-  },
-  "name": "é \" 1.0"
-}
-"#;
-        fs::write(&file, before).unwrap();
-        unlink(&file, Path::new(PROGRAM)).unwrap();
-        let after = fs::read_to_string(&file).unwrap();
-        let mut wanted: Value = serde_json::from_str(before).unwrap();
-        wanted["mcpServers"].as_object_mut().unwrap().remove("mine");
-        wanted["projects"]["C:/Parts"]["mcpServers"] = serde_json::json!({});
-        assert_eq!(serde_json::from_str::<Value>(&after).unwrap(), wanted);
-        assert!(after.find("\"cost\"") < after.find("\"projects\"") && after.find("\"projects\"") < after.find("\"name\"") && after.ends_with("}\n"));
-        assert_eq!(fs::read_dir(&folder.0).unwrap().count(), 1, "nothing is left beside the settings");
-    }
-
-    #[test]
-    fn settings_without_the_program_or_not_understood_are_not_written() {
-        let folder = Folder::new("untouched");
-        for text in ["{ \"mcpServers\":{\"a\":{\"command\":\"b\"}} }", "{ // a remark\n}", ""] {
-            let file = folder.0.join("settings.json");
-            fs::write(&file, text).unwrap();
-            unlink(&file, Path::new(PROGRAM)).unwrap();
-            assert_eq!(fs::read_to_string(&file).unwrap(), text);
-        }
-    }
-
-    #[test]
-    fn settings_claude_is_writing_are_left_alone() {
-        let folder = Folder::new("locked");
-        let file = folder.0.join("settings.json");
-        let text = format!("{{\"mcpServers\":{{\"a\":{{\"command\":{}}}}}}}", serde_json::json!(PROGRAM));
-        fs::write(&file, &text).unwrap();
-        let lock = Lock::take(&fs::canonicalize(&file).unwrap()).unwrap();
-        assert!(unlink(&file, Path::new(PROGRAM)).is_err());
-        assert_eq!(fs::read_to_string(&file).unwrap(), text);
-        drop(lock);
-        unlink(&file, Path::new(PROGRAM)).unwrap();
-        assert_ne!(fs::read_to_string(&file).unwrap(), text);
     }
 
     #[test]

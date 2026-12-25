@@ -294,6 +294,7 @@ impl Screen<'_> {
             News::Close => match self.view.page {
                 Page::Progress => {}
                 Page::Removed { .. } => self.now = true,
+                Page::NotConnected { .. } => self.press(Part::Yes),
                 _ => self.press(Part::No),
             },
             News::Done => self.done = true,
@@ -306,8 +307,14 @@ impl Screen<'_> {
                 self.turn(match which {
                     1 => Page::Open,
                     3 => Page::Removed { standards: self.kept.0, projects: self.kept.1, link_stays: more & 1 != 0, files_stay: more & 2 != 0 },
+                    4 => Page::Connect { found: more as u32, chosen: 0 },
+                    5 => Page::NotConnected { these: more as u32 },
                     _ => Page::Progress,
                 });
+                if matches!(self.view.page, Page::Connect { .. }) {
+                    // SAFETY: the window is that of this thread.
+                    unsafe { SetForegroundWindow(self.window) };
+                }
             }
         }
     }
@@ -367,6 +374,12 @@ impl Screen<'_> {
                 }
                 self.view.hot = None;
             }
+            (Part::Choice(bit), Page::Connect { chosen, .. }) => *chosen = bit,
+            // Dimension is installed all the same.
+            (Part::No, Page::Connect { .. }) => {
+                ANSWERED.set(2);
+                self.turn(Page::Progress);
+            }
             (Part::No, _) => {
                 ANSWERED.set(2);
                 self.now = true;
@@ -383,6 +396,9 @@ impl Screen<'_> {
                 if let Page::Remove { own, standards, projects } = page {
                     self.kept = (own.standards > 0 && *standards, own.projects > 0 && *projects);
                     answer += if *standards { 0 } else { 4 } + if *projects { 0 } else { 8 };
+                }
+                if let Page::Connect { chosen, .. } = page {
+                    answer += (*chosen as isize) << 8;
                 }
                 ANSWERED.set(answer);
                 self.turn(Page::Progress);

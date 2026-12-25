@@ -1,6 +1,6 @@
 # <img src="data/icon.png" width="56" align="absmiddle" alt=""> Dimension
 
-Dimension turns Fusion 360 parts, and any other STEP or IGES file, into dimensioned drawings that follow ASME or ISO practice. An AI assistant such as Claude can make the drawing for you, or you can make it yourself in the Windows app.
+Dimension turns Fusion 360 parts, and any other STEP or IGES file, into dimensioned drawings that follow ASME or ISO practice. An AI assistant can make the drawing for you, or you can make it yourself in the Windows app.
 
 ![The Dimension window with a drawing of a bearing pedestal](docs/images/window.png)
 
@@ -33,13 +33,11 @@ These drawings were made with Dimension from the [sample models](examples/README
 
 ## Use it with an AI assistant
 
-Dimension connects to AI assistants through the Model Context Protocol (MCP). To add it to Claude Code, run this command. Replace `C:\Parts` with the folder that holds your parts.
+Dimension connects to AI assistants through the Model Context Protocol (MCP). It finds Claude Code, Claude Desktop, Codex, Gemini CLI, GitHub Copilot, Grok Build (formerly Cursor) and Grok Bot on your computer. Choose one during installation, or later under **Help > Connect an AI assistant**. Then restart the assistant. Only one is connected at a time. Grok Bot is connected in its own window; Dimension shows you what to enter.
 
-```powershell
-claude mcp add dimension -- "C:\Program Files\Dimension\Dimension-mcp.exe" mcp --allow C:\Parts
-```
+Claude Code has been tested. The others are set up from their makers' documentation, so please [report a problem](https://github.com/Mini-Puft/Dimension/issues) if one does not connect.
 
-To add it to Claude Desktop, put this in `%APPDATA%\Claude\claude_desktop_config.json` and restart Claude:
+Any other assistant that can start a local MCP server works too, such as Hermes Agent with an open model. Choose **Local Open Agent** to copy the settings. Most assistants take this form:
 
 ```json
 {
@@ -51,6 +49,8 @@ To add it to Claude Desktop, put this in `%APPDATA%\Claude\claude_desktop_config
   }
 }
 ```
+
+Replace `C:\Parts` with a folder the assistant may save drawings in. Hermes Agent uses YAML, which you can copy in the same place. Without `--allow`, it can save only beside the part or drawing it has open.
 
 Then describe the drawing you want:
 

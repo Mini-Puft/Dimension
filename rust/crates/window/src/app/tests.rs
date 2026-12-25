@@ -311,7 +311,7 @@ fn the_note_tools_stand_together_and_exclude_each_other() {
 fn the_window_has_its_menus_bars_panels_and_status_line_at_every_size() {
     for size in [[1500.0, 950.0], [1000.0, 700.0], [640.0, 500.0], [480.0, 320.0]] {
         let mut w = sized(size);
-        for name in ["File", "Edit", "View", "Help", "Open", "Select", "Drawing", "Items and rule check", "Check drawing"] {
+        for name in ["File", "Edit", "View", "Tools", "Help", "Open", "Select", "Drawing", "Items and rule check", "Check drawing"] {
             assert!(w.sees(name), "{name} at {size:?}");
         }
         assert_eq!(w.sees("More tools") || w.sees("More drawing tools"), size[0] < 950.0, "everything is on the bars at 1000 wide: {size:?}");
@@ -839,7 +839,7 @@ fn opening_a_marked_drawing_says_so() {
     hold(&mut w, 2, Status::Open);
     assert_eq!(review::waiting(&w.app().state.marks).unwrap(), "This drawing has 2 review notes open: see the Review notes panel (View menu).");
     hold(&mut w, 3, Status::Question);
-    assert!(review::waiting(&w.app().state.marks).unwrap().contains("2 review notes open and 1 question from the AI"));
+    assert!(review::waiting(&w.app().state.marks).unwrap().contains("2 review notes open and 1 question from the AI assistant"));
 }
 
 #[test]
@@ -898,7 +898,7 @@ fn the_drawing_is_read_again_when_its_file_changes() {
         doc.edit_mark(1, &MarkEdit { status: Some("question"), say: Some((Who::Ai, "Why?")), note: None }).unwrap();
     });
     w.until("read again", |app| !app.state.marks.is_empty());
-    assert_eq!(w.status(), "The drawing changed on disk and was reloaded. The AI asks about 1 note: see Review notes.");
+    assert_eq!(w.status(), "The drawing changed on disk and was reloaded. The AI assistant asks about 1 note: see Review notes.");
     assert!(w.app().shown(Dock::Review) && (w.app().canvas.zoom, w.app().canvas.origin) == place, "the view stays where it was");
     // With unsaved changes here: ask, and ask once.
     w.app().run("delete_item", json!({"item": "d1"}), |_, _| {});
@@ -915,7 +915,7 @@ fn the_drawing_is_read_again_when_its_file_changes() {
     w.key(CTRL, Key::S);
     w.until("saved", |app| !app.state.dirty);
     assert!(!w.app().state.dirty && w.mark(1).status == Status::Done && w.sheet().item("d1").is_none());
-    assert_eq!(w.status(), "Saved. The AI's answers to the review notes, saved meanwhile, were kept.");
+    assert_eq!(w.status(), "Saved. The AI assistant's answers to the review notes, saved meanwhile, were kept.");
     std::thread::sleep(Duration::from_millis(1200));
     w.settle();
     assert!(w.status().starts_with("Saved."), "its own saving is no news: {}", w.status());

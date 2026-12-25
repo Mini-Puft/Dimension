@@ -26,11 +26,12 @@ pub use card::{CARD, Card, KEPT, Page, Part, SIZE, View};
 pub const INSTALLER: &str = "DimensionInstallerSplash";
 /// The messages of the installer. How much is done, of a thousand:
 pub const PROGRESS: u32 = 0x8001;
-/// Show another page: 0 the progress, 1 Dimension is open, 3 it is removed (the sum of 1 the link in Claude stays, 2 files
-/// stay that should go).
+/// Show another page: 0 the progress, 1 Dimension is open, 3 it is removed (the sum of 1 the link in an
+/// assistant stays, 2 files stay that should go), 4 connect an AI assistant? (the bits of those that can be), 5 some could not
+/// be connected (their bits).
 pub const PAGE: u32 = 0x8002;
 /// What was answered since the last time: 0 nothing, 2 no, 1 yes, and with it 4 when the standards go too and 8 when the
-/// project files do.
+/// project files do. To page 4: 1 and the bit of the chosen one times 256.
 pub const ANSWER: u32 = 0x8003;
 /// The work is done: the screen goes.
 pub const DONE: u32 = 0x8004;

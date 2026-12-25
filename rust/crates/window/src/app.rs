@@ -18,7 +18,8 @@ use dimension_tools::{Map, TOOLS};
 use serde_json::{Value, json};
 
 use crate::ask::{Answer, Ask, Question};
-use crate::books::{Shown, Guide, Library, data_folder, docs_folder, line, own_window};
+use crate::help::{Connect, Help, SITE};
+use crate::books::{Shown, Guide, Library, data_folder, line, own_window};
 use crate::canvas::{Canvas, Did};
 use crate::desk::{Desk, Line, Reply, State};
 use crate::document::{Check, Item, Sheet};
@@ -105,6 +106,7 @@ pub struct App {
     form: Option<Form>,
     library: Option<Library>,
     guide: Option<Guide>,
+    help: Option<Help>,
 
     note: Option<Note>,
     questions: VecDeque<Question>,
@@ -145,6 +147,7 @@ impl App {
             form: None,
             library: None,
             guide: None,
+            help: None,
             note: None,
             questions: VecDeque::new(),
             files: Files::new(chooser),
@@ -288,12 +291,19 @@ impl App {
                 None => self.message("The program's data folder was not found."),
             },
             Command::LookupFit => self.look_up_fit(),
-            Command::Document(name) => match docs_folder().map(|d| d.join(name)).filter(|f| f.is_file()) {
-                Some(file) => ctx.open_url(egui::OpenUrl::new_tab(format!("file:///{}", file.display().to_string().replace('\\', "/")))),
-                None => self.message(format!("{name} was not found in the program's docs folder.")),
-            },
+            Command::Connect => self.connect(0),
+            Command::Site(page) => ctx.open_url(egui::OpenUrl::new_tab(format!("{SITE}{page}"))),
+            Command::About => self.help = Some(Help::About),
             Command::Tool(name) => self.open_tool(ctx, name),
             Command::Pick(key) => self.choose_tool(key),
+        }
+    }
+
+    /// Asks which AI assistant may start Dimension; `chosen`: the bit of the one to begin with, or 0.
+    pub fn connect(&mut self, chosen: u32) {
+        match Connect::own(chosen) {
+            Ok(connect) => self.help = Some(Help::Connect(Box::new(connect))),
+            Err(why) => self.message(why),
         }
     }
 
@@ -617,7 +627,7 @@ impl App {
             self.dropped = Some(path);
             ctx.request_repaint();
         }
-        let asking = !self.questions.is_empty();
+        let asking = !self.questions.is_empty() || self.help.is_some();
         let mut wanted: Vec<Command> = Vec::new();
         if !asking {
             wanted.extend(toolbar::pressed(&ctx, self.typing));
@@ -679,6 +689,9 @@ impl App {
         if self.guide.as_mut().is_some_and(|w| !w.show(&ctx)) {
             self.guide = None;
         }
+        if self.help.as_mut().is_some_and(|w| !w.show(&ctx)) {
+            self.help = None;
+        }
         if let Some(question) = self.questions.front_mut()
             && let Some(answer) = question.show(&ctx)
             && let Some(question) = self.questions.pop_front()
@@ -733,7 +746,7 @@ fn heading(ui: &mut egui::Ui, text: &str, width: f32) {
     });
 }
 
-/// An item of the sheet: what it is and what it reads, and at the right its name, by which the AI knows it.
+/// An item of the sheet: what it is and what it reads, and at the right its name, by which the AI assistant knows it.
 fn item_row(ui: &mut egui::Ui, item: &Item, chosen: bool) -> egui::Response {
     let (rect, response) = ui.allocate_exact_size(vec2(ui.available_width(), ROW), Sense::click());
     let (kind, text) = (item.kind(), item.text.replace('\n', " / "));

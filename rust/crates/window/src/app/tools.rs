@@ -303,6 +303,7 @@ impl App {
             "list_standards" | "search_standards" | "read_standard" | "show_standard_page" => Command::Standards,
             "add_standard" => Command::AddStandards,
             "get_guide" => Command::Guide("dimensioning"),
+            "lookup_fit" => Command::LookupFit,
             "set_title_block" => return self.title_block(),
             "set_general_notes" => return self.general_notes(),
             // In the window the review is done by hand: the person is already looking at the drawing.

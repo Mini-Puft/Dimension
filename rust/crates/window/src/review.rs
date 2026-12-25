@@ -37,9 +37,9 @@ impl MarkTool {
 
     pub fn tip(self) -> &'static str {
         match self {
-            Self::Box => "Drag a red box over what should change and type a note for the AI. Dragged left to right it takes only what lies entirely inside; right to left, everything it touches; Alt swaps the two. A click marks one item.",
-            Self::Circle => "Press at the centre and drag out a red circle over what should change, then type a note for the AI. It takes only what lies entirely inside; with Alt held, everything it touches. A click marks one item.",
-            Self::Item => "Click a dimension, callout, note, table or view and type a note for the AI. Shift-click adds further items to the same note.",
+            Self::Box => "Drag a red box over what should change and type a note for the AI assistant. Dragged left to right it takes only what lies entirely inside; right to left, everything it touches; Alt swaps the two. A click marks one item.",
+            Self::Circle => "Press at the centre and drag out a red circle over what should change, then type a note for the AI assistant. It takes only what lies entirely inside; with Alt held, everything it touches. A click marks one item.",
+            Self::Item => "Click a dimension, callout, note, table or view and type a note for the AI assistant. Shift-click adds further items to the same note.",
         }
     }
 
@@ -336,7 +336,7 @@ fn row(ui: &mut egui::Ui, mark: &Mark, chosen: bool) -> Option<PanelDid> {
 pub fn waiting(marks: &[Mark]) -> Option<String> {
     let n = marks::counts(marks);
     let opens = (n.open > 0).then(|| format!("{} review note{} open", n.open, plural(n.open)));
-    let asks = (n.question > 0).then(|| format!("{} question{} from the AI", n.question, plural(n.question)));
+    let asks = (n.question > 0).then(|| format!("{} question{} from the AI assistant", n.question, plural(n.question)));
     let both: Vec<_> = opens.into_iter().chain(asks).collect();
     let more = if n.question > 0 { " Double-click a question to answer it." } else { "" };
     (!both.is_empty()).then(|| format!("This drawing has {}: see the Review notes panel (View menu).{more}", both.join(" and ")))

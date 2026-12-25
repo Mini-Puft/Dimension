@@ -33,8 +33,10 @@ fn main() -> ExitCode {
         return ExitCode::SUCCESS; // a window has this drawing open already: it was asked to come to the front
     }
     let review = words.iter().any(|w| w == Path::new("--review"));
+    // From the installer: the AI assistant the person has chosen must be connected by hand.
+    let connect = words.iter().find_map(|w| w.to_str()?.strip_prefix("--connect=")?.parse().ok());
     let splash = Splash::open(env!("CARGO_PKG_VERSION"), "Starting");
-    match show(file, review, splash.clone()) {
+    match show(file, review, connect, splash.clone()) {
         Ok(()) => ExitCode::SUCCESS,
         Err(why) => {
             splash.close();
@@ -74,7 +76,7 @@ impl eframe::App for Opening {
     }
 }
 
-fn show(file: Option<PathBuf>, review: bool, splash: Splash) -> eframe::Result {
+fn show(file: Option<PathBuf>, review: bool, connect: Option<u32>, splash: Splash) -> eframe::Result {
     let mut viewport = egui::ViewportBuilder::default()
         .with_app_id("Mini-Puft.Dimension")
         .with_title("Dimension")
@@ -99,6 +101,9 @@ fn show(file: Option<PathBuf>, review: bool, splash: Splash) -> eframe::Result {
                 splash.say(0.75, &format!("Opening {}", name.to_string_lossy()));
             }
             app.started_with(file.as_deref(), review);
+            if let Some(chosen) = connect {
+                app.connect(chosen);
+            }
             splash.say(0.9, "Drawing the window");
             Ok(Box::new(Opening { app, splash: Some(splash), pictures: 0 }))
         }),

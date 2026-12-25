@@ -71,6 +71,33 @@ fn files_are_written_only_where_that_was_allowed() {
     std::fs::remove_dir_all(folder).unwrap();
 }
 
+#[test]
+fn one_session_does_not_undo_what_another_saved() {
+    let folder = std::env::temp_dir().join(format!("dimension-tools-two-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let file = folder.join("a.dsd");
+    let note = |s: &mut Session, text: &str| call(s, "add_note", json!({"text": text, "x": 50, "y": 50})).unwrap();
+    let mut one = session(&[&folder]);
+    call(&mut one, "new_drawing", json!({})).unwrap();
+    call(&mut one, "save_drawing", json!({"path": file})).unwrap();
+    let mut two = session(&[&folder]);
+    call(&mut two, "open_drawing", json!({"path": file})).unwrap();
+    note(&mut two, "FROM THE SECOND");
+    call(&mut two, "save_drawing", json!({})).unwrap();
+    note(&mut one, "FROM THE FIRST");
+    for arguments in [json!({}), json!({"path": file})] {
+        assert!(call(&mut one, "save_drawing", arguments).unwrap_err().contains("changed by someone else"));
+    }
+    assert!(std::fs::read_to_string(&file).unwrap().contains("FROM THE SECOND"));
+    call(&mut one, "save_drawing", json!({"path": folder.join("b.dsd")})).unwrap();
+    call(&mut one, "open_drawing", json!({"path": file})).unwrap();
+    note(&mut one, "FROM THE FIRST");
+    call(&mut one, "save_drawing", json!({})).unwrap();
+    let both = std::fs::read_to_string(&file).unwrap();
+    assert!(both.contains("FROM THE FIRST") && both.contains("FROM THE SECOND"));
+    std::fs::remove_dir_all(folder).unwrap();
+}
+
 /// A clamp of several bodies of which the kernel cannot cut the largest.
 fn with_a_difficult_body() -> (Session, usize) {
     let mut s = session(&[]);

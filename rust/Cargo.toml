@@ -3,6 +3,7 @@ resolver = "3"
 members = ["crates/*"]
 # All but crates/kernel, the C++ layer over OpenCascade: it is only built for comparisons, with the feature `occt`.
 default-members = [
+    "crates/connect",
     "crates/document",
     "crates/geom",
     "crates/hidden",
@@ -22,7 +23,7 @@ default-members = [
 ]
 
 [workspace.package]
-version = "3.5.1"
+version = "3.6.0"
 license = "Apache-2.0"
 edition = "2024"
 publish = false

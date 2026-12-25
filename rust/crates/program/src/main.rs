@@ -1,5 +1,6 @@
 //! The command line of the console program. The window is a program of its own.
 
+mod connect;
 mod forget;
 mod json;
 mod server;
@@ -19,7 +20,10 @@ const USAGE: &str = "Command line.
 
 dimension                     open the window
 dimension drawing.dsd         open a drawing in the window (--review: ask the person to mark it up)
-dimension mcp [--allow DIR]   run the MCP server on stdin/stdout (for Claude)
+dimension mcp [--allow DIR]   run the MCP server on stdin/stdout (for an AI assistant)
+dimension connect             list the AI assistants on this computer, and whether they are connected
+dimension connect NAME        let this assistant start Dimension, in place of any other
+dimension disconnect          take Dimension out of the settings of all of them
 dimension check drawing.dsd   print rule violations
 dimension export drawing.dsd out.pdf
 dimension tools               list the tools
@@ -44,6 +48,12 @@ fn main() -> ExitCode {
         ["mcp" | "--mcp", ref rest @ ..] => mcp(rest),
         ["hlr", brep, out, spec] => hidden_lines(Path::new(brep), Path::new(out), spec),
         ["tools", ..] => list_tools(),
+        ["connect", "--open"] => Ok(connect::open()),
+        ["connect", "--bits", bits] => Ok(connect::bits(bits)),
+        ["connect"] => connect::list(),
+        ["connect", name] => connect::choose(Some(name)),
+        ["disconnect"] => connect::choose(None),
+        ["connect" | "disconnect", ..] => refuse("One assistant at a time: `connect NAME`. `disconnect` takes no name."),
         // For the uninstaller.
         ["forget", ref too @ ..] if too.iter().all(|word| ["--standards", "--projects"].contains(word)) => {
             Ok(ExitCode::from(forget::run(too.contains(&"--standards"), too.contains(&"--projects"))))

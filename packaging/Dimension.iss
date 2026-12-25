@@ -95,9 +95,6 @@ Name: "{group}\Dimension user guide"; Filename: "{app}\docs\USER_GUIDE.md"
 Name: "{group}\Uninstall {#AppName}"; Filename: "{app}\Uninstaller.exe"; Parameters: "/VERYSILENT /ASK"; Comment: "Removes {#AppName} from this computer"
 Name: "{autodesktop}\{#AppName}"; Filename: "{app}\Dimension.exe"
 
-[Run]
-Filename: "{app}\Dimension.exe"; Flags: nowait runasoriginaluser skipifsilent
-
 [Registry]
 Root: HKA; Subkey: "Software\Classes\{#Ending}"; ValueType: string; ValueName: ""; ValueData: "{#Kind}"; Flags: uninsdeletevalue uninsdeletekeyifempty
 Root: HKA; Subkey: "Software\Classes\{#Kind}"; ValueType: string; ValueName: ""; ValueData: "Dimension Drawing"; Flags: uninsdeletekey
@@ -121,11 +118,17 @@ const
   SplashDone = $8004;
   PageOpen = 1;
   PageRemoved = 3;
+  PageConnect = 4;
+  PageNotConnected = 5;
   AnswerYes = 1;
   AnswerNo = 2;
   { With a yes: what goes too. }
   AlsoStandards = 4;
   AlsoProjects = 8;
+  { With a yes to connecting: the chosen assistant, times this. }
+  Chosen = 256;
+  { From here on they are connected by hand: the window of Dimension then shows what to do. }
+  ByHand = 64;
   ExtendedStyle = -20;
   Layered = $80000;
   ByAlpha = 2;
@@ -196,7 +199,7 @@ begin
   Result := InUse(Folder + '\Dimension.exe') or InUse(Folder + '\Dimension-mcp.exe');
 end;
 
-{ Closes Dimension, also the part Claude talks to. False when a window of it stays open, which may ask about saving. }
+{ Closes Dimension, also the part an AI assistant talks to. False when a window of it stays open, which may ask about saving. }
 function Closed(const Folder: String): Boolean;
 var
   Code: Integer;
@@ -223,6 +226,8 @@ end;
 var
   { The questions were answered on the start screen, so the pages of Setup are passed by. }
   Asked: Boolean;
+  { No version of it was there before. }
+  First: Boolean;
   Folder: String;
 
 function VerySilent: Boolean;
@@ -253,6 +258,7 @@ var
   Lines: TArrayOfString;
 begin
   Result := True;
+  First := not RegKeyExists(HKA, 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{#Id}_is1');
   Folder := UsualFolder;
   try
     ExtractTemporaryFile('vcruntime140.dll');
@@ -332,9 +338,37 @@ var
   { An update has given the uninstaller its first name back, and it is not renamed yet. }
   NamedBack: Boolean;
 
+{ Asks which AI assistant may start Dimension, and gives what its window is to be started with. Their settings are those of the person, not of the
+  administrator Setup may run as. }
+function ConnectAssistant: String;
+var
+  Found, Answer, Failed: Integer;
+  Dimension: String;
+begin
+  Result := '';
+  Dimension := ExpandConstant('{app}\Dimension-mcp.exe');
+  if not ExecAsOriginalUser(Dimension, 'connect --open', '', SW_HIDE, ewWaitUntilTerminated, Found) or (Found <= 0) or (Found > 255) then
+    Exit;
+  SendMessage(Splash, SplashPage, PageConnect, Found);
+  Answer := Answered;
+  if (Answer = AnswerNo) or (Answer < Chosen) then
+    Exit;
+  if Answer div Chosen >= ByHand then begin
+    Result := '--connect=' + IntToStr(Answer div Chosen);
+    Exit;
+  end;
+  if not ExecAsOriginalUser(Dimension, 'connect --bits ' + IntToStr(Answer div Chosen), '', SW_HIDE, ewWaitUntilTerminated, Failed) then
+    Failed := Answer div Chosen;
+  if Failed <> 0 then begin
+    SendMessage(Splash, SplashPage, PageNotConnected, Failed);
+    Answered;
+  end;
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
 var
-  Key, Uninstaller: String;
+  Key, Uninstaller, Start: String;
+  Code: Integer;
 begin
   if CurStep = ssInstall then begin
     if Splash <> 0 then
@@ -356,6 +390,11 @@ begin
       RegWriteStringValue(HKA, Key, 'UninstallString', '"' + Uninstaller + '" /VERYSILENT /ASK');
       RegWriteStringValue(HKA, Key, 'QuietUninstallString', '"' + Uninstaller + '" /SILENT');
     end;
+    if Asked and First and (Splash <> 0) then
+      Start := ConnectAssistant;
+    { Not in a section [Run]: Setup would do that before the question. }
+    if not WizardSilent then
+      ExecAsOriginalUser(ExpandConstant('{app}\Dimension.exe'), Start, ExpandConstant('{app}'), SW_SHOWNORMAL, ewNoWait, Code);
   end;
 end;
 

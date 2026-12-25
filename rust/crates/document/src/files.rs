@@ -141,6 +141,7 @@ impl Document {
 
     pub(crate) fn synced(&mut self) {
         self.stamp = stat(self.path.as_deref());
+        self.held = self.path.as_deref().and_then(|path| self.held_by(path));
         self.dropped_marks.clear();
         self.reshaped_marks.clear();
     }
@@ -150,6 +151,22 @@ impl Document {
     pub fn disk_changed(&self) -> bool {
         let now = stat(self.path.as_deref());
         now.is_some() && now != self.stamp
+    }
+
+    /// What a drawing file holds, but for the review marks.
+    fn held_by(&self, path: &Path) -> Option<Value> {
+        let mut held = self.read_drawing(&paths::read_text(path).ok()?).ok()?.to_value();
+        held.as_object_mut()?.shift_remove("markups");
+        if let Some(counters) = held.get_mut("counters").and_then(Value::as_object_mut) {
+            counters.shift_remove("markup");
+        }
+        Some(held)
+    }
+
+    /// True when another program changed the drawing in its file since this document last read or wrote it, and not
+    /// only the review marks: saving would undo that.
+    pub fn would_undo_others(&self) -> bool {
+        self.disk_changed() && self.path.as_deref().and_then(|path| self.held_by(path)).is_some_and(|now| Some(&now) != self.held.as_ref())
     }
 
     /// Reads the drawing file again. The model stays loaded when it is still the same file, so this is quick.

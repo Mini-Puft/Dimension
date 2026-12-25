@@ -7,7 +7,7 @@ use serde::Serialize;
 use serde_json::{Value, json};
 
 use crate::session::Session;
-use crate::tool::{Tool, map};
+use crate::tool::{Tool, map, refuse};
 
 mod dimensions;
 mod edit;
@@ -39,6 +39,14 @@ fn fields(record: &impl Serialize) -> Map {
 
 /// Saves, and says which review notes the person had written into the file meanwhile.
 fn save(s: &mut Session, target: Option<&Path>) -> Result<Map> {
+    let over_its_own = target.is_none_or(|target| s.doc.path.as_deref().is_some_and(|path| paths::same_file(path, target)));
+    if over_its_own && s.doc.would_undo_others() {
+        refuse!(
+            "{} was changed by someone else, the person or another AI assistant, since this session read it. Saving would undo that. \
+             Call open_drawing to read it again (your changes since then are dropped) and make your changes in it, or save under another name with path='...'.",
+            s.doc.path.as_deref().map(paths::name).unwrap_or_default()
+        );
+    }
     let mut out = map! {"saved": paths::shown(&s.doc.save(target)?)};
     let kept = &s.doc.merged_marks;
     if !kept.is_empty() {

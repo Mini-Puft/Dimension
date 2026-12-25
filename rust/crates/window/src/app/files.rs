@@ -251,7 +251,7 @@ impl App {
         };
         self.work(save, |app, saved| app.if_done(saved, |app, answers_kept| {
             if answers_kept {
-                app.status = "Saved. The AI's answers to the review notes, saved meanwhile, were kept.".into();
+                app.status = "Saved. The AI assistant's answers to the review notes, saved meanwhile, were kept.".into();
             }
             app.go_on(after);
         }));
@@ -265,8 +265,8 @@ impl App {
         }
         let name = self.state.path.as_deref().map(paths::name).unwrap_or_default();
         let text = format!(
-            "{name} was saved by another program (the AI, with its corrections) while you have changes here that are not saved.\n\nRead the saved file again and lose your changes?\n\n\
-             If you keep yours and save later, your review notes and the AI's answers are both kept, but the AI's other corrections are written over."
+            "{name} was saved by another program (the AI assistant, with its corrections) while you have changes here that are not saved.\n\nRead the saved file again and lose your changes?\n\n\
+             If you keep yours and save later, your review notes and the AI assistant's answers are both kept, but the AI assistant's other corrections are written over."
         );
         self.ask(Question::new("Dimension", Ask::Message { text, buttons: &["No", "Yes"] }, |app, answer| {
             if answer == Answer::Button("Yes") {
@@ -284,7 +284,7 @@ impl App {
             let after = counts(&app.state.marks);
             app.status = "The drawing changed on disk and was reloaded.".into();
             if after.question > 0 {
-                app.status += &format!(" The AI asks about {} note{}: see Review notes.", after.question, plural(after.question));
+                app.status += &format!(" The AI assistant asks about {} note{}: see Review notes.", after.question, plural(after.question));
                 app.show_dock(Dock::Review);
             } else if after.done > done_before {
                 let rest = if after.open > 0 { format!(", {} still open.", after.open) } else { ".".into() };
